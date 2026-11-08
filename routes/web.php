@@ -24,8 +24,28 @@ Route::get('/tracking', [PublicLaporController::class, 'trackingIndex'])->name('
 Route::get('/tracking/{tracking_id}', [PublicLaporController::class, 'trackingShow'])->name('public.tracking.show');
 
 Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
+    return redirect()->route('admin.dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
+
+    // Modul Penduduk
+    Route::get('/penduduk', [\App\Http\Controllers\Admin\PendudukController::class, 'index'])->name('penduduk.index');
+    Route::post('/penduduk', [\App\Http\Controllers\Admin\PendudukController::class, 'store'])->name('penduduk.store');
+    Route::put('/penduduk/{penduduk}', [\App\Http\Controllers\Admin\PendudukController::class, 'update'])->name('penduduk.update');
+    Route::delete('/penduduk/{penduduk}', [\App\Http\Controllers\Admin\PendudukController::class, 'destroy'])->name('penduduk.destroy');
+
+    // Modul Keuangan (Kas RT)
+    Route::get('/keuangan', [\App\Http\Controllers\Admin\KeuanganController::class, 'index'])->name('keuangan.index');
+    Route::post('/keuangan', [\App\Http\Controllers\Admin\KeuanganController::class, 'store'])->name('keuangan.store');
+    Route::delete('/keuangan/{keuangan}', [\App\Http\Controllers\Admin\KeuanganController::class, 'destroy'])->name('keuangan.destroy');
+
+    // Modul Pengaduan
+    Route::get('/pengaduan', [\App\Http\Controllers\Admin\PengaduanController::class, 'index'])->name('pengaduan.index');
+    Route::put('/pengaduan/{pengaduan}/status', [\App\Http\Controllers\Admin\PengaduanController::class, 'updateStatus'])->name('pengaduan.update-status');
+    Route::delete('/pengaduan/{pengaduan}', [\App\Http\Controllers\Admin\PengaduanController::class, 'destroy'])->name('pengaduan.destroy');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

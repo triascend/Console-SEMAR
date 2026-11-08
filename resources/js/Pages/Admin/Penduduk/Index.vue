@@ -1,0 +1,277 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+
+const props = defineProps({
+    penduduk: Object,
+    filters: Object,
+});
+
+const search = ref(props.filters?.search || '');
+const statusFilter = ref(props.filters?.status || '');
+
+const handleFilter = () => {
+    router.get(
+        route('admin.penduduk.index'),
+        { search: search.value, status: statusFilter.value },
+        { preserveState: true, replace: true }
+    );
+};
+
+// Modal Create / Edit State
+const showModal = ref(false);
+const editingPenduduk = ref(null);
+
+const form = useForm({
+    nama_lengkap: '',
+    status_warga: 'Lokal',
+    blok_rumah: '',
+    no_hp: '',
+});
+
+const openCreateModal = () => {
+    editingPenduduk.value = null;
+    form.reset();
+    form.clearErrors();
+    showModal.value = true;
+};
+
+const openEditModal = (item) => {
+    editingPenduduk.value = item;
+    form.clearErrors();
+    form.nama_lengkap = item.nama_lengkap;
+    form.status_warga = item.status_warga;
+    form.blok_rumah = item.blok_rumah;
+    form.no_hp = item.no_hp || '';
+    showModal.value = true;
+};
+
+const savePenduduk = () => {
+    if (editingPenduduk.value) {
+        form.put(route('admin.penduduk.update', editingPenduduk.value.id), {
+            onSuccess: () => {
+                showModal.value = false;
+            },
+        });
+    } else {
+        form.post(route('admin.penduduk.store'), {
+            onSuccess: () => {
+                showModal.value = false;
+                form.reset();
+            },
+        });
+    }
+};
+
+const deletePenduduk = (item) => {
+    if (confirm(`Apakah Anda yakin ingin menghapus data warga [${item.nama_lengkap} - ${item.blok_rumah}]?`)) {
+        router.delete(route('admin.penduduk.destroy', item.id));
+    }
+};
+</script>
+
+<template>
+    <Head title="Kelola Data Penduduk - Admin RT" />
+
+    <div class="space-y-6">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Data Master Penduduk</h1>
+                <p class="text-sm text-gray-500">Kelola informasi warga lokal dan pendatang untuk keperluan administrasi dan validasi aduan.</p>
+            </div>
+            <button
+                @click="openCreateModal"
+                class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Tambah Warga Baru</span>
+            </button>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row gap-3">
+            <div class="flex-1 relative">
+                <input
+                    type="text"
+                    v-model="search"
+                    @keyup.enter="handleFilter"
+                    placeholder="Cari berdasarkan nama, blok rumah, atau nomor HP..."
+                    class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+                <div class="absolute left-3.5 top-2.5 text-gray-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+            </div>
+
+            <select
+                v-model="statusFilter"
+                @change="handleFilter"
+                class="px-4 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+                <option value="">Semua Status Warga</option>
+                <option value="Lokal">Lokal</option>
+                <option value="Pendatang">Pendatang</option>
+            </select>
+
+            <button
+                @click="handleFilter"
+                class="px-5 py-2 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-gray-800 transition"
+            >
+                Filter
+            </button>
+        </div>
+
+        <!-- Table Card -->
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        <tr>
+                            <th class="py-3.5 px-6">Nama Lengkap</th>
+                            <th class="py-3.5 px-6">Status Warga</th>
+                            <th class="py-3.5 px-6">Blok Rumah</th>
+                            <th class="py-3.5 px-6">No. Telepon/WA</th>
+                            <th class="py-3.5 px-6 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <tr v-if="penduduk.data.length === 0">
+                            <td colspan="5" class="py-8 text-center text-gray-400 text-xs">
+                                Tidak ada data penduduk yang cocok.
+                            </td>
+                        </tr>
+                        <tr v-for="item in penduduk.data" :key="item.id" class="hover:bg-gray-50/80 transition">
+                            <td class="py-4 px-6 font-semibold text-gray-900">
+                                {{ item.nama_lengkap }}
+                            </td>
+                            <td class="py-4 px-6">
+                                <span
+                                    class="px-2.5 py-1 rounded-full text-xs font-bold"
+                                    :class="item.status_warga === 'Lokal' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'"
+                                >
+                                    {{ item.status_warga }}
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 font-medium text-gray-700">
+                                {{ item.blok_rumah }}
+                            </td>
+                            <td class="py-4 px-6 text-gray-500 font-mono text-xs">
+                                {{ item.no_hp || '-' }}
+                            </td>
+                            <td class="py-4 px-6 text-right space-x-2">
+                                <button
+                                    @click="openEditModal(item)"
+                                    class="px-3 py-1 text-xs font-medium text-blue-600 hover:text-blue-800 border border-blue-200 rounded-lg hover:bg-blue-50 transition"
+                                >
+                                    Edit
+                                </button>
+                                <button
+                                    @click="deletePenduduk(item)"
+                                    class="px-3 py-1 text-xs font-medium text-red-600 hover:text-red-800 border border-red-200 rounded-lg hover:bg-red-50 transition"
+                                >
+                                    Hapus
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div v-if="penduduk.links && penduduk.links.length > 3" class="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+                <div>Menampilkan {{ penduduk.from }} - {{ penduduk.to }} dari {{ penduduk.total }} data</div>
+                <div class="flex gap-1">
+                    <button
+                        v-for="(link, i) in penduduk.links"
+                        :key="i"
+                        :disabled="!link.url || link.active"
+                        @click="router.visit(link.url)"
+                        v-html="link.label"
+                        class="px-3 py-1.5 rounded-lg border text-xs"
+                        :class="link.active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40'"
+                    ></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Create/Edit -->
+        <div v-if="showModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" @click.self="showModal = false">
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl">
+                <h3 class="text-lg font-bold text-gray-900 mb-1">
+                    {{ editingPenduduk ? 'Edit Data Warga' : 'Tambah Warga Baru' }}
+                </h3>
+                <p class="text-xs text-gray-500 mb-6">Pastikan data blok rumah akurat untuk membedakan warga dengan nama serupa.</p>
+
+                <form @submit.prevent="savePenduduk" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap</label>
+                        <input
+                            type="text"
+                            v-model="form.nama_lengkap"
+                            placeholder="Contoh: Budi Santoso"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
+                        />
+                        <p v-if="form.errors.nama_lengkap" class="mt-1 text-xs text-red-600">{{ form.errors.nama_lengkap }}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Status Warga</label>
+                            <select
+                                v-model="form.status_warga"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
+                            >
+                                <option value="Lokal">Lokal</option>
+                                <option value="Pendatang">Pendatang</option>
+                            </select>
+                            <p v-if="form.errors.status_warga" class="mt-1 text-xs text-red-600">{{ form.errors.status_warga }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Blok Rumah</label>
+                            <input
+                                type="text"
+                                v-model="form.blok_rumah"
+                                placeholder="Contoh: Blok A1 No 05"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
+                            />
+                            <p v-if="form.errors.blok_rumah" class="mt-1 text-xs text-red-600">{{ form.errors.blok_rumah }}</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nomor HP / WhatsApp (Opsional)</label>
+                        <input
+                            type="text"
+                            v-model="form.no_hp"
+                            placeholder="Contoh: 081234567890"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
+                        />
+                        <p v-if="form.errors.no_hp" class="mt-1 text-xs text-red-600">{{ form.errors.no_hp }}</p>
+                    </div>
+
+                    <div class="pt-4 flex justify-end gap-2 border-t border-gray-100">
+                        <button
+                            type="button"
+                            @click="showModal = false"
+                            class="px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="form.processing"
+                            class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs"
+                        >
+                            {{ form.processing ? 'Menyimpan...' : 'Simpan Data' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</template>

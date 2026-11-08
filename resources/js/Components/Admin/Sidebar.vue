@@ -1,0 +1,142 @@
+<script setup>
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+
+const props = defineProps({
+    sidebarOpen: Boolean,
+});
+
+defineEmits(['close-sidebar']);
+
+const page = usePage();
+const currentUrl = computed(() => page.url);
+
+const navigation = [
+    {
+        name: 'Dashboard',
+        href: route('admin.dashboard'),
+        active: currentUrl.value.startsWith('/admin/dashboard') || currentUrl.value === '/dashboard',
+        icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
+    },
+    {
+        name: 'Data Penduduk',
+        href: route('admin.penduduk.index'),
+        active: currentUrl.value.startsWith('/admin/penduduk'),
+        icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+    },
+    {
+        name: 'Kas & Keuangan',
+        href: route('admin.keuangan.index'),
+        active: currentUrl.value.startsWith('/admin/keuangan'),
+        icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+    },
+    {
+        name: 'Pengaduan Warga',
+        href: route('admin.pengaduan.index'),
+        active: currentUrl.value.startsWith('/admin/pengaduan'),
+        icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10',
+    },
+];
+</script>
+
+<template>
+    <!-- Mobile Backdrop -->
+    <div
+        v-if="sidebarOpen"
+        class="fixed inset-0 z-40 bg-gray-900/50 backdrop-blur-xs lg:hidden transition-opacity"
+        @click="$emit('close-sidebar')"
+    ></div>
+
+    <!-- Sidebar Container -->
+    <aside
+        class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-gray-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 shrink-0"
+        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+        <!-- Brand Header -->
+        <div class="h-16 flex items-center justify-between px-6 bg-gray-950 border-b border-gray-800">
+            <Link :href="route('admin.dashboard')" class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-base shadow-sm">
+                    RT
+                </div>
+                <div>
+                    <span class="font-bold text-base tracking-tight text-white block">Sistem Warga</span>
+                    <span class="text-[10px] uppercase font-semibold text-blue-400 tracking-wider">Admin Panel</span>
+                </div>
+            </Link>
+
+            <!-- Mobile Close Button -->
+            <button
+                @click="$emit('close-sidebar')"
+                class="lg:hidden p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+            <div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-3 mb-2">
+                Menu Utama
+            </div>
+
+            <Link
+                v-for="item in navigation"
+                :key="item.name"
+                :href="item.href"
+                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition"
+                :class="item.active ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-300 hover:bg-gray-800 hover:text-white'"
+            >
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
+                </svg>
+                <span>{{ item.name }}</span>
+            </Link>
+
+            <div class="pt-6 mt-6 border-t border-gray-800">
+                <div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-3 mb-2">
+                    Akses Cepat
+                </div>
+                <Link
+                    :href="route('public.lapor.index')"
+                    target="_blank"
+                    class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition"
+                >
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        <span>Portal Warga (Publik)</span>
+                    </span>
+                    <span class="text-[10px] bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded">Baru</span>
+                </Link>
+            </div>
+        </nav>
+
+        <!-- Footer User Profile -->
+        <div class="p-4 bg-gray-950 border-t border-gray-800 flex items-center justify-between">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 font-bold flex items-center justify-center text-xs shrink-0">
+                    {{ $page.props.auth.user?.name?.charAt(0) || 'A' }}
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-semibold text-white truncate">{{ $page.props.auth.user?.name }}</div>
+                    <div class="text-[11px] text-gray-400 truncate">{{ $page.props.auth.user?.email }}</div>
+                </div>
+            </div>
+
+            <Link
+                :href="route('logout')"
+                method="post"
+                as="button"
+                class="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition"
+                title="Keluar"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+            </Link>
+        </div>
+    </aside>
+</template>
