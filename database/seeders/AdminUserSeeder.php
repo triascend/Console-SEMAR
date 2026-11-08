@@ -14,6 +14,8 @@ class AdminUserSeeder extends Seeder
             ['email' => 'admin@rt.local'],
             [
                 'name' => 'Ketua RT 01',
+                'jabatan' => 'Ketua RT',
+                'no_hp' => '081234567890',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
             ]
