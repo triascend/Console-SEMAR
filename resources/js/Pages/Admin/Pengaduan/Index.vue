@@ -82,12 +82,12 @@ const getStatusBadge = (status) => {
         </div>
 
         <!-- Filter & Search Bar -->
-        <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs space-y-4">
-            <!-- Tabs Status -->
-            <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-xs space-y-4">
+            <!-- Tabs Status (Horizontal scroll on mobile) -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-3 border-b border-gray-100 no-scrollbar">
                 <button
                     @click="handleFilter('')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     :class="!currentStatus ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'"
                 >
                     <span>Semua</span>
@@ -98,7 +98,7 @@ const getStatusBadge = (status) => {
 
                 <button
                     @click="handleFilter('Menunggu')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     :class="currentStatus === 'Menunggu' ? 'bg-amber-600 text-white' : 'text-amber-700 hover:bg-amber-50'"
                 >
                     <span>Menunggu</span>
@@ -109,7 +109,7 @@ const getStatusBadge = (status) => {
 
                 <button
                     @click="handleFilter('Diproses')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     :class="currentStatus === 'Diproses' ? 'bg-blue-600 text-white' : 'text-blue-700 hover:bg-blue-50'"
                 >
                     <span>Diproses</span>
@@ -120,7 +120,7 @@ const getStatusBadge = (status) => {
 
                 <button
                     @click="handleFilter('Selesai')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     :class="currentStatus === 'Selesai' ? 'bg-emerald-600 text-white' : 'text-emerald-700 hover:bg-emerald-50'"
                 >
                     <span>Selesai</span>
@@ -131,7 +131,7 @@ const getStatusBadge = (status) => {
 
                 <button
                     @click="handleFilter('Ditolak')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     :class="currentStatus === 'Ditolak' ? 'bg-rose-600 text-white' : 'text-rose-700 hover:bg-rose-50'"
                 >
                     <span>Ditolak</span>
@@ -148,7 +148,7 @@ const getStatusBadge = (status) => {
                         type="text"
                         v-model="search"
                         @keyup.enter="handleFilter(currentStatus)"
-                        placeholder="Cari kode resi (RT-XXXX), nama pelapor, atau judul laporan..."
+                        placeholder="Cari resi (RT-XXXX), nama, atau judul..."
                         class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
                     />
                     <div class="absolute left-3.5 top-2.5 text-gray-400">
@@ -159,15 +159,15 @@ const getStatusBadge = (status) => {
                 </div>
                 <button
                     @click="handleFilter(currentStatus)"
-                    class="px-5 py-2 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-gray-800 transition"
+                    class="px-5 py-2 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-gray-800 transition shrink-0"
                 >
                     Cari
                 </button>
             </div>
         </div>
 
-        <!-- Table Card -->
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <!-- Desktop Table View (Hidden on mobile) -->
+        <div class="hidden md:block bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -235,21 +235,82 @@ const getStatusBadge = (status) => {
                     </tbody>
                 </table>
             </div>
+        </div>
 
-            <!-- Pagination -->
-            <div v-if="pengaduan.meta?.links && pengaduan.meta.links.length > 3" class="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                <div>Menampilkan {{ pengaduan.meta.from }} - {{ pengaduan.meta.to }} dari {{ pengaduan.meta.total }} pengaduan</div>
-                <div class="flex gap-1">
-                    <button
-                        v-for="(link, i) in pengaduan.meta.links"
-                        :key="i"
-                        :disabled="!link.url || link.active"
-                        @click="router.visit(link.url)"
-                        v-html="link.label"
-                        class="px-3 py-1.5 rounded-lg border text-xs"
-                        :class="link.active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40'"
-                    ></button>
+        <!-- Mobile Card View (Visible on mobile/small screen) -->
+        <div class="md:hidden space-y-3">
+            <div v-if="pengaduan.data.length === 0" class="bg-white p-6 rounded-2xl border border-gray-200 text-center text-gray-400 text-xs">
+                Tidak ada data pengaduan yang sesuai.
+            </div>
+
+            <div
+                v-for="item in pengaduan.data"
+                :key="item.id"
+                class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs space-y-3"
+            >
+                <!-- Top Info Bar -->
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <div class="font-mono text-xs font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded inline-block">
+                            {{ item.tracking_id }}
+                        </div>
+                        <div class="text-[11px] text-gray-400 mt-1">{{ item.created_at }}</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0" :class="getStatusBadge(item.status)">
+                        {{ item.status }}
+                    </span>
                 </div>
+
+                <!-- Warga & Judul -->
+                <div>
+                    <div class="text-xs text-gray-500">
+                        Oleh: <span class="font-bold text-gray-900">{{ item.penduduk?.nama_lengkap }}</span> ({{ item.penduduk?.blok_rumah }})
+                    </div>
+                    <div class="font-bold text-gray-900 text-sm mt-1">{{ item.judul_laporan }}</div>
+                    <div class="text-xs text-gray-600 mt-1 line-clamp-2">{{ item.deskripsi }}</div>
+                </div>
+
+                <!-- Foto Thumbnail & Action -->
+                <div v-if="item.foto_bukti_url" class="relative">
+                    <img
+                        :src="item.foto_bukti_url"
+                        alt="Bukti"
+                        class="w-full h-36 rounded-xl object-cover border border-gray-200"
+                        @click="openDetailModal(item)"
+                    />
+                </div>
+
+                <!-- Action Bar -->
+                <div class="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
+                    <button
+                        @click="openDetailModal(item)"
+                        class="flex-1 py-2.5 px-3 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition text-center"
+                    >
+                        Tindak Lanjut / Tanggapi
+                    </button>
+                    <button
+                        @click="deletePengaduan(item)"
+                        class="py-2.5 px-3 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition text-center"
+                    >
+                        Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div v-if="pengaduan.meta?.links && pengaduan.meta.links.length > 3" class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+            <div>Menampilkan {{ pengaduan.meta.from }} - {{ pengaduan.meta.to }} dari {{ pengaduan.meta.total }} pengaduan</div>
+            <div class="flex gap-1 overflow-x-auto max-w-full pb-1 sm:pb-0">
+                <button
+                    v-for="(link, i) in pengaduan.meta.links"
+                    :key="i"
+                    :disabled="!link.url || link.active"
+                    @click="router.visit(link.url)"
+                    v-html="link.label"
+                    class="px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap"
+                    :class="link.active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40'"
+                ></button>
             </div>
         </div>
 

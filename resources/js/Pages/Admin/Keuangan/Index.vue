@@ -64,7 +64,7 @@ const deleteTransaksi = (item) => {
             </div>
             <button
                 @click="openModal"
-                class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2"
+                class="w-full sm:w-auto px-5 py-3 sm:py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm sm:text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2"
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -74,8 +74,8 @@ const deleteTransaksi = (item) => {
         </div>
 
         <!-- Summary Metric Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-xs">
                 <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 block mb-1">Total Pemasukan</span>
                 <div class="text-2xl font-black text-emerald-600">
                     Rp {{ Number(summary.total_masuk).toLocaleString('id-ID') }}
@@ -83,7 +83,7 @@ const deleteTransaksi = (item) => {
                 <div class="mt-1 text-xs text-gray-400">Akumulasi kas masuk</div>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-xs">
                 <span class="text-xs font-semibold uppercase tracking-wider text-rose-600 block mb-1">Total Pengeluaran</span>
                 <div class="text-2xl font-black text-rose-600">
                     Rp {{ Number(summary.total_keluar).toLocaleString('id-ID') }}
@@ -91,7 +91,7 @@ const deleteTransaksi = (item) => {
                 <div class="mt-1 text-xs text-gray-400">Biaya & operasional RT</div>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-xs">
                 <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 block mb-1">Saldo Kas Berjalan</span>
                 <div class="text-2xl font-black text-gray-900">
                     {{ summary.saldo_formatted }}
@@ -101,42 +101,44 @@ const deleteTransaksi = (item) => {
         </div>
 
         <!-- Filter Bar -->
-        <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row gap-3">
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row gap-3">
             <div class="flex-1 relative">
                 <input
                     type="text"
                     v-model="search"
                     @keyup.enter="handleFilter"
                     placeholder="Cari kategori atau keterangan transaksi..."
-                    class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
                 />
-                <div class="absolute left-3.5 top-2.5 text-gray-400">
+                <div class="absolute left-3.5 top-3 text-gray-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </div>
             </div>
 
-            <select
-                v-model="jenisFilter"
-                @change="handleFilter"
-                class="px-4 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
-            >
-                <option value="">Semua Jenis Transaksi</option>
-                <option value="Masuk">Pemasukan (Masuk)</option>
-                <option value="Keluar">Pengeluaran (Keluar)</option>
-            </select>
+            <div class="flex gap-2">
+                <select
+                    v-model="jenisFilter"
+                    @change="handleFilter"
+                    class="flex-1 sm:w-48 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
+                >
+                    <option value="">Semua Transaksi</option>
+                    <option value="Masuk">Pemasukan (Masuk)</option>
+                    <option value="Keluar">Pengeluaran (Keluar)</option>
+                </select>
 
-            <button
-                @click="handleFilter"
-                class="px-5 py-2 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-gray-800 transition"
-            >
-                Filter
-            </button>
+                <button
+                    @click="handleFilter"
+                    class="px-5 py-2.5 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-gray-800 transition shrink-0"
+                >
+                    Filter
+                </button>
+            </div>
         </div>
 
-        <!-- Table Card -->
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <!-- Desktop Table View (Hidden on mobile) -->
+        <div class="hidden md:block bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -195,27 +197,74 @@ const deleteTransaksi = (item) => {
                     </tbody>
                 </table>
             </div>
+        </div>
 
-            <!-- Pagination -->
-            <div v-if="transaksi.meta?.links && transaksi.meta.links.length > 3" class="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                <div>Menampilkan {{ transaksi.meta.from }} - {{ transaksi.meta.to }} dari {{ transaksi.meta.total }} transaksi</div>
-                <div class="flex gap-1">
+        <!-- Mobile Card View (Visible on mobile/small screen) -->
+        <div class="md:hidden space-y-3">
+            <div v-if="transaksi.data.length === 0" class="bg-white p-6 rounded-2xl border border-gray-200 text-center text-gray-400 text-xs">
+                Belum ada catatan transaksi kas.
+            </div>
+
+            <div
+                v-for="item in transaksi.data"
+                :key="item.id"
+                class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs space-y-3"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <div class="text-xs text-gray-500 font-medium">{{ item.tanggal_transaksi_formatted }}</div>
+                        <div class="font-bold text-gray-900 text-sm mt-0.5">{{ item.kategori }}</div>
+                    </div>
+                    <span
+                        class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
+                        :class="item.jenis_transaksi === 'Masuk' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                    >
+                        {{ item.jenis_transaksi }}
+                    </span>
+                </div>
+
+                <div
+                    class="font-mono text-lg font-black tracking-tight"
+                    :class="item.jenis_transaksi === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'"
+                >
+                    {{ item.jenis_transaksi === 'Masuk' ? '+' : '-' }} {{ item.nominal_formatted }}
+                </div>
+
+                <div v-if="item.keterangan" class="text-xs text-gray-600 bg-gray-50 p-2.5 rounded-xl">
+                    {{ item.keterangan }}
+                </div>
+
+                <div class="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
+                    <span>Oleh: {{ item.pencatat }}</span>
                     <button
-                        v-for="(link, i) in transaksi.meta.links"
-                        :key="i"
-                        :disabled="!link.url || link.active"
-                        @click="router.visit(link.url)"
-                        v-html="link.label"
-                        class="px-3 py-1.5 rounded-lg border text-xs"
-                        :class="link.active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40'"
-                    ></button>
+                        @click="deleteTransaksi(item)"
+                        class="py-1 px-3 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition"
+                    >
+                        Hapus
+                    </button>
                 </div>
             </div>
         </div>
 
+        <!-- Pagination -->
+        <div v-if="transaksi.meta?.links && transaksi.meta.links.length > 3" class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+            <div>Menampilkan {{ transaksi.meta.from }} - {{ transaksi.meta.to }} dari {{ transaksi.meta.total }} transaksi</div>
+            <div class="flex gap-1 overflow-x-auto max-w-full pb-1 sm:pb-0">
+                <button
+                    v-for="(link, i) in transaksi.meta.links"
+                    :key="i"
+                    :disabled="!link.url || link.active"
+                    @click="router.visit(link.url)"
+                    v-html="link.label"
+                    class="px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap"
+                    :class="link.active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40'"
+                ></button>
+            </div>
+        </div>
+
         <!-- Modal Record Transaksi -->
-        <div v-if="showModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" @click.self="showModal = false">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl">
+        <div v-if="showModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl my-8">
                 <h3 class="text-lg font-bold text-gray-900 mb-1">Catat Transaksi Kas Baru</h3>
                 <p class="text-xs text-gray-500 mb-6">Pemasukan iuran atau pengeluaran operasional lingkungan RT.</p>
 

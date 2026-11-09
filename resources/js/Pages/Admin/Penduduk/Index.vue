@@ -82,7 +82,7 @@ const deletePenduduk = (item) => {
             </div>
             <button
                 @click="openCreateModal"
-                class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2"
+                class="w-full sm:w-auto px-5 py-3 sm:py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm sm:text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2"
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -92,42 +92,44 @@ const deletePenduduk = (item) => {
         </div>
 
         <!-- Filter Bar -->
-        <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row gap-3">
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row gap-3">
             <div class="flex-1 relative">
                 <input
                     type="text"
                     v-model="search"
                     @keyup.enter="handleFilter"
-                    placeholder="Cari berdasarkan nama, blok rumah, atau nomor HP..."
-                    class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Cari nama, blok rumah, atau nomor HP..."
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
                 />
-                <div class="absolute left-3.5 top-2.5 text-gray-400">
+                <div class="absolute left-3.5 top-3 text-gray-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </div>
             </div>
 
-            <select
-                v-model="statusFilter"
-                @change="handleFilter"
-                class="px-4 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-                <option value="">Semua Status Warga</option>
-                <option value="Lokal">Lokal</option>
-                <option value="Pendatang">Pendatang</option>
-            </select>
+            <div class="flex gap-2">
+                <select
+                    v-model="statusFilter"
+                    @change="handleFilter"
+                    class="flex-1 sm:w-48 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500"
+                >
+                    <option value="">Semua Status</option>
+                    <option value="Lokal">Lokal</option>
+                    <option value="Pendatang">Pendatang</option>
+                </select>
 
-            <button
-                @click="handleFilter"
-                class="px-5 py-2 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-gray-800 transition"
-            >
-                Filter
-            </button>
+                <button
+                    @click="handleFilter"
+                    class="px-5 py-2.5 bg-gray-900 text-white text-xs font-semibold rounded-xl hover:bg-gray-800 transition shrink-0"
+                >
+                    Filter
+                </button>
+            </div>
         </div>
 
-        <!-- Table Card -->
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <!-- Desktop Table View (Hidden on mobile) -->
+        <div class="hidden md:block bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -181,27 +183,80 @@ const deletePenduduk = (item) => {
                     </tbody>
                 </table>
             </div>
+        </div>
 
-            <!-- Pagination -->
-            <div v-if="penduduk.links && penduduk.links.length > 3" class="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                <div>Menampilkan {{ penduduk.from }} - {{ penduduk.to }} dari {{ penduduk.total }} data</div>
-                <div class="flex gap-1">
+        <!-- Mobile Card View (Visible on mobile/small screen) -->
+        <div class="md:hidden space-y-3">
+            <div v-if="penduduk.data.length === 0" class="bg-white p-6 rounded-2xl border border-gray-200 text-center text-gray-400 text-xs">
+                Tidak ada data penduduk yang cocok.
+            </div>
+
+            <div
+                v-for="item in penduduk.data"
+                :key="item.id"
+                class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs space-y-3"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-sm shrink-0">
+                            {{ item.nama_lengkap.charAt(0) }}
+                        </div>
+                        <div>
+                            <div class="font-bold text-gray-900 text-sm">{{ item.nama_lengkap }}</div>
+                            <div class="text-xs font-semibold text-blue-700">{{ item.blok_rumah }}</div>
+                        </div>
+                    </div>
+                    <span
+                        class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
+                        :class="item.status_warga === 'Lokal' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'"
+                    >
+                        {{ item.status_warga }}
+                    </span>
+                </div>
+
+                <div v-if="item.no_hp" class="text-xs text-gray-600 bg-gray-50 px-3 py-2 rounded-xl flex items-center justify-between">
+                    <span>No. WhatsApp:</span>
+                    <a :href="`https://wa.me/${item.no_hp.replace(/^0/, '62')}`" target="_blank" class="font-mono font-semibold text-emerald-600 hover:underline">
+                        {{ item.no_hp }} ↗
+                    </a>
+                </div>
+
+                <div class="pt-2 border-t border-gray-100 flex items-center justify-end gap-2">
                     <button
-                        v-for="(link, i) in penduduk.links"
-                        :key="i"
-                        :disabled="!link.url || link.active"
-                        @click="router.visit(link.url)"
-                        v-html="link.label"
-                        class="px-3 py-1.5 rounded-lg border text-xs"
-                        :class="link.active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40'"
-                    ></button>
+                        @click="openEditModal(item)"
+                        class="flex-1 py-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition text-center"
+                    >
+                        Edit Data
+                    </button>
+                    <button
+                        @click="deletePenduduk(item)"
+                        class="py-2 px-4 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition text-center"
+                    >
+                        Hapus
+                    </button>
                 </div>
             </div>
         </div>
 
+        <!-- Pagination -->
+        <div v-if="penduduk.links && penduduk.links.length > 3" class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+            <div>Menampilkan {{ penduduk.from }} - {{ penduduk.to }} dari {{ penduduk.total }} data</div>
+            <div class="flex gap-1 overflow-x-auto max-w-full pb-1 sm:pb-0">
+                <button
+                    v-for="(link, i) in penduduk.links"
+                    :key="i"
+                    :disabled="!link.url || link.active"
+                    @click="router.visit(link.url)"
+                    v-html="link.label"
+                    class="px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap"
+                    :class="link.active ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40'"
+                ></button>
+            </div>
+        </div>
+
         <!-- Modal Create/Edit -->
-        <div v-if="showModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" @click.self="showModal = false">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl">
+        <div v-if="showModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl my-8">
                 <h3 class="text-lg font-bold text-gray-900 mb-1">
                     {{ editingPenduduk ? 'Edit Data Warga' : 'Tambah Warga Baru' }}
                 </h3>

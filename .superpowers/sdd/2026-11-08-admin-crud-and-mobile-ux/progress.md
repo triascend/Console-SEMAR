@@ -3,3 +3,4 @@ Pre-flight: no shared interfaces
 Task 1: complete (commits 2db81f6..1f6da03, tests: php artisan test --filter=UserSchemaUpdateTest → 1 passed)
 Task 2: complete (commits 1f6da03..a4abd68, tests: php artisan test --filter=AdminPengurusCrudTest → 5 passed)
 Task 3: complete (commits 1f6da03..a4abd68, build: npm.cmd run build → passed)
+Task 4: complete (commits a4abd68..5e785b3, tests: php artisan test --filter=PublicLaporTest → 5 passed)
