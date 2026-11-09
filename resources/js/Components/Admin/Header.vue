@@ -15,15 +15,16 @@ defineEmits(['toggle-sidebar']);
 <template>
     <header class="h-16 bg-white border-b border-sky-100 sticky top-0 z-30 flex items-center justify-between px-3.5 sm:px-6 lg:px-8 shadow-xs">
         <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
-            <!-- Sidebar Toggle Button (Desktop & Mobile) -->
+            <!-- Sidebar Toggle Button (Muncul di mobile, dan di desktop HANYA muncul saat sidebar di-hide) -->
             <button
                 type="button"
                 @click="$emit('toggle-sidebar')"
-                class="p-2 rounded-xl text-slate-600 hover:text-sky-600 hover:bg-sky-50 transition border border-sky-100 shadow-2xs flex items-center justify-center shrink-0"
-                :title="desktopOpen ? 'Sembunyikan Sidebar (Ctrl+B)' : 'Tampilkan Sidebar (Ctrl+B)'"
-                aria-label="Toggle Sidebar"
+                class="p-2 rounded-xl text-slate-600 hover:text-sky-600 hover:bg-sky-50 transition border border-sky-100 shadow-2xs items-center justify-center shrink-0"
+                :class="desktopOpen ? 'flex lg:hidden' : 'flex'"
+                title="Tampilkan Sidebar (Ctrl+B)"
+                aria-label="Tampilkan Sidebar"
             >
-                <!-- Modern Toggle Icon -->
+                <!-- Ikon Garis Tiga (Hamburger) -->
                 <svg class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>

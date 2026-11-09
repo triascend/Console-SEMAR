@@ -88,10 +88,10 @@ const handleNavClick = () => {
                     <button
                         type="button"
                         @click="$emit('toggle-desktop')"
-                        class="hidden lg:flex p-1.5 rounded-xl text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition items-center justify-center border border-transparent hover:border-sky-100"
+                        class="hidden lg:flex p-2 rounded-xl text-slate-500 hover:text-sky-600 hover:bg-sky-50 transition items-center justify-center border border-sky-100/70 shadow-2xs"
                         title="Sembunyikan Sidebar (Ctrl+B)"
                     >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
                         </svg>
                     </button>
@@ -100,7 +100,7 @@ const handleNavClick = () => {
                     <button
                         type="button"
                         @click="$emit('close-mobile')"
-                        class="lg:hidden p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-sky-50 transition border border-transparent hover:border-sky-100"
+                        class="lg:hidden p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-sky-50 transition border border-transparent hover:border-sky-100"
                         title="Tutup Menu"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
