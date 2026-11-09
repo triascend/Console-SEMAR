@@ -3,146 +3,177 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
-    sidebarOpen: Boolean,
+    mobileOpen: Boolean,
+    desktopOpen: {
+        type: Boolean,
+        default: true,
+    },
 });
 
-defineEmits(['close-sidebar']);
+const emit = defineEmits(['close-mobile', 'toggle-desktop']);
 
 const page = usePage();
-const currentUrl = computed(() => page.url);
 
-const navigation = [
+// Computed navigation list so active state is 100% reactive on client-side SPA transitions!
+const navigation = computed(() => [
     {
         name: 'Dashboard',
         href: route('admin.dashboard'),
-        active: currentUrl.value.startsWith('/admin/dashboard') || currentUrl.value === '/dashboard',
+        active: page.url.startsWith('/admin/dashboard') || page.url === '/dashboard' || page.component === 'Admin/Dashboard',
         icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
     },
     {
         name: 'Data Penduduk',
         href: route('admin.penduduk.index'),
-        active: currentUrl.value.startsWith('/admin/penduduk'),
+        active: page.url.startsWith('/admin/penduduk') || page.component?.startsWith('Admin/Penduduk'),
         icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
     },
     {
         name: 'Kas & Keuangan',
         href: route('admin.keuangan.index'),
-        active: currentUrl.value.startsWith('/admin/keuangan'),
+        active: page.url.startsWith('/admin/keuangan') || page.component?.startsWith('Admin/Keuangan'),
         icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
     },
     {
         name: 'Pengaduan Warga',
         href: route('admin.pengaduan.index'),
-        active: currentUrl.value.startsWith('/admin/pengaduan'),
+        active: page.url.startsWith('/admin/pengaduan') || page.component?.startsWith('Admin/Pengaduan'),
         icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10',
     },
     {
         name: 'Pengurus RT',
         href: route('admin.pengurus.index'),
-        active: currentUrl.value.startsWith('/admin/pengurus'),
+        active: page.url.startsWith('/admin/pengurus') || page.component?.startsWith('Admin/Pengurus'),
         icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
     },
-];
+]);
+
+const handleNavClick = () => {
+    emit('close-mobile');
+};
 </script>
 
 <template>
     <!-- Mobile Backdrop -->
     <div
-        v-if="sidebarOpen"
+        v-if="mobileOpen"
         class="fixed inset-0 z-40 bg-sky-950/20 backdrop-blur-xs lg:hidden transition-opacity"
-        @click="$emit('close-sidebar')"
+        @click="$emit('close-mobile')"
     ></div>
 
     <!-- Sidebar Container -->
     <aside
-        class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-sky-100 text-slate-700 flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 shrink-0 shadow-xs lg:shadow-none"
-        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+        class="fixed lg:static inset-y-0 left-0 z-50 bg-white text-slate-700 flex flex-col shrink-0 transition-all duration-300 ease-in-out"
+        :class="[
+            mobileOpen ? 'translate-x-0 shadow-2xl w-64 border-r border-sky-100' : '-translate-x-full lg:translate-x-0 w-64',
+            desktopOpen ? 'lg:w-64 lg:border-r border-sky-100 lg:opacity-100' : 'lg:w-0 lg:border-r-0 lg:opacity-0 lg:overflow-hidden lg:pointer-events-none'
+        ]"
     >
-        <!-- Brand Header -->
-        <div class="h-16 flex items-center justify-between px-6 bg-white border-b border-sky-100">
-            <Link :href="route('admin.dashboard')" class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider">
-                    RK
-                </div>
-                <div>
-                    <span class="font-extrabold text-base tracking-tight text-slate-900 block">Rukunin</span>
-                    <span class="text-[10px] uppercase font-bold text-sky-600 tracking-wider">RT 02/03 Admin</span>
-                </div>
-            </Link>
+        <!-- Inner fixed-width container prevents content squishing during desktop width transition -->
+        <div class="w-64 flex flex-col h-full shrink-0">
+            <!-- Brand Header -->
+            <div class="h-16 flex items-center justify-between px-5 bg-white border-b border-sky-100 shrink-0">
+                <Link :href="route('admin.dashboard')" class="flex items-center gap-3 min-w-0" @click="handleNavClick">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider shrink-0">
+                        RK
+                    </div>
+                    <div class="min-w-0">
+                        <span class="font-extrabold text-base tracking-tight text-slate-900 block truncate">Rukunin</span>
+                        <span class="text-[10px] uppercase font-bold text-sky-600 tracking-wider block truncate">RT 02/03 Admin</span>
+                    </div>
+                </Link>
 
-            <!-- Mobile Close Button -->
-            <button
-                @click="$emit('close-sidebar')"
-                class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-sky-50 transition"
-            >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
+                <div class="flex items-center gap-1">
+                    <!-- Desktop Collapse / Hide Button -->
+                    <button
+                        type="button"
+                        @click="$emit('toggle-desktop')"
+                        class="hidden lg:flex p-1.5 rounded-xl text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition items-center justify-center border border-transparent hover:border-sky-100"
+                        title="Sembunyikan Sidebar (Ctrl+B)"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                        </svg>
+                    </button>
 
-        <!-- Navigation Links -->
-        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto bg-white">
-            <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
-                Menu Utama
+                    <!-- Mobile Close Button -->
+                    <button
+                        type="button"
+                        @click="$emit('close-mobile')"
+                        class="lg:hidden p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-sky-50 transition border border-transparent hover:border-sky-100"
+                        title="Tutup Menu"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <Link
-                v-for="item in navigation"
-                :key="item.name"
-                :href="item.href"
-                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition"
-                :class="item.active ? 'bg-sky-500 text-white font-semibold shadow-xs' : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'"
-            >
-                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
-                </svg>
-                <span>{{ item.name }}</span>
-            </Link>
-
-            <div class="pt-6 mt-6 border-t border-sky-100">
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto bg-white">
                 <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
-                    Akses Cepat
+                    Menu Utama
                 </div>
+
                 <Link
-                    :href="route('public.lapor.index')"
-                    target="_blank"
-                    class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
+                    v-for="item in navigation"
+                    :key="item.name"
+                    :href="item.href"
+                    @click="handleNavClick"
+                    class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition"
+                    :class="item.active ? 'bg-sky-500 text-white font-semibold shadow-xs' : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'"
                 >
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
-                        <span class="font-semibold">Portal Warga (Publik)</span>
-                    </span>
-                    <span class="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">Baru</span>
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
+                    </svg>
+                    <span>{{ item.name }}</span>
+                </Link>
+
+                <div class="pt-6 mt-6 border-t border-sky-100">
+                    <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
+                        Akses Cepat
+                    </div>
+                    <Link
+                        :href="route('public.lapor.index')"
+                        target="_blank"
+                        class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
+                    >
+                        <span class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                            </svg>
+                            <span class="font-semibold">Portal Warga (Publik)</span>
+                        </span>
+                        <span class="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">Baru</span>
+                    </Link>
+                </div>
+            </nav>
+
+            <!-- Footer User Profile -->
+            <div class="p-4 bg-sky-50/60 border-t border-sky-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
+                        {{ $page.props.auth.user?.name?.charAt(0) || 'A' }}
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-slate-900 truncate">{{ $page.props.auth.user?.name }}</div>
+                        <div class="text-[11px] text-slate-500 truncate">{{ $page.props.auth.user?.email }}</div>
+                    </div>
+                </div>
+
+                <Link
+                    :href="route('logout')"
+                    method="post"
+                    as="button"
+                    class="p-2 text-slate-400 hover:text-rose-600 hover:bg-white rounded-lg transition border border-transparent hover:border-rose-100"
+                    title="Keluar"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
                 </Link>
             </div>
-        </nav>
-
-        <!-- Footer User Profile -->
-        <div class="p-4 bg-sky-50/60 border-t border-sky-100 flex items-center justify-between">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
-                    {{ $page.props.auth.user?.name?.charAt(0) || 'A' }}
-                </div>
-                <div class="min-w-0">
-                    <div class="text-xs font-bold text-slate-900 truncate">{{ $page.props.auth.user?.name }}</div>
-                    <div class="text-[11px] text-slate-500 truncate">{{ $page.props.auth.user?.email }}</div>
-                </div>
-            </div>
-
-            <Link
-                :href="route('logout')"
-                method="post"
-                as="button"
-                class="p-2 text-slate-400 hover:text-rose-600 hover:bg-white rounded-lg transition border border-transparent hover:border-rose-100"
-                title="Keluar"
-            >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-            </Link>
         </div>
     </aside>
 </template>

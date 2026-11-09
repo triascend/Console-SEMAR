@@ -33,16 +33,16 @@ const getStatusBadge = (status) => {
                 <h1 class="text-2xl font-bold text-slate-900">Ringkasan Lingkungan RT</h1>
                 <p class="text-sm text-slate-500">Pantau statistik penduduk, arus kas keuangan, dan aduan warga terkini.</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
                 <Link
                     :href="route('admin.keuangan.index')"
-                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                    class="flex-1 sm:flex-none text-center px-4 py-2.5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs transition"
                 >
                     + Catat Kas Baru
                 </Link>
                 <Link
                     :href="route('admin.penduduk.index')"
-                    class="px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                    class="flex-1 sm:flex-none text-center px-4 py-2.5 sm:py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
                 >
                     + Tambah Warga
                 </Link>
