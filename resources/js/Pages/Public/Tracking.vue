@@ -38,8 +38,8 @@ const getStatusBadge = (status) => {
             };
         case 'Diproses':
             return {
-                bg: 'bg-blue-100 text-blue-900 border-blue-300',
-                dot: 'bg-blue-600',
+                bg: 'bg-sky-100 text-sky-800 border-sky-300',
+                dot: 'bg-sky-500',
                 label: 'Sedang Diproses',
                 desc: 'Pengurus RT sedang menindaklanjuti atau berkoordinasi untuk penanganan di lapangan.',
             };
@@ -87,7 +87,7 @@ const whatsappShareUrl = computed(() => {
 <template>
     <Head title="Pelacakan Resi - Rukunin RT 02/03" />
 
-    <div class="min-h-screen bg-gray-50/70 flex flex-col pb-16">
+    <div class="min-h-screen bg-sky-50/40 flex flex-col pb-16">
         <PublicNavbar />
 
         <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 sm:py-8 sm:px-6">
@@ -106,9 +106,9 @@ const whatsappShareUrl = computed(() => {
             </div>
 
             <!-- Search Bar Card -->
-            <div class="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200/80 shadow-xs mb-5">
-                <h1 class="text-xl font-bold text-gray-900 mb-1">Cek Status Laporan Warga</h1>
-                <p class="text-xs text-gray-500 mb-4">
+            <div class="bg-white rounded-2xl p-4 sm:p-6 border border-sky-100 shadow-xs mb-5">
+                <h1 class="text-xl font-bold text-slate-900 mb-1">Cek Status Laporan Warga</h1>
+                <p class="text-xs text-slate-500 mb-4">
                     Ketik nomor Tracking ID yang tertera pada resi aduan Anda.
                 </p>
 
@@ -118,12 +118,12 @@ const whatsappShareUrl = computed(() => {
                             type="text"
                             v-model="inputId"
                             placeholder="Contoh: RT-2611-ABCD"
-                            class="w-full uppercase font-mono font-bold tracking-wider px-4 py-3 rounded-xl border border-gray-300 text-base sm:text-sm focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                            class="w-full uppercase font-mono font-bold tracking-wider px-4 py-3 rounded-xl border border-sky-200 text-base sm:text-sm focus:ring-2 focus:ring-sky-500 shadow-2xs"
                         />
                     </div>
                     <button
                         type="submit"
-                        class="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-xs transition flex items-center justify-center gap-2"
+                        class="w-full sm:w-auto px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-xs transition flex items-center justify-center gap-2"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -134,28 +134,28 @@ const whatsappShareUrl = computed(() => {
             </div>
 
             <!-- Not Found State -->
-            <div v-if="notFound" class="bg-white rounded-2xl border border-dashed border-red-300 p-8 text-center shadow-xs">
-                <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 mx-auto flex items-center justify-center mb-3">
+            <div v-if="notFound" class="bg-white rounded-2xl border border-dashed border-rose-300 p-8 text-center shadow-xs">
+                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-3">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </div>
-                <h3 class="text-lg font-bold text-gray-900">Nomor Resi Tidak Ditemukan</h3>
-                <p class="mt-1 text-xs text-gray-500 max-w-sm mx-auto">
-                    Resi <span class="font-mono font-bold text-red-600">{{ searchQuery }}</span> tidak terdaftar di sistem kami. Mohon cek kembali ejaan huruf pada resi Anda.
+                <h3 class="text-lg font-bold text-slate-900">Nomor Resi Tidak Ditemukan</h3>
+                <p class="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+                    Resi <span class="font-mono font-bold text-rose-600">{{ searchQuery }}</span> tidak terdaftar di sistem kami. Mohon cek kembali ejaan huruf pada resi Anda.
                 </p>
                 <div class="mt-5">
-                    <Link :href="route('public.lapor.index')" class="text-xs font-bold text-blue-600 hover:text-blue-800">
+                    <Link :href="route('public.lapor.index')" class="text-xs font-bold text-sky-600 hover:text-sky-700">
                         &larr; Buat Aduan Baru
                     </Link>
                 </div>
             </div>
 
             <!-- E-RECEIPT CARD (Found State) -->
-            <div v-else-if="pengaduan" class="bg-white rounded-3xl border border-gray-200/90 shadow-md overflow-hidden">
+            <div v-else-if="pengaduan" class="bg-white rounded-3xl border border-sky-100 shadow-md overflow-hidden">
                 <!-- E-Receipt Top Notch -->
-                <div class="bg-gradient-to-r from-blue-700 to-indigo-700 text-white p-5 sm:p-6 text-center relative">
-                    <span class="text-[11px] font-bold tracking-widest uppercase opacity-80 block mb-1">
+                <div class="bg-gradient-to-r from-sky-500 to-sky-600 text-white p-5 sm:p-6 text-center relative shadow-xs">
+                    <span class="text-[11px] font-bold tracking-widest uppercase opacity-90 block mb-1">
                         BUKTI RESI RESMI RUKUNIN RT 02/03
                     </span>
                     <div class="font-mono text-2xl sm:text-3xl font-black tracking-widest my-1">
@@ -167,10 +167,10 @@ const whatsappShareUrl = computed(() => {
                 </div>
 
                 <!-- Status Banner Strip -->
-                <div class="p-4 sm:p-5 border-b border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="p-4 sm:p-5 border-b border-sky-100 bg-sky-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">Status Penanganan</span>
-                        <div class="text-xs text-gray-600 mt-0.5">{{ getStatusBadge(pengaduan.status).desc }}</div>
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Status Penanganan</span>
+                        <div class="text-xs text-slate-600 mt-0.5">{{ getStatusBadge(pengaduan.status).desc }}</div>
                     </div>
                     <div>
                         <span
@@ -186,75 +186,75 @@ const whatsappShareUrl = computed(() => {
                 <!-- Receipt Body Content -->
                 <div class="p-5 sm:p-6 space-y-5">
                     <!-- Data Warga Pelapor -->
-                    <div class="p-3.5 bg-gray-50 rounded-2xl border border-gray-200/70 flex items-center justify-between gap-3 text-xs">
+                    <div class="p-3.5 bg-sky-50/60 rounded-2xl border border-sky-100 flex items-center justify-between gap-3 text-xs">
                         <div>
-                            <span class="text-gray-400 block text-[11px]">Nama Warga Pelapor:</span>
-                            <span class="font-bold text-gray-900 text-sm">{{ pengaduan.penduduk?.nama_lengkap }}</span>
+                            <span class="text-slate-400 block text-[11px]">Nama Warga Pelapor:</span>
+                            <span class="font-bold text-slate-900 text-sm">{{ pengaduan.penduduk?.nama_lengkap }}</span>
                         </div>
                         <div class="text-right">
-                            <span class="text-gray-400 block text-[11px]">Lokasi Rumah:</span>
-                            <span class="font-bold text-blue-700">{{ pengaduan.penduduk?.blok_rumah }}</span>
+                            <span class="text-slate-400 block text-[11px]">Lokasi Rumah:</span>
+                            <span class="font-bold text-sky-700">{{ pengaduan.penduduk?.blok_rumah }}</span>
                         </div>
                     </div>
 
                     <!-- Judul & Deskripsi -->
                     <div>
-                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                             Masalah yang Dilaporkan:
                         </span>
-                        <h3 class="text-base font-extrabold text-gray-900 mb-2">{{ pengaduan.judul_laporan }}</h3>
-                        <p class="text-xs sm:text-sm text-gray-700 leading-relaxed bg-gray-50 p-3.5 rounded-xl border border-gray-200/60 whitespace-pre-line">
+                        <h3 class="text-base font-extrabold text-slate-900 mb-2">{{ pengaduan.judul_laporan }}</h3>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed bg-sky-50/40 p-3.5 rounded-xl border border-sky-100 whitespace-pre-line">
                             {{ pengaduan.deskripsi }}
                         </p>
                     </div>
 
                     <!-- Foto Bukti Lapangan -->
                     <div>
-                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
                             Foto Bukti Warga:
                         </span>
                         <div class="relative inline-block cursor-pointer group" @click="showFullImage = true">
                             <img
                                 :src="pengaduan.foto_bukti_url"
                                 alt="Foto Bukti"
-                                class="h-44 w-auto rounded-2xl object-cover border border-gray-200 shadow-2xs group-hover:opacity-90 transition"
+                                class="h-44 w-auto rounded-2xl object-cover border border-sky-100 shadow-2xs group-hover:opacity-90 transition"
                             />
-                            <div class="absolute bottom-2 right-2 bg-black/70 text-white text-[11px] font-medium px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm">
+                            <div class="absolute bottom-2 right-2 bg-white/95 backdrop-blur-xs text-slate-800 text-[11px] font-medium px-2.5 py-1 rounded-lg border border-sky-200 flex items-center gap-1 shadow-sm">
                                 🔍 Klik Perbesar
                             </div>
                         </div>
                     </div>
 
                     <!-- Tanggapan Resmi Pengurus RT -->
-                    <div class="border-t border-dashed border-gray-200 pt-4">
-                        <span class="text-[11px] font-bold text-blue-700 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
+                    <div class="border-t border-dashed border-sky-100 pt-4">
+                        <span class="text-[11px] font-bold text-sky-700 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
                             <span>💬</span>
                             <span>Tanggapan Resmi Pengurus RT:</span>
                         </span>
 
                         <div
                             v-if="pengaduan.tanggapan_admin"
-                            class="p-4 rounded-2xl bg-blue-50/80 border border-blue-200 text-xs sm:text-sm text-gray-900 whitespace-pre-line leading-relaxed font-medium"
+                            class="p-4 rounded-2xl bg-sky-50/80 border border-sky-200 text-xs sm:text-sm text-slate-900 whitespace-pre-line leading-relaxed font-medium"
                         >
                             {{ pengaduan.tanggapan_admin }}
                         </div>
                         <div
                             v-else
-                            class="p-4 rounded-2xl bg-gray-50 border border-dashed border-gray-200 text-xs text-gray-500 italic"
+                            class="p-4 rounded-2xl bg-sky-50/30 border border-dashed border-sky-200 text-xs text-slate-500 italic"
                         >
                             Pengurus RT belum menambahkan catatan tanggapan tertulis. Cek berkala halaman ini untuk update tindak lanjut berikutnya.
                         </div>
                     </div>
 
                     <!-- Action Sharing Buttons (Mobile Friendly) -->
-                    <div class="pt-2 border-t border-gray-100 flex flex-col sm:flex-row gap-2.5">
+                    <div class="pt-2 border-t border-sky-100 flex flex-col sm:flex-row gap-2.5">
                         <!-- Tombol Salin Resi -->
                         <button
                             type="button"
                             @click="copyTrackingId(pengaduan.tracking_id)"
-                            class="flex-1 py-3 px-4 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold transition flex items-center justify-center gap-2 shadow-2xs"
+                            class="flex-1 py-3 px-4 rounded-xl border border-sky-200 hover:bg-sky-50 text-sky-800 text-xs font-bold transition flex items-center justify-center gap-2 shadow-2xs"
                         >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                             </svg>
                             <span>{{ copied ? 'Nomor Resi Berhasil Disalin!' : 'Salin Kode Resi' }}</span>
@@ -277,20 +277,20 @@ const whatsappShareUrl = computed(() => {
         <!-- Lightbox Modal Foto Penuh -->
         <div
             v-if="showFullImage && pengaduan?.foto_bukti_url"
-            class="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+            class="fixed inset-0 z-50 bg-white/95 backdrop-blur-md flex items-center justify-center p-4"
             @click.self="showFullImage = false"
         >
             <div class="relative max-w-3xl max-h-[90vh]">
                 <button
                     @click="showFullImage = false"
-                    class="absolute -top-10 right-0 text-white hover:text-gray-300 text-xs font-bold flex items-center gap-1"
+                    class="absolute -top-11 right-0 text-slate-700 hover:text-slate-900 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs text-xs font-bold flex items-center gap-1 transition"
                 >
                     ✕ Tutup Foto
                 </button>
                 <img
                     :src="pengaduan.foto_bukti_url"
                     alt="Foto Ukuran Penuh"
-                    class="rounded-2xl max-h-[85vh] w-auto mx-auto object-contain shadow-2xl"
+                    class="rounded-2xl max-h-[80vh] w-auto mx-auto object-contain shadow-xl border border-sky-100"
                 />
             </div>
         </div>

@@ -9,12 +9,12 @@ defineEmits(['toggle-sidebar']);
 </script>
 
 <template>
-    <header class="h-16 bg-white border-b border-gray-200 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header class="h-16 bg-white border-b border-sky-100 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 lg:px-8">
         <div class="flex items-center gap-4">
             <!-- Mobile Toggle -->
             <button
                 @click="$emit('toggle-sidebar')"
-                class="lg:hidden p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
+                class="lg:hidden p-2 rounded-lg text-slate-600 hover:text-sky-600 hover:bg-sky-50 transition"
                 title="Buka Menu"
             >
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -23,8 +23,8 @@ defineEmits(['toggle-sidebar']);
             </button>
 
             <div>
-                <span class="text-xs text-blue-600 font-bold tracking-wide">RUKUNIN ADMIN</span>
-                <div class="text-sm font-extrabold text-gray-900">Lingkungan RT 02 / RW 03</div>
+                <span class="text-xs text-sky-600 font-bold tracking-wide">RUKUNIN ADMIN</span>
+                <div class="text-sm font-extrabold text-slate-900">Lingkungan RT 02 / RW 03</div>
             </div>
         </div>
 
@@ -36,7 +36,7 @@ defineEmits(['toggle-sidebar']);
 
             <Link
                 :href="route('profile.edit')"
-                class="text-xs font-semibold text-gray-600 hover:text-blue-600 px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition"
+                class="text-xs font-semibold text-sky-700 hover:text-sky-800 px-3 py-1.5 rounded-lg border border-sky-200 hover:bg-sky-50 transition"
             >
                 Profil Akun
             </Link>

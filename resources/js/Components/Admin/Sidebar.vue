@@ -49,31 +49,31 @@ const navigation = [
     <!-- Mobile Backdrop -->
     <div
         v-if="sidebarOpen"
-        class="fixed inset-0 z-40 bg-gray-900/50 backdrop-blur-xs lg:hidden transition-opacity"
+        class="fixed inset-0 z-40 bg-sky-950/20 backdrop-blur-xs lg:hidden transition-opacity"
         @click="$emit('close-sidebar')"
     ></div>
 
     <!-- Sidebar Container -->
     <aside
-        class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-gray-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 shrink-0"
+        class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-sky-100 text-slate-700 flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 shrink-0 shadow-xs lg:shadow-none"
         :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
     >
         <!-- Brand Header -->
-        <div class="h-16 flex items-center justify-between px-6 bg-gray-950 border-b border-gray-800">
+        <div class="h-16 flex items-center justify-between px-6 bg-white border-b border-sky-100">
             <Link :href="route('admin.dashboard')" class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-base shadow-sm tracking-wider">
+                <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider">
                     RK
                 </div>
                 <div>
-                    <span class="font-extrabold text-base tracking-tight text-white block">Rukunin</span>
-                    <span class="text-[10px] uppercase font-bold text-blue-400 tracking-wider">RT 02/03 Admin</span>
+                    <span class="font-extrabold text-base tracking-tight text-slate-900 block">Rukunin</span>
+                    <span class="text-[10px] uppercase font-bold text-sky-600 tracking-wider">RT 02/03 Admin</span>
                 </div>
             </Link>
 
             <!-- Mobile Close Button -->
             <button
                 @click="$emit('close-sidebar')"
-                class="lg:hidden p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition"
+                class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-sky-50 transition"
             >
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -82,8 +82,8 @@ const navigation = [
         </div>
 
         <!-- Navigation Links -->
-        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-            <div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-3 mb-2">
+        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto bg-white">
+            <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
                 Menu Utama
             </div>
 
@@ -92,7 +92,7 @@ const navigation = [
                 :key="item.name"
                 :href="item.href"
                 class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition"
-                :class="item.active ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-300 hover:bg-gray-800 hover:text-white'"
+                :class="item.active ? 'bg-sky-500 text-white font-semibold shadow-xs' : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'"
             >
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
@@ -100,35 +100,35 @@ const navigation = [
                 <span>{{ item.name }}</span>
             </Link>
 
-            <div class="pt-6 mt-6 border-t border-gray-800">
-                <div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider px-3 mb-2">
+            <div class="pt-6 mt-6 border-t border-sky-100">
+                <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
                     Akses Cepat
                 </div>
                 <Link
                     :href="route('public.lapor.index')"
                     target="_blank"
-                    class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition"
+                    class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
                 >
                     <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                         </svg>
-                        <span>Portal Warga (Publik)</span>
+                        <span class="font-semibold">Portal Warga (Publik)</span>
                     </span>
-                    <span class="text-[10px] bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded">Baru</span>
+                    <span class="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">Baru</span>
                 </Link>
             </div>
         </nav>
 
         <!-- Footer User Profile -->
-        <div class="p-4 bg-gray-950 border-t border-gray-800 flex items-center justify-between">
+        <div class="p-4 bg-sky-50/60 border-t border-sky-100 flex items-center justify-between">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 font-bold flex items-center justify-center text-xs shrink-0">
+                <div class="w-9 h-9 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
                     {{ $page.props.auth.user?.name?.charAt(0) || 'A' }}
                 </div>
                 <div class="min-w-0">
-                    <div class="text-xs font-semibold text-white truncate">{{ $page.props.auth.user?.name }}</div>
-                    <div class="text-[11px] text-gray-400 truncate">{{ $page.props.auth.user?.email }}</div>
+                    <div class="text-xs font-bold text-slate-900 truncate">{{ $page.props.auth.user?.name }}</div>
+                    <div class="text-[11px] text-slate-500 truncate">{{ $page.props.auth.user?.email }}</div>
                 </div>
             </div>
 
@@ -136,7 +136,7 @@ const navigation = [
                 :href="route('logout')"
                 method="post"
                 as="button"
-                class="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition"
+                class="p-2 text-slate-400 hover:text-rose-600 hover:bg-white rounded-lg transition border border-transparent hover:border-rose-100"
                 title="Keluar"
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

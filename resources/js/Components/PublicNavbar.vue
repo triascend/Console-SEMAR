@@ -3,19 +3,19 @@ import { Link } from '@inertiajs/vue3';
 </script>
 
 <template>
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
+    <header class="bg-white border-b border-sky-100 sticky top-0 z-30 shadow-xs">
         <div class="max-w-4xl mx-auto px-4 sm:px-6">
             <div class="flex justify-between h-16 items-center">
                 <!-- Brand RT -->
                 <Link :href="route('public.lapor.index')" class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-xs shrink-0 tracking-wider">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-white font-black text-sm shadow-xs shrink-0 tracking-wider">
                         RK
                     </div>
                     <div class="min-w-0">
-                        <span class="text-base font-black text-gray-900 leading-tight block truncate">
+                        <span class="text-base font-black text-slate-900 leading-tight block truncate">
                             Rukunin
                         </span>
-                        <span class="text-[11px] text-blue-600 font-bold block truncate">RT 02 / RW 03</span>
+                        <span class="text-[11px] text-sky-600 font-bold block truncate">RT 02 / RW 03</span>
                     </div>
                 </Link>
 
@@ -24,7 +24,7 @@ import { Link } from '@inertiajs/vue3';
                     <Link
                         :href="route('public.lapor.index')"
                         class="px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition flex items-center gap-1.5"
-                        :class="$page.component === 'Public/Lapor' ? 'text-blue-700 bg-blue-50 ring-1 ring-blue-200' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'"
+                        :class="$page.component === 'Public/Lapor' ? 'text-sky-700 bg-sky-50 ring-1 ring-sky-200' : 'text-slate-600 hover:text-sky-600 hover:bg-sky-50'"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -35,7 +35,7 @@ import { Link } from '@inertiajs/vue3';
                     <Link
                         :href="route('public.tracking.index')"
                         class="px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition flex items-center gap-1.5"
-                        :class="$page.component === 'Public/Tracking' ? 'text-blue-700 bg-blue-50 ring-1 ring-blue-200' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'"
+                        :class="$page.component === 'Public/Tracking' ? 'text-sky-700 bg-sky-50 ring-1 ring-sky-200' : 'text-slate-600 hover:text-sky-600 hover:bg-sky-50'"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -46,7 +46,7 @@ import { Link } from '@inertiajs/vue3';
                     <Link
                         v-if="$page.props.auth?.user"
                         :href="route('dashboard')"
-                        class="ml-1 p-2 sm:px-3 sm:py-2 text-xs font-bold rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition shadow-xs flex items-center gap-1"
+                        class="ml-1 p-2 sm:px-3 sm:py-2 text-xs font-bold rounded-xl bg-sky-500 text-white hover:bg-sky-600 transition shadow-xs flex items-center gap-1"
                         title="Dashboard Admin"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -57,7 +57,7 @@ import { Link } from '@inertiajs/vue3';
                     <Link
                         v-else
                         :href="route('login')"
-                        class="ml-1 p-2 sm:px-3 sm:py-2 text-xs font-semibold rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200 transition"
+                        class="ml-1 p-2 sm:px-3 sm:py-2 text-xs font-semibold rounded-xl text-sky-700 hover:text-sky-800 hover:bg-sky-50 border border-sky-200 transition"
                         title="Login Pengurus"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
