@@ -23,8 +23,8 @@ defineEmits(['toggle-sidebar']);
             </button>
 
             <div>
-                <span class="text-xs text-gray-500 font-medium">Panel Administrasi RT 01 / RW 05</span>
-                <div class="text-sm font-bold text-gray-900">Kelurahan Damai Sejahtera</div>
+                <span class="text-xs text-blue-600 font-bold tracking-wide">RUKUNIN ADMIN</span>
+                <div class="text-sm font-extrabold text-gray-900">Lingkungan RT 02 / RW 03</div>
             </div>
         </div>
 

@@ -8,14 +8,14 @@ import { Link } from '@inertiajs/vue3';
             <div class="flex justify-between h-16 items-center">
                 <!-- Brand RT -->
                 <Link :href="route('public.lapor.index')" class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-blue-500 flex items-center justify-center text-white font-black text-sm shadow-xs shrink-0">
-                        RT
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-xs shrink-0 tracking-wider">
+                        RK
                     </div>
                     <div class="min-w-0">
-                        <span class="text-base font-extrabold text-gray-900 leading-tight block truncate">
-                            Warga RT 01
+                        <span class="text-base font-black text-gray-900 leading-tight block truncate">
+                            Rukunin
                         </span>
-                        <span class="text-[11px] text-gray-500 font-medium block truncate">Portal Layanan & Aduan</span>
+                        <span class="text-[11px] text-blue-600 font-bold block truncate">RT 02 / RW 03</span>
                     </div>
                 </Link>
 

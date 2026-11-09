@@ -72,7 +72,7 @@ const whatsappShareUrl = computed(() => {
 
     const p = props.pengaduan;
     const text = encodeURIComponent(
-        `*RESI ADUAN WARGA RT 01*\n\n` +
+        `*RESI ADUAN RUKUNIN RT 02/03*\n\n` +
         `Tracking ID: *${p.tracking_id}*\n` +
         `Pelapor: ${p.penduduk?.nama_lengkap} (${p.penduduk?.blok_rumah})\n` +
         `Judul: ${p.judul_laporan}\n` +
@@ -85,7 +85,7 @@ const whatsappShareUrl = computed(() => {
 </script>
 
 <template>
-    <Head title="Pelacakan Resi Aduan - RT 01" />
+    <Head title="Pelacakan Resi - Rukunin RT 02/03" />
 
     <div class="min-h-screen bg-gray-50/70 flex flex-col pb-16">
         <PublicNavbar />
@@ -156,7 +156,7 @@ const whatsappShareUrl = computed(() => {
                 <!-- E-Receipt Top Notch -->
                 <div class="bg-gradient-to-r from-blue-700 to-indigo-700 text-white p-5 sm:p-6 text-center relative">
                     <span class="text-[11px] font-bold tracking-widest uppercase opacity-80 block mb-1">
-                        BUKTI RESI RESMI SISTEM WARGA RT 01
+                        BUKTI RESI RESMI RUKUNIN RT 02/03
                     </span>
                     <div class="font-mono text-2xl sm:text-3xl font-black tracking-widest my-1">
                         {{ pengaduan.tracking_id }}

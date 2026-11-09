@@ -7,7 +7,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import AdminLayout from './Layouts/AdminLayout.vue';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Sistem Warga RT';
+const appName = import.meta.env.VITE_APP_NAME || 'Rukunin RT 02/03';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,

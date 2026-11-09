@@ -61,12 +61,12 @@ const navigation = [
         <!-- Brand Header -->
         <div class="h-16 flex items-center justify-between px-6 bg-gray-950 border-b border-gray-800">
             <Link :href="route('admin.dashboard')" class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-base shadow-sm">
-                    RT
+                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-base shadow-sm tracking-wider">
+                    RK
                 </div>
                 <div>
-                    <span class="font-bold text-base tracking-tight text-white block">Sistem Warga</span>
-                    <span class="text-[10px] uppercase font-semibold text-blue-400 tracking-wider">Admin Panel</span>
+                    <span class="font-extrabold text-base tracking-tight text-white block">Rukunin</span>
+                    <span class="text-[10px] uppercase font-bold text-blue-400 tracking-wider">RT 02/03 Admin</span>
                 </div>
             </Link>
 

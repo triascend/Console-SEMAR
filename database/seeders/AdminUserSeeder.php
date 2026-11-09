@@ -13,7 +13,7 @@ class AdminUserSeeder extends Seeder
         User::firstOrCreate(
             ['email' => 'admin@rt.local'],
             [
-                'name' => 'Ketua RT 01',
+                'name' => 'Ketua RT 02/03',
                 'jabatan' => 'Ketua RT',
                 'no_hp' => '081234567890',
                 'password' => Hash::make('password'),
