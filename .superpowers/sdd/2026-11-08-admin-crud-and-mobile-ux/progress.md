@@ -1,2 +1,5 @@
 # SDD ledger — plan: c:\Users\User\Documents\1. Project\sistem_informasi_rtrw\docs\superpowers\plans\2026-11-08-admin-crud-and-mobile-ux.md
 Pre-flight: no shared interfaces
+Task 1: complete (commits 2db81f6..1f6da03, tests: php artisan test --filter=UserSchemaUpdateTest → 1 passed)
+Task 2: complete (commits 1f6da03..a4abd68, tests: php artisan test --filter=AdminPengurusCrudTest → 5 passed)
+Task 3: complete (commits 1f6da03..a4abd68, build: npm.cmd run build → passed)
