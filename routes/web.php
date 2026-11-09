@@ -45,6 +45,12 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/pengaduan', [\App\Http\Controllers\Admin\PengaduanController::class, 'index'])->name('pengaduan.index');
     Route::put('/pengaduan/{pengaduan}/status', [\App\Http\Controllers\Admin\PengaduanController::class, 'updateStatus'])->name('pengaduan.update-status');
     Route::delete('/pengaduan/{pengaduan}', [\App\Http\Controllers\Admin\PengaduanController::class, 'destroy'])->name('pengaduan.destroy');
+
+    // Modul Kelola Pengurus RT
+    Route::get('/pengurus', [\App\Http\Controllers\Admin\PengurusController::class, 'index'])->name('pengurus.index');
+    Route::post('/pengurus', [\App\Http\Controllers\Admin\PengurusController::class, 'store'])->name('pengurus.store');
+    Route::put('/pengurus/{pengurus}', [\App\Http\Controllers\Admin\PengurusController::class, 'update'])->name('pengurus.update');
+    Route::delete('/pengurus/{pengurus}', [\App\Http\Controllers\Admin\PengurusController::class, 'destroy'])->name('pengurus.destroy');
 });
 
 Route::middleware('auth')->group(function () {
