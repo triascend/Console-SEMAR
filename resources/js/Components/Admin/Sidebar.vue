@@ -71,8 +71,8 @@ const handleNavClick = () => {
     >
         <!-- Inner fixed-width container prevents content squishing during desktop width transition -->
         <div class="w-64 flex flex-col h-full shrink-0">
-            <!-- Brand Header -->
-            <div class="h-16 flex items-center justify-between px-5 bg-white border-b border-sky-100 shrink-0">
+            <!-- Brand Header (Tinggi 72px disamakan persis dengan Header utama agar garis lurus sempurna) -->
+            <div class="h-[72px] flex items-center justify-between px-5 bg-white border-b border-sky-100 shrink-0">
                 <Link :href="route('admin.dashboard')" class="flex items-center gap-3 min-w-0" @click="handleNavClick">
                     <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider shrink-0">
                         RK
