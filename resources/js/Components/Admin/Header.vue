@@ -11,7 +11,7 @@ defineEmits(['toggle-sidebar']);
 </script>
 
 <template>
-    <header class="h-[72px] bg-white border-b border-sky-100 sticky top-0 z-30 flex items-center justify-between px-3.5 sm:px-6 lg:px-8 shadow-xs">
+    <header class="h-[72px] bg-white border-b border-sky-100 sticky top-0 z-30 flex items-center justify-between px-3.5 sm:px-6 lg:px-8 shrink-0">
         <div class="flex items-center gap-3 sm:gap-4 min-w-0">
             <!-- Sidebar Toggle Button (Muncul di mobile, dan di desktop HANYA muncul saat sidebar di-hide) -->
             <button
