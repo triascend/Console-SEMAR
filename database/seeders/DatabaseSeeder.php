@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             PendudukSeeder::class,
             KeuanganSeeder::class,
+            IuranSeeder::class,
         ]);
     }
 }

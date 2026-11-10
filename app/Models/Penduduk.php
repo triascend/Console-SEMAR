@@ -25,6 +25,11 @@ class Penduduk extends Model
         return $this->hasMany(Pengaduan::class, 'penduduk_id');
     }
 
+    public function iurans(): HasMany
+    {
+        return $this->hasMany(IuranWarga::class, 'penduduk_id');
+    }
+
     public function getBlokRumahAttribute(): ?string
     {
         return $this->attributes['alamat_rumah'] ?? null;
