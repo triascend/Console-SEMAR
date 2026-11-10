@@ -184,6 +184,8 @@ class IuranService
         User $petugas,
         ?string $catatan = null
     ): array {
+        $this->ensureBillingGenerated($tahun);
+
         return DB::transaction(function () use ($penduduk, $bulanList, $tahun, $metode, $petugas, $catatan) {
             $iurans = IuranWarga::where('penduduk_id', $penduduk->id)
                 ->where('tahun', $tahun)

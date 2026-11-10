@@ -43,6 +43,18 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::delete('/keuangan/{keuangan}', [\App\Http\Controllers\Admin\KeuanganController::class, 'destroy'])->name('keuangan.destroy');
     });
 
+    // Modul Iuran Warga - Optional Add-on Module
+    Route::middleware('module.enabled:iuran')->group(function () {
+        Route::get('/iuran', [\App\Http\Controllers\Admin\IuranController::class, 'index'])->name('iuran.index');
+        Route::post('/iuran/bayar', [\App\Http\Controllers\Admin\IuranController::class, 'bayar'])->name('iuran.bayar');
+        Route::delete('/iuran/{iuran}/batal', [\App\Http\Controllers\Admin\IuranController::class, 'batal'])->name('iuran.batal');
+
+        // Kelola Kategori & Tarif Iuran
+        Route::post('/iuran/tarif', [\App\Http\Controllers\Admin\TarifIuranController::class, 'store'])->name('iuran.tarif.store');
+        Route::put('/iuran/tarif/{tarif}', [\App\Http\Controllers\Admin\TarifIuranController::class, 'update'])->name('iuran.tarif.update');
+        Route::delete('/iuran/tarif/{tarif}', [\App\Http\Controllers\Admin\TarifIuranController::class, 'destroy'])->name('iuran.tarif.destroy');
+    });
+
     // Modul Pengaduan - Optional Add-on Module
     Route::middleware('module.enabled:pengaduan')->group(function () {
         Route::get('/pengaduan', [\App\Http\Controllers\Admin\PengaduanController::class, 'index'])->name('pengaduan.index');
