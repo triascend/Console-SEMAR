@@ -18,7 +18,7 @@ return new class extends Migration
             $table->enum('status', ['Lunas', 'Belum Lunas'])->default('Belum Lunas');
             $table->enum('metode_pembayaran', ['Tunai', 'Transfer'])->nullable();
             $table->date('tanggal_bayar')->nullable();
-            $table->string('nomor_kwitansi', 50)->nullable()->unique();
+            $table->string('nomor_kwitansi', 50)->nullable()->index();
             $table->text('catatan')->nullable();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete(); // Petugas pencatat
             $table->foreignId('keuangan_id')->nullable()->constrained('keuangan')->nullOnDelete(); // Relasi kas masuk
