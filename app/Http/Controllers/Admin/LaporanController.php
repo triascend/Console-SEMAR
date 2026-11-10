@@ -138,8 +138,8 @@ class LaporanController extends Controller
         $statusWarga = $request->input('status_warga');
 
         // Pengurus signatories
-        $ketua = User::where('role', 'Ketua RT')->first() ?? (object) ['name' => 'Bambang Irawan', 'role' => 'Ketua RT 02'];
-        $bendahara = User::where('role', 'Bendahara')->first() ?? (object) ['name' => 'Siti Nurhaliza', 'role' => 'Bendahara RT 02'];
+        $ketua = User::where('jabatan', 'Ketua RT')->first() ?? (object) ['name' => 'Bambang Irawan', 'jabatan' => 'Ketua RT 02'];
+        $bendahara = User::where('jabatan', 'Bendahara')->first() ?? (object) ['name' => 'Siti Nurhaliza', 'jabatan' => 'Bendahara RT 02'];
 
         if ($type === 'iuran') {
             $data = $this->laporanService->getIuranRecap($tahun);

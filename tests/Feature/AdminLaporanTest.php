@@ -92,10 +92,27 @@ class AdminLaporanTest extends TestCase
 
     public function test_admin_can_view_printable_a4_html(): void
     {
+        User::factory()->create([
+            'name' => 'Bambang Irawan',
+            'jabatan' => 'Ketua RT',
+        ]);
+
+        // 1. Cetak Keuangan
         $response = $this->actingAs($this->admin)->get('/admin/laporan/cetak?type=keuangan&tahun=2026');
         $response->assertStatus(200);
         $response->assertSee('RUKUN TETANGGA 02 / RW 03');
         $response->assertSee('LAPORAN PERTANGGUNGJAWABAN KAS');
+        $response->assertSee('Bambang Irawan');
+
+        // 2. Cetak Iuran
+        $resIuran = $this->actingAs($this->admin)->get('/admin/laporan/cetak?type=iuran&tahun=2026');
+        $resIuran->assertStatus(200);
+        $resIuran->assertSee('REKAPITULASI IURAN WARGA');
+
+        // 3. Cetak Penduduk
+        $resPenduduk = $this->actingAs($this->admin)->get('/admin/laporan/cetak?type=penduduk');
+        $resPenduduk->assertStatus(200);
+        $resPenduduk->assertSee('BUKU INDUK DATA WARGA');
     }
 
     public function test_cannot_access_laporan_when_module_disabled(): void

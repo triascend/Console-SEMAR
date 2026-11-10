@@ -100,7 +100,7 @@
             <div class="grid grid-cols-2 text-center gap-8">
                 <div>
                     <span class="font-semibold text-slate-600">Mengetahui,</span>
-                    <div class="font-bold uppercase mt-0.5">{{ $bendahara->role ?? 'Bendahara RT 02' }}</div>
+                    <div class="font-bold uppercase mt-0.5">{{ $bendahara->jabatan ?? 'Bendahara RT 02' }}</div>
                     <div class="h-20"></div>
                     <div class="font-bold underline uppercase tracking-wide">
                         {{ $bendahara->name ?? 'Siti Nurhaliza' }}
@@ -109,7 +109,7 @@
 
                 <div>
                     <span class="font-semibold text-slate-600">Menyetujui,</span>
-                    <div class="font-bold uppercase mt-0.5">{{ $ketua->role ?? 'Ketua RT 02' }}</div>
+                    <div class="font-bold uppercase mt-0.5">{{ $ketua->jabatan ?? 'Ketua RT 02' }}</div>
                     <div class="h-20"></div>
                     <div class="font-bold underline uppercase tracking-wide">
                         {{ $ketua->name ?? 'Bambang Irawan' }}
