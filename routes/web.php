@@ -67,6 +67,13 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::delete('/pengaduan/{pengaduan}', [\App\Http\Controllers\Admin\PengaduanController::class, 'destroy'])->name('pengaduan.destroy');
     });
 
+    // Modul Laporan & Ekspor Pertanggungjawaban (PDF/Excel) - Optional Add-on Module
+    Route::middleware('module.enabled:laporan')->group(function () {
+        Route::get('/laporan', [\App\Http\Controllers\Admin\LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/export/csv', [\App\Http\Controllers\Admin\LaporanController::class, 'exportCsv'])->name('laporan.export.csv');
+        Route::get('/laporan/cetak', [\App\Http\Controllers\Admin\LaporanController::class, 'cetak'])->name('laporan.cetak');
+    });
+
     // Modul Kelola Pengurus RT (Core)
     Route::get('/pengurus', [\App\Http\Controllers\Admin\PengurusController::class, 'index'])->name('pengurus.index');
     Route::post('/pengurus', [\App\Http\Controllers\Admin\PengurusController::class, 'store'])->name('pengurus.store');
