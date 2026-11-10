@@ -36,21 +36,29 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::put('/penduduk/{penduduk}', [\App\Http\Controllers\Admin\PendudukController::class, 'update'])->name('penduduk.update');
     Route::delete('/penduduk/{penduduk}', [\App\Http\Controllers\Admin\PendudukController::class, 'destroy'])->name('penduduk.destroy');
 
-    // Modul Keuangan (Kas RT)
-    Route::get('/keuangan', [\App\Http\Controllers\Admin\KeuanganController::class, 'index'])->name('keuangan.index');
-    Route::post('/keuangan', [\App\Http\Controllers\Admin\KeuanganController::class, 'store'])->name('keuangan.store');
-    Route::delete('/keuangan/{keuangan}', [\App\Http\Controllers\Admin\KeuanganController::class, 'destroy'])->name('keuangan.destroy');
+    // Modul Keuangan (Kas RT) - Optional Add-on Module
+    Route::middleware('module.enabled:keuangan')->group(function () {
+        Route::get('/keuangan', [\App\Http\Controllers\Admin\KeuanganController::class, 'index'])->name('keuangan.index');
+        Route::post('/keuangan', [\App\Http\Controllers\Admin\KeuanganController::class, 'store'])->name('keuangan.store');
+        Route::delete('/keuangan/{keuangan}', [\App\Http\Controllers\Admin\KeuanganController::class, 'destroy'])->name('keuangan.destroy');
+    });
 
-    // Modul Pengaduan
-    Route::get('/pengaduan', [\App\Http\Controllers\Admin\PengaduanController::class, 'index'])->name('pengaduan.index');
-    Route::put('/pengaduan/{pengaduan}/status', [\App\Http\Controllers\Admin\PengaduanController::class, 'updateStatus'])->name('pengaduan.update-status');
-    Route::delete('/pengaduan/{pengaduan}', [\App\Http\Controllers\Admin\PengaduanController::class, 'destroy'])->name('pengaduan.destroy');
+    // Modul Pengaduan - Optional Add-on Module
+    Route::middleware('module.enabled:pengaduan')->group(function () {
+        Route::get('/pengaduan', [\App\Http\Controllers\Admin\PengaduanController::class, 'index'])->name('pengaduan.index');
+        Route::put('/pengaduan/{pengaduan}/status', [\App\Http\Controllers\Admin\PengaduanController::class, 'updateStatus'])->name('pengaduan.update-status');
+        Route::delete('/pengaduan/{pengaduan}', [\App\Http\Controllers\Admin\PengaduanController::class, 'destroy'])->name('pengaduan.destroy');
+    });
 
-    // Modul Kelola Pengurus RT
+    // Modul Kelola Pengurus RT (Core)
     Route::get('/pengurus', [\App\Http\Controllers\Admin\PengurusController::class, 'index'])->name('pengurus.index');
     Route::post('/pengurus', [\App\Http\Controllers\Admin\PengurusController::class, 'store'])->name('pengurus.store');
     Route::put('/pengurus/{pengurus}', [\App\Http\Controllers\Admin\PengurusController::class, 'update'])->name('pengurus.update');
     Route::delete('/pengurus/{pengurus}', [\App\Http\Controllers\Admin\PengurusController::class, 'destroy'])->name('pengurus.destroy');
+
+    // Pengaturan Modul (Feature Flagging & Licensing)
+    Route::get('/pengaturan/modul', [\App\Http\Controllers\Admin\ModuleSettingController::class, 'index'])->name('pengaturan.modul');
+    Route::post('/pengaturan/modul/toggle', [\App\Http\Controllers\Admin\ModuleSettingController::class, 'toggle'])->name('pengaturan.modul.toggle');
 });
 
 Route::middleware('auth')->group(function () {
