@@ -34,7 +34,7 @@ class ModuleSettingUiTest extends TestCase
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page
             ->component('Admin/Pengaturan/Modul')
-            ->has('modules', 5)
+            ->has('modules', count(ModuleManager::DEFAULT_MODULES))
         );
     }
 
