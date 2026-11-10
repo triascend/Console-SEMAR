@@ -34,6 +34,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'active_modules' => fn () => app(\App\Services\ModuleManager::class)->getActiveKeys(),
         ];
     }
 }
