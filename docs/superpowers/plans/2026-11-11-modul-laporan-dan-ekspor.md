@@ -27,41 +27,41 @@ This plan details the implementation of **Modul 2: Laporan & Ekspor Data Pertang
 
 ### Task 1: Module Registration & Dynamic Sidebar Navigation
 
-- [ ] **Step 1.1: Update `ModuleManager.php`**
+- [x] **Step 1.1: Update `ModuleManager.php`**
   Add `laporan` module to `DEFAULT_MODULES` in `app/Services/ModuleManager.php` with key `laporan`, name `Laporan & Rekap Ekspor`, and order 6.
-- [ ] **Step 1.2: Update `Sidebar.vue`**
+- [x] **Step 1.2: Update `Sidebar.vue`**
   Add navigation item `{ name: 'Laporan & Ekspor', module_key: 'laporan', href: route('admin.laporan.index'), ... }`.
-- [ ] **Step 1.3: Verify via test**
+- [x] **Step 1.3: Verify via test**
   Run `php artisan test tests/Feature/ModuleManagerTest.php` to ensure module defaults pass.
-- [ ] **Step 1.4: Commit**
+- [x] **Step 1.4: Commit**
   `git commit -m "feat(laporan): register laporan module in ModuleManager and add sidebar navigation"`
 
 ---
 
 ### Task 2: Service Layer for Report Aggregation & CSV Sanitization
 
-- [ ] **Step 2.1: Write failing test `tests/Feature/LaporanServiceTest.php`**
+- [x] **Step 2.1: Write failing test `tests/Feature/LaporanServiceTest.php`**
   Test methods:
   - `test_can_get_keuangan_lpj_data`
   - `test_can_get_iuran_annual_recap_data`
   - `test_can_get_penduduk_demographic_data`
   - `test_csv_sanitizes_formula_injection_characters`
-- [ ] **Step 2.2: Implement `app/Services/LaporanService.php`**
+- [x] **Step 2.2: Implement `app/Services/LaporanService.php`**
   Methods:
   - `getKeuanganLpj(int $tahun, ?int $bulan = null): array`
   - `getIuranRecap(int $tahun, ?string $statusFilter = null): array`
   - `getPendudukRecap(?string $statusWarga = null): array`
   - `streamCsv(string $filename, array $headers, iterable $rows): StreamedResponse` (includes UTF-8 BOM `\xEF\xBB\xBF` and prepends `'` to formulas starting with `=`, `+`, `-`, `@`).
-- [ ] **Step 2.3: Run tests to verify green**
+- [x] **Step 2.3: Run tests to verify green**
   Run `php artisan test tests/Feature/LaporanServiceTest.php`.
-- [ ] **Step 2.4: Commit**
+- [x] **Step 2.4: Commit**
   `git commit -m "feat(laporan): implement LaporanService with LPJ calculations and safe CSV streaming"`
 
 ---
 
 ### Task 3: Routes & Controller for Report Center
 
-- [ ] **Step 3.1: Write failing test `tests/Feature/AdminLaporanTest.php`**
+- [x] **Step 3.1: Write failing test `tests/Feature/AdminLaporanTest.php`**
   Test methods:
   - `test_guest_cannot_access_laporan`
   - `test_admin_can_access_laporan_index_with_matrix_and_summary`
@@ -69,42 +69,42 @@ This plan details the implementation of **Modul 2: Laporan & Ekspor Data Pertang
   - `test_admin_can_download_iuran_csv`
   - `test_admin_can_view_printable_a4_html`
   - `test_cannot_access_laporan_when_module_disabled`
-- [ ] **Step 3.2: Implement `app/Http/Controllers/Admin/LaporanController.php`**
+- [x] **Step 3.2: Implement `app/Http/Controllers/Admin/LaporanController.php`**
   Methods:
   - `index(Request $request): Response` (renders `Admin/Laporan/Index` with initial data and filters)
   - `exportCsv(Request $request): StreamedResponse` (exports chosen report to `.csv`)
   - `cetak(Request $request): \Illuminate\View\View` (renders printable A4 Blade view)
-- [ ] **Step 3.3: Register routes in `routes/web.php`**
+- [x] **Step 3.3: Register routes in `routes/web.php`**
   Group under `['auth', 'module.enabled:laporan']` prefix `/admin/laporan`.
-- [ ] **Step 3.4: Run test to verify**
+- [x] **Step 3.4: Run test to verify**
   Run `php artisan test tests/Feature/AdminLaporanTest.php`.
-- [ ] **Step 3.5: Commit**
+- [x] **Step 3.5: Commit**
   `git commit -m "feat(laporan): implement LaporanController and secure routes"`
 
 ---
 
 ### Task 4: Printable A4 Blade Templates with Official Kop RT & Signatures
 
-- [ ] **Step 4.1: Create base template `resources/views/laporan/layout.blade.php`**
+- [x] **Step 4.1: Create base template `resources/views/laporan/layout.blade.php`**
   Includes:
   - Clean A4 CSS styling (`@media print`, margins, typography, page break utilities).
   - Official Kop Surat: `RUKUN TETANGGA 02 / RUKUN WARGA 03`, `Kelurahan / Desa ...`, `Kecamatan ...`.
   - Signature blocks: Ketua RT 02, Bendahara RT 02, and Sekretaris RT.
   - Auto print script trigger (`window.print()`).
-- [ ] **Step 4.2: Create `resources/views/laporan/keuangan.blade.php`**
+- [x] **Step 4.2: Create `resources/views/laporan/keuangan.blade.php`**
   Renders LPJ Kas RT: Arus Masuk, Arus Keluar, Rincian Kategori, dan Sisa Saldo Kas.
-- [ ] **Step 4.3: Create `resources/views/laporan/iuran.blade.php`**
+- [x] **Step 4.3: Create `resources/views/laporan/iuran.blade.php`**
   Renders Matriks Iuran Tahunan: Daftar warga, 12 bulan (Jan-Des), total lunas, dan rincian tunggakan.
-- [ ] **Step 4.4: Create `resources/views/laporan/penduduk.blade.php`**
+- [x] **Step 4.4: Create `resources/views/laporan/penduduk.blade.php`**
   Renders Buku Induk Data Warga: Nomor, Nama Lengkap, Status Warga, Alamat Rumah, No HP.
-- [ ] **Step 4.5: Commit**
+- [x] **Step 4.5: Commit**
   `git commit -m "feat(laporan): create printable A4 Blade templates with official letterhead and signature blocks"`
 
 ---
 
 ### Task 5: Admin Inertia UI `Admin/Laporan/Index.vue`
 
-- [ ] **Step 5.1: Create `resources/js/Pages/Admin/Laporan/Index.vue`**
+- [x] **Step 5.1: Create `resources/js/Pages/Admin/Laporan/Index.vue`**
   Includes:
   - Top header with module title & description.
   - Report Tab Switcher:
@@ -119,17 +119,17 @@ This plan details the implementation of **Modul 2: Laporan & Ekspor Data Pertang
   - Action Buttons:
     - "Cetak Dokumen Resmi (PDF/Print)" (opens `/admin/laporan/cetak` in new tab with print dialog).
     - "Unduh Excel / CSV" (direct download link).
-- [ ] **Step 5.2: Compile assets with Vite**
+- [x] **Step 5.2: Compile assets with Vite**
   Run `npm.cmd run build` to verify Vue template compilation.
-- [ ] **Step 5.3: Commit**
+- [x] **Step 5.3: Commit**
   `git commit -m "feat(laporan): implement Admin Laporan index UI with tabs, live preview, and export actions"`
 
 ---
 
 ### Task 6: Full Integration Tests & Verification
 
-- [ ] **Step 6.1: Run complete test suite**
+- [x] **Step 6.1: Run complete test suite**
   Run `php artisan test` to verify all existing and new tests pass without regressions.
-- [ ] **Step 6.2: Verify assets build**
+- [x] **Step 6.2: Verify assets build**
   Run `npm.cmd run build`.
-- [ ] **Step 6.3: Report completion to user**
+- [x] **Step 6.3: Report completion to user**
