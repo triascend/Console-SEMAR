@@ -149,7 +149,7 @@ const submit = () => {
                             </div>
                             <div class="min-w-0">
                                 <div class="font-bold text-slate-900 text-sm truncate">{{ selectedPenduduk.nama_lengkap }}</div>
-                                <div class="text-xs text-sky-700 font-semibold truncate">{{ selectedPenduduk.blok_rumah }}</div>
+                                <div class="text-xs text-sky-700 font-semibold truncate">{{ selectedPenduduk.alamat_rumah || selectedPenduduk.blok_rumah }}</div>
                             </div>
                         </div>
                         <button
@@ -191,7 +191,7 @@ const submit = () => {
                             >
                                 <div class="min-w-0">
                                     <div class="font-bold text-slate-900 text-sm truncate">{{ person.nama_lengkap }}</div>
-                                    <div class="text-xs text-slate-500 truncate">{{ person.blok_rumah }}</div>
+                                    <div class="text-xs text-slate-500 truncate">{{ person.alamat_rumah || person.blok_rumah }}</div>
                                 </div>
                                 <span class="px-2.5 py-1 text-xs font-bold text-sky-700 bg-sky-100 rounded-lg shrink-0">
                                     Pilih

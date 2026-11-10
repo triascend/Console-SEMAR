@@ -21,14 +21,14 @@ class DatabaseSchemaTest extends TestCase
         $penduduk = Penduduk::create([
             'nama_lengkap' => 'Budi Santoso',
             'status_warga' => 'Lokal',
-            'blok_rumah' => 'Blok A1 No 05',
+            'alamat_rumah' => 'Jl. Mawar No 05 RT 02',
             'no_hp' => '081234567890',
         ]);
 
         $this->assertDatabaseHas('penduduk', [
             'id' => $penduduk->id,
             'nama_lengkap' => 'Budi Santoso',
-            'blok_rumah' => 'Blok A1 No 05',
+            'alamat_rumah' => 'Jl. Mawar No 05 RT 02',
         ]);
     }
 

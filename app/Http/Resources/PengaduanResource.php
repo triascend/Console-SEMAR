@@ -24,7 +24,8 @@ class PengaduanResource extends JsonResource
             'penduduk' => [
                 'id' => $this->penduduk?->id,
                 'nama_lengkap' => $this->penduduk?->nama_lengkap,
-                'blok_rumah' => $this->penduduk?->blok_rumah,
+                'alamat_rumah' => $this->penduduk?->alamat_rumah ?? $this->penduduk?->blok_rumah,
+                'blok_rumah' => $this->penduduk?->alamat_rumah ?? $this->penduduk?->blok_rumah,
                 'status_warga' => $this->penduduk?->status_warga,
             ],
         ];

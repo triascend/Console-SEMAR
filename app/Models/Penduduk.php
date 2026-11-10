@@ -15,6 +15,7 @@ class Penduduk extends Model
     protected $fillable = [
         'nama_lengkap',
         'status_warga',
+        'alamat_rumah',
         'blok_rumah',
         'no_hp',
     ];
@@ -22,5 +23,15 @@ class Penduduk extends Model
     public function pengaduans(): HasMany
     {
         return $this->hasMany(Pengaduan::class, 'penduduk_id');
+    }
+
+    public function getBlokRumahAttribute(): ?string
+    {
+        return $this->attributes['alamat_rumah'] ?? null;
+    }
+
+    public function setBlokRumahAttribute(?string $value): void
+    {
+        $this->attributes['alamat_rumah'] = $value;
     }
 }

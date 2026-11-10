@@ -21,7 +21,7 @@ class PendudukController extends Controller
             ->when($search, function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('nama_lengkap', 'like', "%{$search}%")
-                        ->orWhere('blok_rumah', 'like', "%{$search}%")
+                        ->orWhere('alamat_rumah', 'like', "%{$search}%")
                         ->orWhere('no_hp', 'like', "%{$search}%");
                 });
             })

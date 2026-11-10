@@ -25,7 +25,7 @@ const editingPenduduk = ref(null);
 const form = useForm({
     nama_lengkap: '',
     status_warga: 'Lokal',
-    blok_rumah: '',
+    alamat_rumah: '',
     no_hp: '',
 });
 
@@ -41,7 +41,7 @@ const openEditModal = (item) => {
     form.clearErrors();
     form.nama_lengkap = item.nama_lengkap;
     form.status_warga = item.status_warga;
-    form.blok_rumah = item.blok_rumah;
+    form.alamat_rumah = item.alamat_rumah || item.blok_rumah || '';
     form.no_hp = item.no_hp || '';
     showModal.value = true;
 };
@@ -64,7 +64,8 @@ const savePenduduk = () => {
 };
 
 const deletePenduduk = (item) => {
-    if (confirm(`Apakah Anda yakin ingin menghapus data warga [${item.nama_lengkap} - ${item.blok_rumah}]?`)) {
+    const alamat = item.alamat_rumah || item.blok_rumah;
+    if (confirm(`Apakah Anda yakin ingin menghapus data warga [${item.nama_lengkap} - ${alamat}]?`)) {
         router.delete(route('admin.penduduk.destroy', item.id));
     }
 };
@@ -98,7 +99,7 @@ const deletePenduduk = (item) => {
                     type="text"
                     v-model="search"
                     @keyup.enter="handleFilter"
-                    placeholder="Cari nama, blok rumah, atau nomor HP..."
+                    placeholder="Cari nama, alamat rumah, atau nomor HP..."
                     class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                 />
                 <div class="absolute left-3.5 top-3 text-slate-400">
@@ -136,7 +137,7 @@ const deletePenduduk = (item) => {
                         <tr>
                             <th class="py-3.5 px-6">Nama Lengkap</th>
                             <th class="py-3.5 px-6">Status Warga</th>
-                            <th class="py-3.5 px-6">Blok Rumah</th>
+                            <th class="py-3.5 px-6">Alamat Rumah</th>
                             <th class="py-3.5 px-6">No. Telepon/WA</th>
                             <th class="py-3.5 px-6 text-right">Aksi</th>
                         </tr>
@@ -160,7 +161,7 @@ const deletePenduduk = (item) => {
                                 </span>
                             </td>
                             <td class="py-4 px-6 font-medium text-slate-700">
-                                {{ item.blok_rumah }}
+                                {{ item.alamat_rumah || item.blok_rumah }}
                             </td>
                             <td class="py-4 px-6 text-slate-500 font-mono text-xs">
                                 {{ item.no_hp || '-' }}
@@ -203,7 +204,7 @@ const deletePenduduk = (item) => {
                         </div>
                         <div>
                             <div class="font-bold text-slate-900 text-sm">{{ item.nama_lengkap }}</div>
-                            <div class="text-xs font-semibold text-sky-700">{{ item.blok_rumah }}</div>
+                            <div class="text-xs font-semibold text-sky-700">{{ item.alamat_rumah || item.blok_rumah }}</div>
                         </div>
                     </div>
                     <span
@@ -260,7 +261,7 @@ const deletePenduduk = (item) => {
                 <h3 class="text-lg font-bold text-slate-900 mb-1">
                     {{ editingPenduduk ? 'Edit Data Warga' : 'Tambah Warga Baru' }}
                 </h3>
-                <p class="text-xs text-slate-500 mb-6">Pastikan data blok rumah akurat untuk membedakan warga dengan nama serupa.</p>
+                <p class="text-xs text-slate-500 mb-6">Pastikan data alamat rumah akurat untuk membedakan warga dengan nama serupa.</p>
 
                 <form @submit.prevent="savePenduduk" class="space-y-4">
                     <div>
@@ -287,14 +288,14 @@ const deletePenduduk = (item) => {
                             <p v-if="form.errors.status_warga" class="mt-1 text-xs text-rose-600">{{ form.errors.status_warga }}</p>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Blok Rumah</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Rumah</label>
                             <input
                                 type="text"
-                                v-model="form.blok_rumah"
-                                placeholder="Contoh: Blok A1 No 05"
+                                v-model="form.alamat_rumah"
+                                placeholder="Contoh: Jl. Mawar No 05 / Samping Pos"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
-                            <p v-if="form.errors.blok_rumah" class="mt-1 text-xs text-rose-600">{{ form.errors.blok_rumah }}</p>
+                            <p v-if="form.errors.alamat_rumah || form.errors.blok_rumah" class="mt-1 text-xs text-rose-600">{{ form.errors.alamat_rumah || form.errors.blok_rumah }}</p>
                         </div>
                     </div>
 

@@ -74,7 +74,7 @@ const whatsappShareUrl = computed(() => {
     const text = encodeURIComponent(
         `*RESI ADUAN RUKUNIN RT 02/03*\n\n` +
         `Tracking ID: *${p.tracking_id}*\n` +
-        `Pelapor: ${p.penduduk?.nama_lengkap} (${p.penduduk?.blok_rumah})\n` +
+        `Pelapor: ${p.penduduk?.nama_lengkap} (${p.penduduk?.alamat_rumah || p.penduduk?.blok_rumah})\n` +
         `Judul: ${p.judul_laporan}\n` +
         `Status: *${p.status}*\n\n` +
         `Lacak status resmi di:\n${window.location.origin}/tracking/${p.tracking_id}`
@@ -192,8 +192,8 @@ const whatsappShareUrl = computed(() => {
                             <span class="font-bold text-slate-900 text-sm">{{ pengaduan.penduduk?.nama_lengkap }}</span>
                         </div>
                         <div class="text-right">
-                            <span class="text-slate-400 block text-[11px]">Lokasi Rumah:</span>
-                            <span class="font-bold text-sky-700">{{ pengaduan.penduduk?.blok_rumah }}</span>
+                            <span class="text-slate-400 block text-[11px]">Alamat Rumah:</span>
+                            <span class="font-bold text-sky-700">{{ pengaduan.penduduk?.alamat_rumah || pengaduan.penduduk?.blok_rumah }}</span>
                         </div>
                     </div>
 

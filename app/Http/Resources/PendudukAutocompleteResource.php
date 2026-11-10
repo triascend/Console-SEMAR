@@ -13,11 +13,14 @@ class PendudukAutocompleteResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $alamat = $this->alamat_rumah ?? $this->blok_rumah;
+
         return [
             'id' => $this->id,
             'nama_lengkap' => $this->nama_lengkap,
-            'blok_rumah' => $this->blok_rumah,
-            'label' => "{$this->nama_lengkap} ({$this->blok_rumah})",
+            'alamat_rumah' => $alamat,
+            'blok_rumah' => $alamat,
+            'label' => "{$this->nama_lengkap} ({$alamat})",
         ];
     }
 }

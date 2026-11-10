@@ -148,7 +148,7 @@ const getStatusBadge = (status) => {
                                 </span>
                             </div>
                             <div class="font-semibold text-sm text-slate-900 truncate">{{ item.judul_laporan }}</div>
-                            <div class="text-xs text-slate-500">Oleh: {{ item.penduduk?.nama_lengkap }} ({{ item.penduduk?.blok_rumah }}) • {{ item.created_at_human }}</div>
+                            <div class="text-xs text-slate-500">Oleh: {{ item.penduduk?.nama_lengkap }} ({{ item.penduduk?.alamat_rumah || item.penduduk?.blok_rumah }}) • {{ item.created_at_human }}</div>
                         </div>
 
                         <Link
