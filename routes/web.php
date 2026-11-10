@@ -23,6 +23,11 @@ Route::get('/api/public/search-penduduk', [PublicLaporController::class, 'search
 Route::get('/tracking', [PublicLaporController::class, 'trackingIndex'])->name('public.tracking.index');
 Route::get('/tracking/{tracking_id}', [PublicLaporController::class, 'trackingShow'])->name('public.tracking.show');
 
+// Public Portal Cek Iuran Warga (Transparansi Iuran)
+Route::middleware('module.enabled:iuran')->group(function () {
+    Route::get('/cek-iuran', [\App\Http\Controllers\PublicIuranController::class, 'index'])->name('public.iuran.index');
+});
+
 Route::get('/dashboard', function () {
     return redirect()->route('admin.dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');

@@ -44,6 +44,18 @@ import { Link } from '@inertiajs/vue3';
                     </Link>
 
                     <Link
+                        v-if="$page.props.active_modules?.iuran !== false"
+                        :href="route('public.iuran.index')"
+                        class="px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition flex items-center gap-1.5"
+                        :class="$page.component === 'Public/CekIuran' ? 'text-sky-700 bg-sky-50 ring-1 ring-sky-200' : 'text-slate-600 hover:text-sky-600 hover:bg-sky-50'"
+                    >
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                        </svg>
+                        <span>Cek Iuran</span>
+                    </Link>
+
+                    <Link
                         v-if="$page.props.auth?.user"
                         :href="route('dashboard')"
                         class="ml-1 p-2 sm:px-3 sm:py-2 text-xs font-bold rounded-xl bg-sky-500 text-white hover:bg-sky-600 transition shadow-xs flex items-center gap-1"
