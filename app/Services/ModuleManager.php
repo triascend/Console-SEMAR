@@ -57,6 +57,15 @@ class ModuleManager
             'icon' => 'receipt',
             'order' => 5,
         ],
+        [
+            'key' => 'laporan',
+            'name' => 'Laporan & Rekap Ekspor',
+            'description' => 'Ekspor laporan pertanggungjawaban kas RT, rekap iuran tahunan, dan data warga format PDF & Excel.',
+            'is_active' => true,
+            'is_core' => false,
+            'icon' => 'document-arrow-down',
+            'order' => 6,
+        ],
     ];
 
     /**
