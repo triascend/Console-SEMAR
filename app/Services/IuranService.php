@@ -39,10 +39,10 @@ class IuranService
         }
 
         // Ambil tarif default
-        $tarifLokal = TarifIuran::where('target_warga', 'Lokal')->where('is_active', true)->first()
+        $tarifTetap = TarifIuran::whereIn('target_warga', ['Tetap', 'Lokal'])->where('is_active', true)->first()
             ?? TarifIuran::firstOrCreate(
                 ['nama_tarif' => 'Iuran Warga Tetap'],
-                ['nominal' => 50000, 'target_warga' => 'Lokal', 'is_active' => true]
+                ['nominal' => 50000, 'target_warga' => 'Tetap', 'is_active' => true]
             );
 
         $tarifPendatang = TarifIuran::where('target_warga', 'Pendatang')->where('is_active', true)->first()
@@ -64,7 +64,7 @@ class IuranService
 
         foreach ($penduduks as $penduduk) {
             $existingMonths = $existing[$penduduk->id] ?? [];
-            $tarif = $penduduk->status_warga === 'Pendatang' ? $tarifPendatang : $tarifLokal;
+            $tarif = $penduduk->status_warga === 'Pendatang' ? $tarifPendatang : $tarifTetap;
 
             for ($bulan = 1; $bulan <= 12; $bulan++) {
                 if (! in_array($bulan, $existingMonths, true)) {
