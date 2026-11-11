@@ -88,13 +88,20 @@ class LaporanService
     {
         $all = Penduduk::query()->orderBy('nama_lengkap', 'asc')->get();
 
+        if ($statusWarga === 'Lokal') {
+            $statusWarga = 'Tetap';
+        }
+
         $filtered = $statusWarga
-            ? $all->where('status_warga', $statusWarga)->values()
+            ? $all->whereIn('status_warga', [$statusWarga, $statusWarga === 'Tetap' ? 'Lokal' : $statusWarga])->values()
             : $all;
+
+        $totalTetap = $all->whereIn('status_warga', ['Tetap', 'Lokal'])->count();
 
         return [
             'total_penduduk' => $all->count(),
-            'total_lokal' => $all->where('status_warga', 'Lokal')->count(),
+            'total_tetap' => $totalTetap,
+            'total_lokal' => $totalTetap, // backward compatibility
             'total_pendatang' => $all->where('status_warga', 'Pendatang')->count(),
             'status_filter' => $statusWarga,
             'residents' => $filtered,

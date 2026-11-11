@@ -16,11 +16,11 @@ class IuranSeeder extends Seeder
         $admin = User::first();
 
         // 1. Seed Tarif
-        $tarifLokal = TarifIuran::firstOrCreate(
+        $tarifTetap = TarifIuran::firstOrCreate(
             ['nama_tarif' => 'Iuran Warga Tetap'],
             [
                 'nominal' => 50000,
-                'target_warga' => 'Lokal',
+                'target_warga' => 'Tetap',
                 'keterangan' => 'Iuran bulanan warga tetap (kebersihan, sampah, keamanan, dan kas RT)',
                 'is_active' => true,
             ]
@@ -51,7 +51,7 @@ class IuranSeeder extends Seeder
         $tahun = 2026;
 
         foreach ($penduduks as $index => $penduduk) {
-            $tarif = $penduduk->status_warga === 'Pendatang' ? $tarifPendatang : $tarifLokal;
+            $tarif = $penduduk->status_warga === 'Pendatang' ? $tarifPendatang : $tarifTetap;
 
             for ($bulan = 1; $bulan <= 12; $bulan++) {
                 // Bulan 1 s/d 9 sebagian besar lunas, bulan 10 bervariasi, 11-12 belum lunas
