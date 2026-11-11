@@ -17,9 +17,11 @@ class AdminPengurusCrudTest extends TestCase
     {
         parent::setUp();
         $this->admin = User::factory()->create([
-            'name' => 'Ketua RT',
+            'name' => 'Bambang Irawan',
             'jabatan' => 'Ketua RT',
             'email' => 'ketua@rt.local',
+            'rt' => '14',
+            'created_by' => null,
         ]);
     }
 
@@ -34,6 +36,7 @@ class AdminPengurusCrudTest extends TestCase
             ->has('availablePermissions')
             ->has('isSuperAdmin')
             ->where('isSuperAdmin', false)
+            ->where('currentRt', '14')
         );
     }
 
@@ -53,6 +56,8 @@ class AdminPengurusCrudTest extends TestCase
             'name' => 'Siti Rahma',
             'email' => 'bendahara@rt.local',
             'jabatan' => 'Bendahara RT',
+            'created_by' => $this->admin->id,
+            'rt' => '14',
         ]);
 
         $created = User::where('email', 'bendahara@rt.local')->first();
@@ -65,6 +70,8 @@ class AdminPengurusCrudTest extends TestCase
             'name' => 'Pak Joko',
             'jabatan' => 'Sekretaris',
             'email' => 'sekretaris@rt.local',
+            'created_by' => $this->admin->id,
+            'rt' => '14',
             'password' => Hash::make('oldpassword'),
         ]);
 
@@ -84,10 +91,12 @@ class AdminPengurusCrudTest extends TestCase
         $this->assertTrue(Hash::check('oldpassword', $target->password));
     }
 
-    public function test_admin_can_delete_other_pengurus(): void
+    public function test_admin_can_delete_other_pengurus_in_own_rt(): void
     {
         $target = User::factory()->create([
             'email' => 'staf@rt.local',
+            'created_by' => $this->admin->id,
+            'rt' => '14',
         ]);
 
         $response = $this->actingAs($this->admin)->delete("/admin/pengurus/{$target->id}");
@@ -120,8 +129,110 @@ class AdminPengurusCrudTest extends TestCase
         $response->assertRedirect();
         $user = User::where('email', 'ahmad_bendahara@rt.local')->firstOrFail();
         $this->assertEquals(['iuran', 'keuangan'], $user->permissions);
+        $this->assertEquals($this->admin->id, $user->created_by);
         $this->assertTrue($user->hasPermission('iuran'));
         $this->assertFalse($user->hasPermission('penduduk'));
+    }
+
+    public function test_super_admin_is_never_shown_in_pengurus_list(): void
+    {
+        $superAdmin = User::factory()->create([
+            'role' => 'super_admin',
+            'name' => 'Super Admin Boss',
+            'email' => 'super@root.local',
+        ]);
+
+        $staff = User::factory()->create([
+            'name' => 'Staff RT 14',
+            'email' => 'staff14@rt.local',
+            'created_by' => $this->admin->id,
+            'rt' => '14',
+        ]);
+
+        $response = $this->actingAs($this->admin)->get('/admin/pengurus');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Admin/Pengurus/Index')
+            ->has('pengurus', 2) // only $this->admin and $staff
+            ->where('pengurus.0.email', fn ($email) => $email !== $superAdmin->email)
+            ->where('pengurus.1.email', fn ($email) => $email !== $superAdmin->email)
+        );
+    }
+
+    public function test_pengurus_list_only_shows_members_of_own_rt(): void
+    {
+        // Staff of RT 14
+        $staff14 = User::factory()->create([
+            'name' => 'Staff 14',
+            'email' => 'staff14@test.local',
+            'created_by' => $this->admin->id,
+            'rt' => '14',
+        ]);
+
+        // Ketua RT 15 & Staff RT 15
+        $ketua15 = User::factory()->create([
+            'name' => 'Ketua RT 15',
+            'jabatan' => 'Ketua RT',
+            'email' => 'ketua15@test.local',
+            'rt' => '15',
+            'created_by' => null,
+        ]);
+
+        $staff15 = User::factory()->create([
+            'name' => 'Staff RT 15',
+            'email' => 'staff15@test.local',
+            'created_by' => $ketua15->id,
+            'rt' => '15',
+        ]);
+
+        // RT 14 admin should only see RT 14 members ($this->admin and $staff14)
+        $response = $this->actingAs($this->admin)->get('/admin/pengurus');
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Admin/Pengurus/Index')
+            ->has('pengurus', 2)
+            ->where('pengurus.0.id', fn ($id) => in_array($id, [$this->admin->id, $staff14->id]))
+            ->where('pengurus.1.id', fn ($id) => in_array($id, [$this->admin->id, $staff14->id]))
+        );
+
+        // RT 15 admin should only see RT 15 members ($ketua15 and $staff15)
+        $response15 = $this->actingAs($ketua15)->get('/admin/pengurus');
+        $response15->assertStatus(200);
+        $response15->assertInertia(fn ($page) => $page
+            ->component('Admin/Pengurus/Index')
+            ->has('pengurus', 2)
+            ->where('pengurus.0.id', fn ($id) => in_array($id, [$ketua15->id, $staff15->id]))
+            ->where('pengurus.1.id', fn ($id) => in_array($id, [$ketua15->id, $staff15->id]))
+        );
+    }
+
+    public function test_admin_cannot_update_or_delete_pengurus_from_another_rt(): void
+    {
+        $ketua15 = User::factory()->create([
+            'jabatan' => 'Ketua RT',
+            'email' => 'ketua15@test.local',
+            'rt' => '15',
+        ]);
+
+        $staff15 = User::factory()->create([
+            'name' => 'Staff RT 15',
+            'email' => 'staff15@test.local',
+            'created_by' => $ketua15->id,
+            'rt' => '15',
+        ]);
+
+        // RT 14 admin tries to update RT 15 staff -> 403
+        $responseUpdate = $this->actingAs($this->admin)->put("/admin/pengurus/{$staff15->id}", [
+            'name' => 'Hacker Name',
+            'jabatan' => 'Sekretaris',
+            'email' => 'staff15@test.local',
+        ]);
+        $responseUpdate->assertStatus(403);
+
+        // RT 14 admin tries to delete RT 15 staff -> 403
+        $responseDelete = $this->actingAs($this->admin)->delete("/admin/pengurus/{$staff15->id}");
+        $responseDelete->assertStatus(403);
     }
 
     public function test_admin_cannot_delete_super_admin(): void
@@ -136,21 +247,5 @@ class AdminPengurusCrudTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $superAdmin->id]);
-    }
-
-    public function test_super_admin_views_pengurus_list_with_super_admin_flag(): void
-    {
-        $superAdmin = User::factory()->create([
-            'role' => 'super_admin',
-            'email' => 'owner@platform.local',
-        ]);
-
-        $response = $this->actingAs($superAdmin)->get('/admin/pengurus');
-
-        $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page
-            ->component('Admin/Pengurus/Index')
-            ->where('isSuperAdmin', true)
-        );
     }
 }

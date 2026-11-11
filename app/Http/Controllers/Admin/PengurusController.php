@@ -17,8 +17,13 @@ class PengurusController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->input('search', ''));
+        $user = $request->user();
 
         $query = User::query()
+            // 1. Super Admin is NEVER displayed in the Pengurus RT menu
+            ->where(function ($q) {
+                $q->whereNull('role')->orWhere('role', '!=', 'super_admin');
+            })
             ->when($search, function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")
@@ -26,8 +31,18 @@ class PengurusController extends Controller
                         ->orWhere('jabatan', 'like', "%{$search}%")
                         ->orWhere('no_hp', 'like', "%{$search}%");
                 });
-            })
-            ->orderBy('name');
+            });
+
+        // 2. Only show members of this RT (created by this RT's admin/Ketua RT or the Ketua RT themselves)
+        if (! $user?->isSuperAdmin()) {
+            $rtAdminId = $user ? $user->getRtAdminId() : 0;
+            $query->where(function ($q) use ($rtAdminId) {
+                $q->where('id', $rtAdminId)
+                  ->orWhere('created_by', $rtAdminId);
+            });
+        }
+
+        $query->orderBy('name');
 
         return Inertia::render('Admin/Pengurus/Index', [
             'pengurus' => $query->get()->map(function ($u) {
@@ -36,6 +51,8 @@ class PengurusController extends Controller
                     'name' => $u->name,
                     'jabatan' => $u->jabatan,
                     'role' => $u->role ?? 'admin',
+                    'rt' => $u->rt ?? '14',
+                    'created_by' => $u->created_by,
                     'permissions' => $u->getAllowedMenus(),
                     'email' => $u->email,
                     'no_hp' => $u->no_hp,
@@ -47,23 +64,23 @@ class PengurusController extends Controller
             'filters' => [
                 'search' => $search,
             ],
-            'currentUserId' => $request->user()?->id,
-            'isSuperAdmin' => (bool) $request->user()?->isSuperAdmin(),
+            'currentUserId' => $user?->id,
+            'currentRt' => $user?->rt ?? '14',
+            'isSuperAdmin' => (bool) $user?->isSuperAdmin(),
             'availablePermissions' => User::AVAILABLE_PERMISSIONS,
         ]);
     }
 
     public function store(StorePengurusRequest $request): RedirectResponse
     {
+        $creator = $request->user();
+        $rtAdminId = $creator ? $creator->getRtAdminId() : null;
+
         $data = $request->validated();
         $data['password'] = Hash::make($data['password']);
-
-        // Only super admin can create another super admin
-        if (! $request->user()?->isSuperAdmin()) {
-            $data['role'] = 'admin';
-        } else {
-            $data['role'] = $data['role'] ?? 'admin';
-        }
+        $data['role'] = 'admin';
+        $data['created_by'] = $rtAdminId;
+        $data['rt'] = $creator?->rt ?? '14';
 
         if (empty($data['permissions'])) {
             $data['permissions'] = ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan'];
@@ -76,9 +93,19 @@ class PengurusController extends Controller
 
     public function update(UpdatePengurusRequest $request, User $pengurus): RedirectResponse
     {
+        $user = $request->user();
+
         // Prevent non-superadmin from modifying a super admin account
-        if ($pengurus->isSuperAdmin() && ! $request->user()?->isSuperAdmin()) {
+        if ($pengurus->isSuperAdmin() && ! $user?->isSuperAdmin()) {
             return redirect()->back()->with('error', 'Hanya Super Admin yang dapat mengubah akun Super Admin.');
+        }
+
+        // Only allow updating members of own RT
+        if (! $user?->isSuperAdmin()) {
+            $rtAdminId = $user->getRtAdminId();
+            if ($pengurus->id !== $rtAdminId && $pengurus->created_by !== $rtAdminId) {
+                abort(403, 'Anda tidak memiliki hak untuk mengubah akun pengurus di luar RT Anda.');
+            }
         }
 
         $data = $request->validated();
@@ -89,8 +116,8 @@ class PengurusController extends Controller
             unset($data['password']);
         }
 
-        // Only super admin can change role
-        if (! $request->user()?->isSuperAdmin()) {
+        // Do not allow changing role to super_admin through pengurus RT update
+        if (! $user?->isSuperAdmin()) {
             unset($data['role']);
         }
 
@@ -101,12 +128,22 @@ class PengurusController extends Controller
 
     public function destroy(Request $request, User $pengurus): RedirectResponse
     {
-        if ($request->user()->id === $pengurus->id) {
+        $user = $request->user();
+
+        if ($user->id === $pengurus->id) {
             return redirect()->back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri demi keamanan sistem.');
         }
 
-        if ($pengurus->isSuperAdmin() && ! $request->user()?->isSuperAdmin()) {
+        if ($pengurus->isSuperAdmin() && ! $user?->isSuperAdmin()) {
             return redirect()->back()->with('error', 'Akun Super Admin tidak dapat dihapus oleh Admin RT.');
+        }
+
+        // Only allow deleting staff members of own RT
+        if (! $user?->isSuperAdmin()) {
+            $rtAdminId = $user->getRtAdminId();
+            if ($pengurus->created_by !== $rtAdminId) {
+                abort(403, 'Anda tidak memiliki hak untuk menghapus akun pengurus di luar RT Anda.');
+            }
         }
 
         $pengurus->delete();

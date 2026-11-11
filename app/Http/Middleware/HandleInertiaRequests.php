@@ -37,6 +37,7 @@ class HandleInertiaRequests extends Middleware
                     'permissions' => $request->user()->getAllowedMenus(),
                     'is_super_admin' => $request->user()->isSuperAdmin(),
                     'is_ketua_rt' => $request->user()->isKetuaRT(),
+                    'rt' => $request->user()->rt ?? '14',
                 ]) : null,
             ],
             'active_modules' => fn () => app(\App\Services\ModuleManager::class)->getActiveKeys(),

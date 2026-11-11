@@ -6,6 +6,10 @@ const props = defineProps({
     pengurus: Array,
     filters: Object,
     currentUserId: Number,
+    currentRt: {
+        type: String,
+        default: '14',
+    },
     isSuperAdmin: {
         type: Boolean,
         default: false,
@@ -33,7 +37,7 @@ const editingPengurus = ref(null);
 const permissionOptions = [
     {
         key: 'penduduk',
-        label: 'Data Warga RT 14',
+        label: 'Data Warga RT ' + (props.currentRt || '14'),
         desc: 'Melihat, menambah, dan mengedit data kependudukan & berkas KTP',
         badgeColor: 'bg-sky-50 text-sky-700 border-sky-200',
     },
@@ -118,7 +122,7 @@ const openEditModal = (item) => {
     form.clearErrors();
     form.name = item.name;
     form.jabatan = item.jabatan || 'Pengurus RT';
-    form.role = item.role || 'admin';
+    form.role = 'admin';
     form.email = item.email;
     form.no_hp = item.no_hp || '';
     form.password = '';
@@ -169,14 +173,16 @@ const getJabatanBadge = (jabatan) => {
 </script>
 
 <template>
-    <Head title="Kelola Pengurus RT & Hak Akses - Admin" />
+    <Head :title="`Kelola Pengurus RT ${currentRt || '14'} - Admin`" />
 
     <div class="space-y-6">
         <!-- Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">Akun Pengurus & Hak Akses Menu</h1>
-                <p class="text-sm text-slate-500">Kelola akun pengurus RT 14 dan atur izin menu (custom modul) yang dapat diakses oleh masing-masing staf.</p>
+                <h1 class="text-2xl font-bold text-slate-900">Akun Pengurus RT {{ currentRt || '14' }}</h1>
+                <p class="text-sm text-slate-500">
+                    Kelola anggota pengurus lingkungan RT {{ currentRt || '14' }} dan atur izin menu (custom modul) yang dapat diakses oleh masing-masing staf.
+                </p>
             </div>
             <button
                 @click="openCreateModal"
@@ -217,7 +223,7 @@ const getJabatanBadge = (jabatan) => {
                     type="text"
                     v-model="search"
                     @keyup.enter="handleFilter"
-                    placeholder="Cari pengurus berdasarkan nama, email, jabatan, atau no HP..."
+                    :placeholder="`Cari pengurus RT ${currentRt || '14'} berdasarkan nama, email, jabatan, atau no WA...`"
                     class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                 />
                 <div class="absolute left-3.5 top-3 text-slate-400">
@@ -241,7 +247,7 @@ const getJabatanBadge = (jabatan) => {
                     <thead class="bg-sky-50/60 border-b border-sky-100 text-xs font-semibold text-sky-800 uppercase tracking-wider">
                         <tr>
                             <th class="py-3.5 px-6">Nama Pengurus</th>
-                            <th class="py-3.5 px-6">Jabatan & Role</th>
+                            <th class="py-3.5 px-6">Jabatan</th>
                             <th class="py-3.5 px-6">Hak Akses Menu</th>
                             <th class="py-3.5 px-6">Kontak & Login</th>
                             <th class="py-3.5 px-6 text-right">Aksi</th>
@@ -250,16 +256,13 @@ const getJabatanBadge = (jabatan) => {
                     <tbody class="divide-y divide-sky-50">
                         <tr v-if="pengurus.length === 0">
                             <td colspan="5" class="py-8 text-center text-slate-400 text-xs">
-                                Tidak ada data pengurus yang cocok.
+                                Tidak ada data pengurus yang cocok untuk lingkungan RT {{ currentRt || '14' }}.
                             </td>
                         </tr>
                         <tr v-for="item in pengurus" :key="item.id" class="hover:bg-sky-50/40 transition">
                             <td class="py-4 px-6">
                                 <div class="flex items-center gap-3">
-                                    <div
-                                        class="w-10 h-10 rounded-full font-bold flex items-center justify-center text-sm shrink-0 shadow-2xs"
-                                        :class="item.is_super_admin ? 'bg-purple-100 text-purple-700' : 'bg-sky-100 text-sky-700'"
-                                    >
+                                    <div class="w-10 h-10 rounded-full font-bold flex items-center justify-center text-sm shrink-0 shadow-2xs bg-sky-100 text-sky-700">
                                         {{ item.name.charAt(0) }}
                                     </div>
                                     <div>
@@ -274,32 +277,16 @@ const getJabatanBadge = (jabatan) => {
                                 </div>
                             </td>
                             <td class="py-4 px-6">
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-1.5 flex-wrap">
-                                        <span class="px-2.5 py-1 rounded-full text-xs font-bold border" :class="getJabatanBadge(item.jabatan)">
-                                            {{ item.jabatan }}
-                                        </span>
-                                        <span
-                                            v-if="item.is_super_admin"
-                                            class="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-200"
-                                        >
-                                            SUPER ADMIN
-                                        </span>
-                                    </div>
-                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold border" :class="getJabatanBadge(item.jabatan)">
+                                    {{ item.jabatan }}
+                                </span>
                             </td>
                             <td class="py-4 px-6">
-                                <div v-if="item.is_super_admin" class="flex items-center gap-1.5 text-xs text-purple-700 font-semibold">
-                                    <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                    </svg>
-                                    <span>Semua Menu + Kelola Modul (Super Admin)</span>
-                                </div>
-                                <div v-else-if="item.is_ketua_rt" class="flex items-center gap-1.5 text-xs text-indigo-700 font-semibold">
+                                <div v-if="item.is_ketua_rt" class="flex items-center gap-1.5 text-xs text-indigo-700 font-semibold">
                                     <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                                     </svg>
-                                    <span>Semua Menu RT 14 (Ketua RT)</span>
+                                    <span>👑 Ketua RT (Semua Menu RT {{ currentRt || '14' }})</span>
                                 </div>
                                 <div v-else class="flex flex-wrap gap-1 max-w-xs">
                                     <span
@@ -322,28 +309,26 @@ const getJabatanBadge = (jabatan) => {
                                         {{ item.no_hp }} ↗
                                     </a>
                                 </div>
-                                <span v-else class="text-slate-400 italic">No HP belum ada</span>
+                                <span v-else class="text-slate-400 italic">No WA belum ada</span>
                             </td>
                             <td class="py-4 px-6 text-right space-x-2 whitespace-nowrap">
                                 <!-- Edit Button -->
                                 <button
-                                    v-if="!item.is_super_admin || isSuperAdmin"
                                     @click="openEditModal(item)"
                                     class="px-3 py-1.5 text-xs font-medium text-sky-700 hover:text-sky-800 border border-sky-200 rounded-lg hover:bg-sky-50 transition"
                                 >
                                     Edit & Izin
                                 </button>
-                                <span v-else class="text-xs text-slate-400 italic px-2 py-1">Super Admin</span>
 
                                 <!-- Delete Button -->
                                 <button
-                                    v-if="item.id !== currentUserId && (!item.is_super_admin || isSuperAdmin)"
+                                    v-if="item.id !== currentUserId"
                                     @click="deletePengurus(item)"
                                     class="px-3 py-1.5 text-xs font-medium text-rose-600 hover:text-rose-800 border border-rose-200 rounded-lg hover:bg-rose-50 transition"
                                 >
                                     Hapus
                                 </button>
-                                <span v-else-if="item.id === currentUserId" class="text-xs text-slate-400 italic px-2 py-1">Akun Aktif</span>
+                                <span v-else class="text-xs text-slate-400 italic px-2 py-1">Akun Aktif</span>
                             </td>
                         </tr>
                     </tbody>
@@ -354,7 +339,7 @@ const getJabatanBadge = (jabatan) => {
         <!-- Mobile Card View (Visible only on mobile/small screen) -->
         <div class="md:hidden space-y-3">
             <div v-if="pengurus.length === 0" class="bg-white p-6 rounded-2xl border border-sky-100 text-center text-slate-400 text-xs">
-                Tidak ada data pengurus yang cocok.
+                Tidak ada data pengurus yang cocok untuk lingkungan RT {{ currentRt || '14' }}.
             </div>
 
             <div
@@ -364,10 +349,7 @@ const getJabatanBadge = (jabatan) => {
             >
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <div
-                            class="w-10 h-10 rounded-full font-bold flex items-center justify-center text-sm shrink-0"
-                            :class="item.is_super_admin ? 'bg-purple-100 text-purple-700' : 'bg-sky-100 text-sky-700'"
-                        >
+                        <div class="w-10 h-10 rounded-full font-bold flex items-center justify-center text-sm shrink-0 bg-sky-100 text-sky-700">
                             {{ item.name.charAt(0) }}
                         </div>
                         <div>
@@ -381,27 +363,16 @@ const getJabatanBadge = (jabatan) => {
                         </div>
                     </div>
 
-                    <div class="flex flex-col items-end gap-1">
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0" :class="getJabatanBadge(item.jabatan)">
-                            {{ item.jabatan }}
-                        </span>
-                        <span
-                            v-if="item.is_super_admin"
-                            class="px-2 py-0.5 rounded-full text-[9px] font-black bg-purple-100 text-purple-800 border border-purple-200"
-                        >
-                            SUPER ADMIN
-                        </span>
-                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0" :class="getJabatanBadge(item.jabatan)">
+                        {{ item.jabatan }}
+                    </span>
                 </div>
 
                 <!-- Hak Akses Menu Mobile -->
                 <div class="bg-sky-50/50 border border-sky-100 p-2.5 rounded-xl space-y-1.5">
                     <span class="text-[10px] uppercase font-bold text-sky-700 tracking-wider block">Hak Akses Menu:</span>
-                    <div v-if="item.is_super_admin" class="text-xs text-purple-700 font-semibold flex items-center gap-1">
-                        <span>✨ Super Admin (Semua Menu + Kelola Modul)</span>
-                    </div>
-                    <div v-else-if="item.is_ketua_rt" class="text-xs text-indigo-700 font-semibold">
-                        <span>👑 Ketua RT (Semua Menu RT 14)</span>
+                    <div v-if="item.is_ketua_rt" class="text-xs text-indigo-700 font-semibold">
+                        <span>👑 Ketua RT (Semua Menu RT {{ currentRt || '14' }})</span>
                     </div>
                     <div v-else class="flex flex-wrap gap-1">
                         <span
@@ -427,14 +398,13 @@ const getJabatanBadge = (jabatan) => {
 
                 <div class="pt-2 border-t border-sky-50 flex items-center justify-end gap-2">
                     <button
-                        v-if="!item.is_super_admin || isSuperAdmin"
                         @click="openEditModal(item)"
                         class="flex-1 py-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition text-center border border-sky-100"
                     >
                         Edit & Izin Menu
                     </button>
                     <button
-                        v-if="item.id !== currentUserId && (!item.is_super_admin || isSuperAdmin)"
+                        v-if="item.id !== currentUserId"
                         @click="deletePengurus(item)"
                         class="py-2 px-4 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition text-center border border-rose-100"
                     >
@@ -450,9 +420,11 @@ const getJabatanBadge = (jabatan) => {
                 <div class="flex items-start justify-between gap-4 mb-4">
                     <div>
                         <h3 class="text-lg font-bold text-slate-900">
-                            {{ editingPengurus ? 'Edit Akun Pengurus & Hak Akses' : 'Tambah Akun Pengurus Baru' }}
+                            {{ editingPengurus ? 'Edit Akun Pengurus & Hak Akses' : `Tambah Akun Pengurus RT ${currentRt || '14'} Baru` }}
                         </h3>
-                        <p class="text-xs text-slate-500">Kelola identitas akun dan atur menu mana saja yang tampil setelah akun ini login.</p>
+                        <p class="text-xs text-slate-500">
+                            Kelola identitas akun dan atur menu mana saja yang tampil untuk pengurus ini di lingkungan RT {{ currentRt || '14' }}.
+                        </p>
                     </div>
                     <button
                         type="button"
@@ -504,21 +476,6 @@ const getJabatanBadge = (jabatan) => {
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
                             <p v-if="form.errors.no_hp" class="mt-1 text-xs text-rose-600">{{ form.errors.no_hp }}</p>
-                        </div>
-                    </div>
-
-                    <!-- Role Selector (Only for Super Admin) -->
-                    <div v-if="isSuperAdmin" class="p-3 bg-purple-50/60 border border-purple-200 rounded-xl">
-                        <label class="block text-xs font-bold text-purple-900 mb-1">Role Tingkat Akun (Khusus Super Admin)</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-purple-200 text-xs font-semibold text-slate-800 cursor-pointer">
-                                <input type="radio" value="admin" v-model="form.role" class="text-purple-600 focus:ring-purple-500" />
-                                <span>Admin RT (Pengurus RT 14)</span>
-                            </label>
-                            <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-purple-200 text-xs font-semibold text-purple-900 cursor-pointer">
-                                <input type="radio" value="super_admin" v-model="form.role" class="text-purple-600 focus:ring-purple-500" />
-                                <span>Super Admin (Platform Owner)</span>
-                            </label>
                         </div>
                     </div>
 

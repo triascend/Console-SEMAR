@@ -25,12 +25,14 @@ class AdminUserSeeder extends Seeder
         );
 
         // 2. Ketua RT 14 (Administrator RT)
-        User::updateOrCreate(
+        $ketua = User::updateOrCreate(
             ['email' => 'admin@rt.local'],
             [
                 'name' => 'Bambang Irawan (Ketua RT 14)',
                 'jabatan' => 'Ketua RT',
                 'role' => 'admin',
+                'rt' => '14',
+                'created_by' => null,
                 'permissions' => ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan', 'pengurus'],
                 'no_hp' => '081234567890',
                 'password' => Hash::make('password'),
@@ -38,13 +40,15 @@ class AdminUserSeeder extends Seeder
             ]
         );
 
-        // 3. Bendahara RT 14 (Contoh Staf Hak Akses Terbatas)
+        // 3. Bendahara RT 14 (Staf yang dibuat oleh Ketua RT 14)
         User::updateOrCreate(
             ['email' => 'bendahara@gria14.local'],
             [
                 'name' => 'Siti Nurhaliza (Bendahara RT 14)',
                 'jabatan' => 'Bendahara',
                 'role' => 'admin',
+                'rt' => '14',
+                'created_by' => $ketua->id,
                 'permissions' => ['iuran', 'keuangan', 'laporan'],
                 'no_hp' => '081298765432',
                 'password' => Hash::make('password'),
