@@ -101,4 +101,37 @@ class AdminPengurusCrudTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $this->admin->id]);
     }
+
+    public function test_admin_can_create_pengurus_with_custom_permissions(): void
+    {
+        $response = $this->actingAs($this->admin)->post('/admin/pengurus', [
+            'name' => 'Ahmad Bendahara',
+            'jabatan' => 'Bendahara RT',
+            'email' => 'ahmad_bendahara@rt.local',
+            'no_hp' => '081299993333',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+            'permissions' => ['iuran', 'keuangan'],
+        ]);
+
+        $response->assertRedirect();
+        $user = User::where('email', 'ahmad_bendahara@rt.local')->firstOrFail();
+        $this->assertEquals(['iuran', 'keuangan'], $user->permissions);
+        $this->assertTrue($user->hasPermission('iuran'));
+        $this->assertFalse($user->hasPermission('penduduk'));
+    }
+
+    public function test_admin_cannot_delete_super_admin(): void
+    {
+        $superAdmin = User::factory()->create([
+            'role' => 'super_admin',
+            'email' => 'super@root.local',
+        ]);
+
+        $response = $this->actingAs($this->admin)->delete("/admin/pengurus/{$superAdmin->id}");
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['id' => $superAdmin->id]);
+    }
 }

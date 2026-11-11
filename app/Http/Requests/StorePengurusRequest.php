@@ -19,6 +19,9 @@ class StorePengurusRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
             'no_hp' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'role' => ['nullable', 'string', 'in:super_admin,admin'],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', 'in:penduduk,iuran,keuangan,pengaduan,laporan,pengurus'],
         ];
     }
 

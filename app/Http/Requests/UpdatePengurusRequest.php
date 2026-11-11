@@ -28,6 +28,9 @@ class UpdatePengurusRequest extends FormRequest
             ],
             'no_hp' => ['nullable', 'string', 'max:20'],
             'password' => ['nullable', 'string', 'min:6', 'confirmed'],
+            'role' => ['nullable', 'string', 'in:super_admin,admin'],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', 'in:penduduk,iuran,keuangan,pengaduan,laporan,pengurus'],
         ];
     }
 

@@ -30,11 +30,26 @@ class PengurusController extends Controller
             ->orderBy('name');
 
         return Inertia::render('Admin/Pengurus/Index', [
-            'pengurus' => $query->get(),
+            'pengurus' => $query->get()->map(function ($u) {
+                return [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'jabatan' => $u->jabatan,
+                    'role' => $u->role ?? 'admin',
+                    'permissions' => $u->getAllowedMenus(),
+                    'email' => $u->email,
+                    'no_hp' => $u->no_hp,
+                    'is_super_admin' => $u->isSuperAdmin(),
+                    'is_ketua_rt' => $u->isKetuaRT(),
+                    'created_at' => $u->created_at?->format('d M Y'),
+                ];
+            }),
             'filters' => [
                 'search' => $search,
             ],
             'currentUserId' => $request->user()?->id,
+            'isSuperAdmin' => (bool) $request->user()?->isSuperAdmin(),
+            'availablePermissions' => User::AVAILABLE_PERMISSIONS,
         ]);
     }
 
@@ -43,6 +58,17 @@ class PengurusController extends Controller
         $data = $request->validated();
         $data['password'] = Hash::make($data['password']);
 
+        // Only super admin can create another super admin
+        if (! $request->user()?->isSuperAdmin()) {
+            $data['role'] = 'admin';
+        } else {
+            $data['role'] = $data['role'] ?? 'admin';
+        }
+
+        if (empty($data['permissions'])) {
+            $data['permissions'] = ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan'];
+        }
+
         User::create($data);
 
         return redirect()->back()->with('success', 'Akun pengurus baru berhasil ditambahkan.');
@@ -50,12 +76,22 @@ class PengurusController extends Controller
 
     public function update(UpdatePengurusRequest $request, User $pengurus): RedirectResponse
     {
+        // Prevent non-superadmin from modifying a super admin account
+        if ($pengurus->isSuperAdmin() && ! $request->user()?->isSuperAdmin()) {
+            return redirect()->back()->with('error', 'Hanya Super Admin yang dapat mengubah akun Super Admin.');
+        }
+
         $data = $request->validated();
 
         if (!empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         } else {
             unset($data['password']);
+        }
+
+        // Only super admin can change role
+        if (! $request->user()?->isSuperAdmin()) {
+            unset($data['role']);
         }
 
         $pengurus->update($data);
@@ -67,6 +103,10 @@ class PengurusController extends Controller
     {
         if ($request->user()->id === $pengurus->id) {
             return redirect()->back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri demi keamanan sistem.');
+        }
+
+        if ($pengurus->isSuperAdmin() && ! $request->user()?->isSuperAdmin()) {
+            return redirect()->back()->with('error', 'Akun Super Admin tidak dapat dihapus oleh Admin RT.');
         }
 
         $pengurus->delete();
