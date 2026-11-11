@@ -234,8 +234,8 @@ const formatWaUrl = (namaWarga, alamatRumah) => {
         <!-- Footer -->
         <footer class="bg-white border-t border-sky-100 py-6 mt-12 text-center text-xs text-slate-400">
             <div class="max-w-4xl mx-auto px-4">
-                <p class="font-semibold text-slate-600">Rukunin • Sistem Informasi RT 02 / RW 03</p>
-                <p class="mt-1">Dikelola bersama oleh Pengurus dan Warga RT 02 / RW 03 untuk kenyamanan bersama.</p>
+                <p class="font-semibold text-slate-600">Gria RT 14 • Sistem Informasi Warga</p>
+                <p class="mt-1">Dikelola bersama oleh Pengurus dan Warga RT 14 untuk transparansi dan kenyamanan lingkungan.</p>
             </div>
         </footer>
     </div>

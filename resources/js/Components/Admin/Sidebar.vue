@@ -1,6 +1,8 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
+
+const logoError = ref(false);
 
 const props = defineProps({
     mobileOpen: Boolean,
@@ -115,12 +117,22 @@ const handleNavClick = () => {
             <!-- Brand Header (Tinggi 72px disamakan persis dengan Header utama agar garis lurus sempurna) -->
             <div class="h-[72px] flex items-center justify-between px-5 bg-white border-b border-sky-100 shrink-0">
                 <Link :href="route('admin.dashboard')" class="flex items-center gap-3 min-w-0" @click="handleNavClick">
-                    <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider shrink-0">
-                        RK
+                    <img
+                        v-if="!logoError"
+                        src="/images/logo-dashboard.png"
+                        alt="Logo Gria RT 14"
+                        class="h-9 w-auto max-w-[42px] object-contain shrink-0"
+                        @error="logoError = true"
+                    />
+                    <div
+                        v-else
+                        class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider shrink-0"
+                    >
+                        G14
                     </div>
                     <div class="min-w-0">
-                        <span class="font-extrabold text-base tracking-tight text-slate-900 block truncate">Rukunin</span>
-                        <span class="text-[10px] uppercase font-bold text-sky-600 tracking-wider block truncate">RT 02/03 Admin</span>
+                        <span class="font-extrabold text-base tracking-tight text-slate-900 block truncate">Gria RT 14</span>
+                        <span class="text-[10px] uppercase font-bold text-sky-600 tracking-wider block truncate">Admin RT 14</span>
                     </div>
                 </Link>
 

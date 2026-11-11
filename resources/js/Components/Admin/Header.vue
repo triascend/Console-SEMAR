@@ -30,10 +30,10 @@ defineEmits(['toggle-sidebar']);
 
             <div class="min-w-0 py-1">
                 <span class="text-[11px] sm:text-xs text-sky-600 font-bold tracking-wider uppercase block leading-none mb-1">
-                    RUKUNIN ADMIN
+                    GRIA RT 14 ADMIN
                 </span>
                 <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate leading-tight">
-                    Lingkungan RT 02 / RW 03
+                    Lingkungan RT 14
                 </div>
             </div>
         </div>

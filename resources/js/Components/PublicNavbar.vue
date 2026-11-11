@@ -1,5 +1,8 @@
 <script setup>
+import { ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
+
+const logoError = ref(false);
 </script>
 
 <template>
@@ -8,14 +11,24 @@ import { Link } from '@inertiajs/vue3';
             <div class="flex justify-between h-16 items-center">
                 <!-- Brand RT -->
                 <Link :href="route('public.lapor.index')" class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-white font-black text-sm shadow-xs shrink-0 tracking-wider">
-                        RK
+                    <img
+                        v-if="!logoError"
+                        src="/images/logo-dashboard.png"
+                        alt="Logo Gria RT 14"
+                        class="h-9 w-auto max-w-[100px] object-contain shrink-0"
+                        @error="logoError = true"
+                    />
+                    <div
+                        v-else
+                        class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-white font-black text-sm shadow-xs shrink-0 tracking-wider"
+                    >
+                        G14
                     </div>
                     <div class="min-w-0">
                         <span class="text-base font-black text-slate-900 leading-tight block truncate">
-                            Rukunin
+                            Gria RT 14
                         </span>
-                        <span class="text-[11px] text-sky-600 font-bold block truncate">RT 02 / RW 03</span>
+                        <span class="text-[11px] text-sky-600 font-bold block truncate">Lingkungan RT 14</span>
                     </div>
                 </Link>
 

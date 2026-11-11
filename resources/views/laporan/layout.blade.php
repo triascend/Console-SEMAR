@@ -71,7 +71,7 @@
                 RUKUN TETANGGA 02 / RW 03
             </h1>
             <p class="text-xs text-slate-600 font-medium mt-0.5">
-                Sekretariat: Lingkungan RT 02 / RW 03 • Sistem Informasi Warga Rukunin
+                Sekretariat: Lingkungan RT 14 • Sistem Informasi Warga Gria RT 14
             </p>
         </header>
 
@@ -118,7 +118,7 @@
             </div>
 
             <div class="mt-8 pt-3 border-t border-slate-200 text-center text-[10px] text-slate-400">
-                Dokumen ini dicetak otomatis secara resmi melalui Aplikasi Sistem Informasi Rukunin RT 02 / RW 03.
+                Dokumen ini dicetak otomatis secara resmi melalui Aplikasi Sistem Informasi Gria RT 14.
             </div>
         </footer>
     </div>

@@ -1,0 +1,17 @@
+FOLDER PENYIMPANAN LOGO RESMI "Gria RT 14"
+======================================================
+
+Silakan letakkan 2 (dua) file logo format .PNG Anda di folder ini:
+c:\Users\User\Documents\1. Project\sistem_informasi_rtrw\public\images\
+
+Daftar nama file yang digunakan:
+1. logo-login.png
+   -> Digunakan pada Halaman Login / Menu Masuk Pengurus RT.
+   -> Rekomendasi: Logo berlatar belakang transparan, resolusi tajam (misal 400x400 px atau 600x200 px).
+
+2. logo-dashboard.png
+   -> Digunakan pada Sidebar Navigasi dan Banner Utama Dashboard Admin.
+   -> Rekomendasi: Logo horizontal atau emblem kompak, berlatar belakang transparan.
+
+Catatan:
+Aplikasi telah diprogram untuk otomatis mendeteksi dan menampilkan kedua file di atas segera setelah Anda menyalin (paste) file PNG tersebut ke dalam folder ini.

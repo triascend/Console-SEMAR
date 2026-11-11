@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
@@ -6,6 +7,8 @@ defineProps({
     recent_pengaduan: Array,
     recent_keuangan: Array,
 });
+
+const logoError = ref(false);
 
 const getStatusBadge = (status) => {
     switch (status) {
@@ -24,14 +27,29 @@ const getStatusBadge = (status) => {
 </script>
 
 <template>
-    <Head title="Admin Dashboard - Sistem Warga" />
+    <Head title="Dashboard - Gria RT 14" />
 
     <div class="space-y-6">
-        <!-- Page Title -->
+        <!-- Page Title & Brand Banner -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-bold text-slate-900">Ringkasan Lingkungan RT</h1>
-                <p class="text-sm text-slate-500">Pantau statistik penduduk, arus kas keuangan, dan aduan warga terkini.</p>
+            <div class="flex items-center gap-3.5">
+                <img
+                    v-if="!logoError"
+                    src="/images/logo-dashboard.png"
+                    alt="Logo Gria RT 14"
+                    class="w-12 h-12 object-contain rounded-2xl border border-sky-100 bg-white p-1 shadow-2xs shrink-0"
+                    @error="logoError = true"
+                />
+                <div
+                    v-else
+                    class="w-12 h-12 rounded-2xl bg-sky-500 text-white font-black text-lg flex items-center justify-center shadow-xs shrink-0 tracking-wider"
+                >
+                    G14
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Dashboard Gria RT 14</h1>
+                    <p class="text-sm text-slate-500">Pantau statistik warga RT 14, arus kas keuangan, dan aduan lingkungan.</p>
+                </div>
             </div>
             <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
                 <Link

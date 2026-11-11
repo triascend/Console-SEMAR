@@ -112,7 +112,7 @@ const submit = () => {
 </script>
 
 <template>
-    <Head title="Lapor Aduan - Rukunin RT 02/03" />
+    <Head title="Lapor Aduan - Gria RT 14" />
 
     <div class="min-h-screen bg-sky-50/40 flex flex-col pb-24 sm:pb-12">
         <PublicNavbar />
@@ -122,13 +122,13 @@ const submit = () => {
             <div class="mb-6 text-center sm:text-left">
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 mb-2.5 border border-sky-200/60">
                     <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
-                    Portal Lapor Rukunin RT 02/03
+                    Portal Lapor Gria RT 14
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                     Ada Masalah di Lingkungan RT?
                 </h1>
                 <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Sampaikan aduan Anda langsung kepada pengurus RT 02 / RW 03. Tidak perlu daftar akun, cukup pilih nama Anda di bawah.
+                    Sampaikan aduan Anda langsung kepada pengurus RT 14. Tidak perlu daftar akun, cukup pilih nama Anda di bawah.
                 </p>
             </div>
 
