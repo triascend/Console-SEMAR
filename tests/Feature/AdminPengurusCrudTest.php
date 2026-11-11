@@ -31,6 +31,9 @@ class AdminPengurusCrudTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->component('Admin/Pengurus/Index')
             ->has('pengurus')
+            ->has('availablePermissions')
+            ->has('isSuperAdmin')
+            ->where('isSuperAdmin', false)
         );
     }
 
@@ -133,5 +136,21 @@ class AdminPengurusCrudTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $superAdmin->id]);
+    }
+
+    public function test_super_admin_views_pengurus_list_with_super_admin_flag(): void
+    {
+        $superAdmin = User::factory()->create([
+            'role' => 'super_admin',
+            'email' => 'owner@platform.local',
+        ]);
+
+        $response = $this->actingAs($superAdmin)->get('/admin/pengurus');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Admin/Pengurus/Index')
+            ->where('isSuperAdmin', true)
+        );
     }
 }

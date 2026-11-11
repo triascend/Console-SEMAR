@@ -32,7 +32,12 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user() ? array_merge($request->user()->toArray(), [
+                    'role' => $request->user()->role ?? 'admin',
+                    'permissions' => $request->user()->getAllowedMenus(),
+                    'is_super_admin' => $request->user()->isSuperAdmin(),
+                    'is_ketua_rt' => $request->user()->isKetuaRT(),
+                ]) : null,
             ],
             'active_modules' => fn () => app(\App\Services\ModuleManager::class)->getActiveKeys(),
         ];
