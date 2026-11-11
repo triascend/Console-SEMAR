@@ -26,9 +26,24 @@ const sameAddress = ref(true);
 const previewImage = ref(null);
 const fileInput = ref(null);
 
-// Detail / KTP Lightbox Modal State
+// Detail & KTP Lightbox Modal State
 const showDetailModal = ref(false);
 const activeDetail = ref(null);
+const showKtpModal = ref(false);
+const activeKtp = ref(null);
+
+const calculateAge = (dateString) => {
+    if (!dateString) return null;
+    const birthDate = new Date(dateString);
+    if (isNaN(birthDate.getTime())) return null;
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const m = today.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+    }
+    return age >= 0 ? age : null;
+};
 
 const form = useForm({
     _method: 'POST',
@@ -157,6 +172,11 @@ const openDetail = (item) => {
     showDetailModal.value = true;
 };
 
+const openKtpLightbox = (item) => {
+    activeKtp.value = item;
+    showKtpModal.value = true;
+};
+
 const formatWaPhone = (phone) => {
     if (!phone) return '';
     return phone.replace(/^0/, '62').replace(/[^0-9]/g, '');
@@ -279,83 +299,105 @@ const formatWaPhone = (phone) => {
                 <table class="w-full text-left text-xs whitespace-nowrap">
                     <thead class="bg-sky-50/70 border-b border-sky-100 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
                         <tr>
-                            <th class="py-3 px-3 text-center w-12">KTP</th>
-                            <th class="py-3 px-4">Nama Lengkap & NIK</th>
-                            <th class="py-3 px-4">No. KK & Keluarga</th>
-                            <th class="py-3 px-4 text-center">Status</th>
-                            <th class="py-3 px-4 min-w-[200px]">Alamat Domisili & KTP</th>
+                            <th class="py-3 px-3 text-center w-10">No</th>
+                            <th class="py-3 px-4">Warga & Identitas</th>
+                            <th class="py-3 px-4">Keluarga (KK)</th>
+                            <th class="py-3 px-4">Profil Sensus</th>
+                            <th class="py-3 px-4 min-w-[200px]">Status & Alamat</th>
                             <th class="py-3 px-4">Kontak WA</th>
-                            <th class="py-3 px-4 text-center">Aksi</th>
+                            <th class="py-3 px-3 text-center w-28">Foto KTP</th>
+                            <th class="py-3 px-4 text-center w-24">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-sky-50 text-slate-700">
                         <tr v-if="penduduk.data.length === 0">
-                            <td colspan="7" class="py-12 text-center text-slate-400 text-xs">
+                            <td colspan="8" class="py-12 text-center text-slate-400 text-xs">
                                 Tidak ada data warga yang cocok dengan pencarian / filter ini.
                             </td>
                         </tr>
 
                         <tr
-                            v-for="item in penduduk.data"
+                            v-for="(item, index) in penduduk.data"
                             :key="item.id"
                             class="hover:bg-sky-50/40 transition group"
                         >
-                            <!-- Foto KTP Thumbnail -->
-                            <td class="py-3 px-3 text-center">
+                            <!-- No -->
+                            <td class="py-3 px-3 text-center font-mono text-[11px] text-slate-400">
+                                {{ ((penduduk.current_page - 1) * (penduduk.per_page || 10)) + index + 1 }}
+                            </td>
+
+                            <!-- Warga & Identitas -->
+                            <td class="py-3 px-4">
                                 <button
                                     type="button"
                                     @click="openDetail(item)"
-                                    class="w-10 h-7 rounded-lg border border-sky-200 overflow-hidden bg-sky-50 inline-flex items-center justify-center hover:scale-105 transition shadow-2xs"
-                                    :title="item.foto_ktp ? 'Klik untuk melihat foto KTP' : 'Belum upload KTP'"
+                                    class="text-left font-bold text-slate-900 text-xs hover:text-sky-600 transition block"
+                                    title="Klik untuk melihat biodata sensus lengkap"
                                 >
-                                    <img
-                                        v-if="item.foto_ktp_url"
-                                        :src="item.foto_ktp_url"
-                                        alt="KTP"
-                                        class="w-full h-full object-cover"
-                                    />
-                                    <svg v-else class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                                    </svg>
+                                    {{ item.nama_lengkap }}
                                 </button>
-                            </td>
-
-                            <!-- Nama & NIK -->
-                            <td class="py-3 px-4">
-                                <div class="font-bold text-slate-900 text-xs">{{ item.nama_lengkap }}</div>
                                 <div class="font-mono text-[11px] text-slate-500 mt-0.5">
-                                    {{ item.nik ? item.nik : 'NIK belum diisi' }}
+                                    NIK: {{ item.nik ? item.nik : 'Belum diisi' }}
+                                </div>
+                                <div class="flex items-center gap-1.5 mt-1">
+                                    <span
+                                        v-if="item.jenis_kelamin"
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                                        :class="item.jenis_kelamin === 'Laki-laki' ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-rose-50 text-rose-700 border border-rose-200'"
+                                    >
+                                        {{ item.jenis_kelamin === 'Laki-laki' ? '🚹 L' : '🚺 P' }}
+                                    </span>
+                                    <span
+                                        v-if="calculateAge(item.tanggal_lahir) !== null"
+                                        class="text-[10px] text-slate-600 font-medium bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded"
+                                        :title="`Lahir: ${item.tempat_lahir || '-'}, ${item.tanggal_lahir ? item.tanggal_lahir.substring(0, 10) : '-'}`"
+                                    >
+                                        {{ calculateAge(item.tanggal_lahir) }} Thn
+                                    </span>
                                 </div>
                             </td>
 
                             <!-- No. KK & Hubungan -->
                             <td class="py-3 px-4">
-                                <div class="text-xs font-semibold text-slate-800">
+                                <span
+                                    class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    :class="item.hubungan_keluarga === 'Kepala Keluarga' ? 'bg-purple-100 text-purple-800 border border-purple-200' : 'bg-slate-100 text-slate-700 border border-slate-200'"
+                                >
                                     {{ item.hubungan_keluarga || 'Kepala Keluarga' }}
-                                </div>
-                                <div class="font-mono text-[10px] text-slate-400 mt-0.5">
+                                </span>
+                                <div class="font-mono text-[10px] text-slate-400 mt-1">
                                     KK: {{ item.no_kk || '-' }}
                                 </div>
                             </td>
 
-                            <!-- Status Warga Badge -->
-                            <td class="py-3 px-4 text-center">
-                                <span
-                                    class="px-2.5 py-1 rounded-full text-[10px] font-bold"
-                                    :class="item.status_warga === 'Tetap' || item.status_warga === 'Lokal' ? 'bg-sky-100 text-sky-800 border border-sky-200' : 'bg-amber-100 text-amber-800 border border-amber-200'"
-                                >
-                                    {{ item.status_warga === 'Lokal' ? 'Tetap' : item.status_warga }}
-                                </span>
+                            <!-- Profil Sensus (Pekerjaan, Agama, Status Kawin) -->
+                            <td class="py-3 px-4">
+                                <div class="text-xs font-semibold text-slate-800">
+                                    {{ item.pekerjaan || '-' }}
+                                </div>
+                                <div class="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
+                                    <span>{{ item.agama || 'Islam' }}</span>
+                                    <span class="text-slate-300">•</span>
+                                    <span>{{ item.status_perkawinan || '-' }}</span>
+                                </div>
                             </td>
 
-                            <!-- Alamat Domisili vs Alamat KTP -->
+                            <!-- Status Warga & Alamat -->
                             <td class="py-3 px-4">
-                                <div class="text-xs font-semibold text-slate-900 truncate max-w-[240px]">
+                                <div class="mb-1">
+                                    <span
+                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+                                        :class="item.status_warga === 'Tetap' || item.status_warga === 'Lokal' ? 'bg-sky-100 text-sky-800 border border-sky-200' : 'bg-amber-100 text-amber-800 border border-amber-200'"
+                                    >
+                                        {{ item.status_warga === 'Lokal' ? 'Warga Tetap' : `Warga ${item.status_warga}` }}
+                                    </span>
+                                </div>
+                                <div class="text-xs font-semibold text-slate-900 truncate max-w-[220px]" :title="item.alamat_domisili || item.alamat_rumah">
                                     🏠 {{ item.alamat_domisili || item.alamat_rumah || '-' }}
                                 </div>
                                 <div
                                     v-if="item.alamat_ktp && item.alamat_ktp !== (item.alamat_domisili || item.alamat_rumah)"
-                                    class="text-[10px] text-slate-400 truncate max-w-[240px] mt-0.5"
+                                    class="text-[10px] text-slate-400 truncate max-w-[220px] mt-0.5"
                                     :title="`KTP Asal: ${item.alamat_ktp}`"
                                 >
                                     🆔 KTP: {{ item.alamat_ktp }}
@@ -368,11 +410,37 @@ const formatWaPhone = (phone) => {
                                     v-if="item.no_hp"
                                     :href="`https://wa.me/${formatWaPhone(item.no_hp)}`"
                                     target="_blank"
-                                    class="text-sky-600 hover:text-sky-800 font-semibold hover:underline inline-flex items-center gap-1"
+                                    class="text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold inline-flex items-center gap-1.5 transition"
+                                    title="Buka Chat WhatsApp"
                                 >
+                                    <svg class="w-3 h-3 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
+                                    </svg>
                                     <span>{{ item.no_hp }}</span>
                                 </a>
-                                <span v-else class="text-slate-400">-</span>
+                                <span v-else class="text-slate-400 text-xs">-</span>
+                            </td>
+
+                            <!-- Foto KTP (Posisi belakang sebelum Aksi) -->
+                            <td class="py-3 px-3 text-center">
+                                <div v-if="item.foto_ktp_url" class="inline-flex items-center justify-center">
+                                    <button
+                                        type="button"
+                                        @click="openKtpLightbox(item)"
+                                        class="group/ktp relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100 hover:border-sky-300 transition text-sky-800 text-[11px] font-bold shadow-2xs"
+                                        title="Klik untuk membuka pratinjau foto KTP murni"
+                                    >
+                                        <div class="w-6 h-4 rounded-xs overflow-hidden border border-sky-300 bg-white shrink-0">
+                                            <img :src="item.foto_ktp_url" alt="KTP" class="w-full h-full object-cover group-hover/ktp:scale-110 transition" />
+                                        </div>
+                                        <span>Lihat KTP</span>
+                                    </button>
+                                </div>
+                                <div v-else>
+                                    <span class="text-[10px] text-slate-400 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg">
+                                        Belum Ada
+                                    </span>
+                                </div>
                             </td>
 
                             <!-- Actions -->
@@ -382,7 +450,7 @@ const formatWaPhone = (phone) => {
                                         type="button"
                                         @click="openDetail(item)"
                                         class="p-1.5 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition"
-                                        title="Detail Warga & KTP"
+                                        title="Lihat Detail Biodata Sensus Lengkap"
                                     >
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -826,20 +894,39 @@ const formatWaPhone = (phone) => {
 
                 <!-- Content -->
                 <div class="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
-                    <!-- Foto KTP Display -->
-                    <div class="rounded-2xl border border-sky-200 overflow-hidden bg-slate-900 shadow-sm max-h-72 flex items-center justify-center">
-                        <img
-                            v-if="activeDetail.foto_ktp_url"
-                            :src="activeDetail.foto_ktp_url"
-                            alt="Foto KTP"
-                            class="max-h-72 w-full object-contain"
-                        />
-                        <div v-else class="text-center py-12 text-slate-400">
-                            <svg class="w-10 h-10 mx-auto text-slate-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            <span class="text-xs">Foto KTP belum diunggah untuk warga ini.</span>
+                    <!-- KTP Status Card -->
+                    <div
+                        v-if="activeDetail.foto_ktp_url"
+                        class="p-3 bg-sky-50/70 rounded-2xl border border-sky-200 flex items-center justify-between gap-3"
+                    >
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-8 rounded-lg overflow-hidden border border-sky-300 bg-white shadow-2xs shrink-0">
+                                <img :src="activeDetail.foto_ktp_url" alt="KTP" class="w-full h-full object-cover" />
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-sky-900 block">Foto KTP Digital Terlampir</span>
+                                <span class="text-[10px] text-slate-500">Berkas gambar KTP asli warga ini telah tersimpan di sistem.</span>
+                            </div>
                         </div>
+                        <button
+                            type="button"
+                            @click="openKtpLightbox(activeDetail)"
+                            class="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl shadow-2xs transition inline-flex items-center gap-1 shrink-0"
+                        >
+                            <span>Lihat Foto KTP</span>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div
+                        v-else
+                        class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center gap-2 text-slate-500 text-xs"
+                    >
+                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Foto KTP belum diunggah untuk warga ini.</span>
                     </div>
 
                     <!-- Detail Grid -->
@@ -912,6 +999,84 @@ const formatWaPhone = (phone) => {
                     >
                         Tutup
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL KTP LIGHTBOX MURNI ==================== -->
+        <div
+            v-if="showKtpModal && activeKtp"
+            class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 transition-all"
+            @click.self="showKtpModal = false"
+        >
+            <div class="relative bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-sky-100 flex flex-col">
+                <!-- Header -->
+                <div class="flex items-start justify-between pb-3 border-b border-sky-100">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 uppercase tracking-wider">
+                                Pratinjau KTP Digital
+                            </span>
+                            <span class="text-xs text-slate-400">•</span>
+                            <span class="text-xs font-semibold text-slate-600">{{ activeKtp.nama_lengkap }}</span>
+                        </div>
+                        <p class="font-mono text-xs text-sky-700 mt-1">NIK: {{ activeKtp.nik || 'Belum diisi' }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showKtpModal = false"
+                        class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition"
+                        title="Tutup"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Body: KTP Image Display -->
+                <div class="py-4">
+                    <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-950 flex items-center justify-center min-h-[260px] max-h-[70vh]">
+                        <img
+                            v-if="activeKtp.foto_ktp_url"
+                            :src="activeKtp.foto_ktp_url"
+                            alt="Foto KTP Asli"
+                            class="w-full h-auto max-h-[70vh] object-contain"
+                        />
+                        <div v-else class="text-center py-12 text-slate-400">
+                            <svg class="w-12 h-12 mx-auto text-slate-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <p class="text-xs">Foto KTP belum diunggah untuk warga ini.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="pt-3 flex items-center justify-between border-t border-sky-100 text-xs">
+                    <div class="text-[11px] text-slate-500">
+                        Dokumen identitas resmi kependudukan RT 02 / RW 03
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a
+                            v-if="activeKtp.foto_ktp_url"
+                            :href="activeKtp.foto_ktp_url"
+                            target="_blank"
+                            class="px-4 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold rounded-xl border border-sky-200 transition inline-flex items-center gap-1.5 text-xs"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                            </svg>
+                            <span>Buka Resolusi Penuh</span>
+                        </a>
+                        <button
+                            type="button"
+                            @click="showKtpModal = false"
+                            class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition"
+                        >
+                            Tutup
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
