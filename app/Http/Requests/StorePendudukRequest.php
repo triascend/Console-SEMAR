@@ -13,29 +13,60 @@ class StorePendudukRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->filled('blok_rumah') && ! $this->filled('alamat_rumah')) {
-            $this->merge(['alamat_rumah' => $this->input('blok_rumah')]);
+        $domisili = $this->input('alamat_domisili') ?? $this->input('alamat_rumah') ?? $this->input('blok_rumah');
+        $status = $this->input('status_warga');
+
+        if ($status === 'Lokal') {
+            $status = 'Tetap';
         }
+
+        $ktp = $this->input('alamat_ktp');
+        if (! $ktp && $status === 'Tetap' && $domisili) {
+            $ktp = $domisili;
+        }
+
+        $this->merge([
+            'status_warga' => $status,
+            'alamat_domisili' => $domisili,
+            'alamat_rumah' => $domisili,
+            'alamat_ktp' => $ktp,
+        ]);
     }
 
     public function rules(): array
     {
         return [
-            'nama_lengkap' => ['required', 'string', 'max:100'],
-            'status_warga' => ['required', 'string', 'in:Lokal,Pendatang'],
-            'alamat_rumah' => ['required_without:blok_rumah', 'nullable', 'string', 'max:255'],
+            'nik' => ['nullable', 'string', 'digits:16', 'unique:penduduk,nik'],
+            'no_kk' => ['nullable', 'string', 'digits:16'],
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'tempat_lahir' => ['nullable', 'string', 'max:100'],
+            'tanggal_lahir' => ['nullable', 'date'],
+            'jenis_kelamin' => ['nullable', 'string', 'in:Laki-laki,Perempuan'],
+            'agama' => ['nullable', 'string', 'max:30'],
+            'status_perkawinan' => ['nullable', 'string', 'max:30'],
+            'pekerjaan' => ['nullable', 'string', 'max:100'],
+            'hubungan_keluarga' => ['nullable', 'string', 'max:50'],
+            'status_warga' => ['required', 'string', 'in:Tetap,Pendatang,Lokal'],
+            'alamat_domisili' => ['required', 'string', 'max:255'],
+            'alamat_ktp' => ['nullable', 'string', 'max:255'],
+            'alamat_rumah' => ['nullable', 'string', 'max:255'],
             'blok_rumah' => ['nullable', 'string', 'max:255'],
             'no_hp' => ['nullable', 'string', 'max:20'],
+            'foto_ktp' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
         ];
     }
 
     public function messages(): array
     {
         return [
+            'nik.digits' => 'Nomor Induk Kependudukan (NIK) harus tepat 16 digit angka.',
+            'nik.unique' => 'NIK ini sudah terdaftar dalam sistem.',
+            'no_kk.digits' => 'Nomor Kartu Keluarga (KK) harus tepat 16 digit angka.',
             'nama_lengkap.required' => 'Nama lengkap warga wajib diisi.',
             'status_warga.required' => 'Status warga wajib dipilih.',
-            'alamat_rumah.required_without' => 'Alamat rumah wajib diisi.',
-            'blok_rumah.required' => 'Alamat rumah wajib diisi.',
+            'alamat_domisili.required' => 'Alamat domisili warga di RT 02 / RW 03 wajib diisi.',
+            'foto_ktp.image' => 'File foto KTP harus berupa gambar (JPG, JPEG, PNG, atau WEBP).',
+            'foto_ktp.max' => 'Ukuran foto KTP maksimal 3 MB.',
         ];
     }
 }
