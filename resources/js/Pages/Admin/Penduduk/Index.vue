@@ -184,7 +184,7 @@ const formatWaPhone = (phone) => {
 </script>
 
 <template>
-    <Head title="Sensus & Data Penduduk - Admin RT" />
+    <Head title="Data warga RT 14 - Admin RT" />
 
     <div class="space-y-6">
         <!-- Header -->
@@ -197,10 +197,7 @@ const formatWaPhone = (phone) => {
                     <span class="text-xs text-slate-400">•</span>
                     <span class="text-xs font-semibold text-slate-500">Standar KTP & KK</span>
                 </div>
-                <h1 class="text-2xl font-bold text-slate-900">Sensus & Data Penduduk</h1>
-                <p class="text-sm text-slate-500">
-                    Manajemen data warga terpadu, NIK & KK digital, arsip foto KTP, dan pemisahan alamat domisili vs alamat KTP.
-                </p>
+                <h1 class="text-2xl font-bold text-slate-900">Data warga RT 14</h1>
             </div>
             <button
                 @click="openCreateModal"
@@ -209,7 +206,7 @@ const formatWaPhone = (phone) => {
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                 </svg>
-                <span>Tambah Warga (Sensus Baru)</span>
+                <span>Tambah Warga</span>
             </button>
         </div>
 
@@ -220,7 +217,7 @@ const formatWaPhone = (phone) => {
                 <div class="text-2xl font-black text-slate-900">
                     {{ stats?.total_penduduk || 0 }} <span class="text-xs font-normal text-slate-400">Jiwa</span>
                 </div>
-                <div class="mt-1 text-xs text-slate-400">Terdaftar di lingkungan RT 02 / RW 03</div>
+                <div class="mt-1 text-xs text-slate-400">Terdaftar di lingkungan RT 14</div>
             </div>
 
             <div class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs">
@@ -530,11 +527,8 @@ const formatWaPhone = (phone) => {
                         </div>
                         <div>
                             <h3 class="text-lg font-bold text-slate-900 leading-tight">
-                                {{ editingPenduduk ? 'Edit Data Sensus Warga' : 'Form Sensus & Pendataan KTP Warga' }}
+                                {{ editingPenduduk ? 'Edit Data Warga RT 14' : 'Pendataan warga RT 14' }}
                             </h3>
-                            <p class="text-xs text-slate-500">
-                                Isi data identitas kependudukan, status domisili, dan berkas foto KTP warga.
-                            </p>
                         </div>
                     </div>
                     <button
@@ -550,11 +544,10 @@ const formatWaPhone = (phone) => {
 
                 <!-- Modal Body (Scrollable) -->
                 <form @submit.prevent="savePenduduk" class="flex-1 overflow-y-auto py-4 space-y-6 pr-1">
-                    <!-- SECTION 1: Identitas KTP & KK -->
+                    <!-- SECTION 1: Identitas Pokok -->
                     <div class="space-y-3">
-                        <div class="flex items-center gap-2 pb-1 border-b border-sky-100">
-                            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-                            <span class="text-xs font-bold uppercase tracking-wider text-sky-800">1. Identitas Pokok KTP & KK</span>
+                        <div class="pb-1 border-b border-sky-100">
+                            <span class="text-xs font-bold uppercase tracking-wider text-black">1. Identitas pokok</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -694,9 +687,8 @@ const formatWaPhone = (phone) => {
 
                     <!-- SECTION 2: Status Warga & Alamat Domisili vs KTP -->
                     <div class="space-y-3 pt-2">
-                        <div class="flex items-center gap-2 pb-1 border-b border-sky-100">
-                            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-                            <span class="text-xs font-bold uppercase tracking-wider text-sky-800">2. Status Kependudukan & Alamat</span>
+                        <div class="pb-1 border-b border-sky-100">
+                            <span class="text-xs font-bold uppercase tracking-wider text-black">2. Status Kependudukan & Alamat</span>
                         </div>
 
                         <!-- Status Warga Selector -->
@@ -717,7 +709,7 @@ const formatWaPhone = (phone) => {
                                     />
                                     <div>
                                         <div>Warga Tetap</div>
-                                        <div class="text-[10px] font-normal text-slate-500">KTP & Domisili di RT 02 / RW 03</div>
+                                        <div class="text-[10px] font-normal text-slate-500">KTP & Domisili di RT 14</div>
                                     </div>
                                 </label>
 
@@ -742,12 +734,12 @@ const formatWaPhone = (phone) => {
                         <!-- Alamat Domisili RT Setempat -->
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">
-                                Alamat Domisili (Tempat Tinggal di RT 02 / RW 03) <span class="text-rose-500">*</span>
+                                Alamat Domisili (Tempat Tinggal di RT 14) <span class="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 v-model="form.alamat_domisili"
-                                placeholder="Contoh: Jl. Mawar No. 05 RT 02 / RW 03..."
+                                placeholder="Contoh: Jl. Mawar No. 05 RT 14..."
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-xs focus:ring-2 focus:ring-sky-500"
                             />
                             <p v-if="form.errors.alamat_domisili" class="mt-1 text-[11px] text-rose-600 font-medium">{{ form.errors.alamat_domisili }}</p>
@@ -794,9 +786,8 @@ const formatWaPhone = (phone) => {
 
                     <!-- SECTION 3: Berkas Foto KTP Asli -->
                     <div class="space-y-3 pt-2">
-                        <div class="flex items-center gap-2 pb-1 border-b border-sky-100">
-                            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-                            <span class="text-xs font-bold uppercase tracking-wider text-sky-800">3. Berkas Foto KTP Asli</span>
+                        <div class="pb-1 border-b border-sky-100">
+                            <span class="text-xs font-bold uppercase tracking-wider text-black">3. Berkas Foto KTP Asli</span>
                         </div>
 
                         <div class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-sky-50/50 border border-sky-200 border-dashed">
@@ -854,7 +845,7 @@ const formatWaPhone = (phone) => {
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                             </svg>
-                            <span>{{ form.processing ? 'Menyimpan...' : (editingPenduduk ? 'Perbarui Data Sensus' : 'Simpan Data Sensus') }}</span>
+                            <span>{{ form.processing ? 'Menyimpan...' : (editingPenduduk ? 'Perbarui Data Warga' : 'Simpan Data Warga') }}</span>
                         </button>
                     </div>
                 </form>
@@ -962,7 +953,7 @@ const formatWaPhone = (phone) => {
                     <!-- Alamat Compare -->
                     <div class="space-y-2 text-xs">
                         <div class="p-3 bg-white rounded-xl border border-sky-200">
-                            <span class="text-[10px] font-bold uppercase text-sky-800 block">Alamat Domisili (RT 02 / RW 03):</span>
+                            <span class="text-[10px] font-bold uppercase text-sky-800 block">Alamat Domisili (RT 14):</span>
                             <div class="font-semibold text-slate-900 mt-0.5">
                                 {{ activeDetail.alamat_domisili || activeDetail.alamat_rumah || '-' }}
                             </div>
@@ -1055,7 +1046,7 @@ const formatWaPhone = (phone) => {
                 <!-- Footer -->
                 <div class="pt-3 flex items-center justify-between border-t border-sky-100 text-xs">
                     <div class="text-[11px] text-slate-500">
-                        Dokumen identitas resmi kependudukan RT 02 / RW 03
+                        Dokumen identitas resmi kependudukan RT 14
                     </div>
                     <div class="flex items-center gap-2">
                         <a
