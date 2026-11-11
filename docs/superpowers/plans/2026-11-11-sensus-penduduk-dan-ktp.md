@@ -25,57 +25,57 @@ This plan details the upgrade of **Modul Data Penduduk** into a full-fledged **B
 
 ### Task 1: Database Migration for Census Fields & Status Warga Update
 
-- [ ] **Step 1.1: Create migration `2026_11_11_180000_upgrade_penduduk_census_and_status_warga.php`**
+- [x] **Step 1.1: Create migration `2026_11_11_180000_upgrade_penduduk_census_and_status_warga.php`**
   - Add to `penduduk`: `nik` (char 16, nullable, unique), `no_kk` (char 16, nullable), `tempat_lahir` (string 100, nullable), `tanggal_lahir` (date, nullable), `jenis_kelamin` (enum: 'Laki-laki', 'Perempuan', nullable), `agama` (string 30, nullable), `status_perkawinan` (string 30, nullable), `pekerjaan` (string 100, nullable), `hubungan_keluarga` (string 50, nullable), `alamat_ktp` (string 255, nullable), `alamat_domisili` (string 255, nullable), `foto_ktp` (string 255, nullable).
   - Migrate existing records: populate `alamat_domisili = alamat_rumah`, and `alamat_ktp = alamat_rumah`.
   - Update `status_warga`: replace all `'Lokal'` with `'Tetap'`.
   - In `tarif_iuran`: replace all `target_warga = 'Lokal'` with `'Tetap'`.
-- [ ] **Step 1.2: Run migration**
+- [x] **Step 1.2: Run migration**
   Run `php artisan migrate`.
-- [ ] **Step 1.3: Update `app/Models/Penduduk.php` & `TarifIuran.php`**
+- [x] **Step 1.3: Update `app/Models/Penduduk.php` & `TarifIuran.php`**
   Add attributes to `$fillable`, add `foto_ktp_url` accessor, cast `tanggal_lahir => 'date:Y-m-d'`.
-- [ ] **Step 1.4: Commit**
+- [x] **Step 1.4: Commit**
   `git commit -m "feat(penduduk): migrate schema for census fields, KTP photo, and status Tetap"`
 
 ---
 
 ### Task 2: Form Requests & Controller with KTP File Upload & Safe Storage
 
-- [ ] **Step 2.1: Write failing test `tests/Feature/PendudukCensusTest.php`**
+- [x] **Step 2.1: Write failing test `tests/Feature/PendudukCensusTest.php`**
   Test methods:
   - `test_admin_can_store_resident_with_full_census_and_ktp_photo`
   - `test_nik_must_be_16_digits_and_unique`
   - `test_admin_can_update_resident_and_replace_ktp_photo`
   - `test_admin_can_search_by_nik_and_no_kk`
-- [ ] **Step 2.2: Implement `StorePendudukRequest.php` and `UpdatePendudukRequest.php`**
+- [x] **Step 2.2: Implement `StorePendudukRequest.php` and `UpdatePendudukRequest.php`**
   Validate 16-digit NIK & No KK, image validation (max 3MB, jpg/png/webp), status 'Tetap'/'Pendatang'.
-- [ ] **Step 2.3: Update `PendudukController.php`**
+- [x] **Step 2.3: Update `PendudukController.php`**
   Handle file upload using `Storage::disk('public')->put('ktp', $file)`, delete previous file on update or delete, and query by NIK/KK.
-- [ ] **Step 2.4: Run test to verify green**
+- [x] **Step 2.4: Run test to verify green**
   Run `php artisan test tests/Feature/PendudukCensusTest.php`.
-- [ ] **Step 2.5: Commit**
+- [x] **Step 2.5: Commit**
   `git commit -m "feat(penduduk): implement census validation, KTP upload storage, and controller CRUD"`
 
 ---
 
 ### Task 3: Update Related Seeders & Modules for 'Tetap' Compatibility
 
-- [ ] **Step 3.1: Update `PendudukSeeder.php`**
+- [x] **Step 3.1: Update `PendudukSeeder.php`**
   Add complete census data (sample NIK, KK, TTL, JK, Agama, Pekerjaan, Alamat KTP, Alamat Domisili, status 'Tetap').
-- [ ] **Step 3.2: Update `IuranSeeder.php` & `IuranService.php`**
+- [x] **Step 3.2: Update `IuranSeeder.php` & `IuranService.php`**
   Change all occurrences of `'Lokal'` to `'Tetap'`.
-- [ ] **Step 3.3: Update existing tests asserting `'Lokal'`**
+- [x] **Step 3.3: Update existing tests asserting `'Lokal'`**
   Update `IuranPaymentFlowTest`, `AdminIuranUiTest`, `PublicIuranTest`, `LaporanServiceTest`, etc.
-- [ ] **Step 3.4: Re-seed database**
+- [x] **Step 3.4: Re-seed database**
   Run `php artisan db:seed`.
-- [ ] **Step 3.5: Commit**
+- [x] **Step 3.5: Commit**
   `git commit -m "refactor: update all seeders, services, and tests from Lokal to Tetap"`
 
 ---
 
 ### Task 4: Modern Sky Blue Census UI & Smart Form UX in `Admin/Penduduk/Index.vue`
 
-- [ ] **Step 4.1: Update `resources/js/Pages/Admin/Penduduk/Index.vue`**
+- [x] **Step 4.1: Update `resources/js/Pages/Admin/Penduduk/Index.vue`**
   - Search bar supporting Nama, NIK, No KK, and Alamat.
   - KPI Metrics cards: Total Penduduk, Warga Tetap, Warga Pendatang, dan Jumlah KK Terdaftar.
   - Form Modal with clean tabs/sections:
@@ -92,19 +92,19 @@ This plan details the upgrade of **Modul Data Penduduk** into a full-fledged **B
   - Table:
     - Display columns: NIK & Nama Lengkap, No. KK & Hubungan, Status (Badge `Tetap` vs `Pendatang`), Alamat Domisili, No HP, KTP thumbnail.
     - Clickable KTP thumbnail opens Lightbox Modal to view full photo.
-- [ ] **Step 4.2: Build frontend assets**
+- [x] **Step 4.2: Build frontend assets**
   Run `npm.cmd run build`.
-- [ ] **Step 4.3: Commit**
+- [x] **Step 4.3: Commit**
   `git commit -m "feat(penduduk): implement census UI, smart address sync, and KTP photo lightbox"`
 
 ---
 
 ### Task 5: Full Verification & Automated Tests
 
-- [ ] **Step 5.1: Run full test suite**
+- [x] **Step 5.1: Run full test suite**
   Run `php artisan test` (ensure all tests pass).
-- [ ] **Step 5.2: Verify storage symlink**
+- [x] **Step 5.2: Verify storage symlink**
   Ensure `php artisan storage:link` is active.
-- [ ] **Step 5.3: Build Vite assets**
+- [x] **Step 5.3: Build Vite assets**
   Run `npm.cmd run build`.
-- [ ] **Step 5.4: Final report to user**
+- [x] **Step 5.4: Final report to user**
