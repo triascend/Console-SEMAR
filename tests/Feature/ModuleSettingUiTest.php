@@ -17,7 +17,10 @@ class ModuleSettingUiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create([
+            'role' => 'super_admin',
+            'jabatan' => 'Super Admin',
+        ]);
 
         app(ModuleManager::class)->ensureDefaultsSeeded();
     }

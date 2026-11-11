@@ -19,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'module.enabled' => \App\Http\Middleware\EnsureModuleEnabled::class,
+            'super_admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
+            'permission' => \App\Http\Middleware\CheckMenuPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

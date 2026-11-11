@@ -47,8 +47,11 @@ class User extends Authenticatable
 
     public function isKetuaRT(): bool
     {
-        return $this->role === 'admin' && (
-            str_contains(strtolower($this->jabatan ?? ''), 'ketua') ||
+        $role = $this->role ?? 'admin';
+        $jabatan = strtolower($this->jabatan ?? '');
+
+        return ($role === 'admin' || $role === 'super_admin') && (
+            str_contains($jabatan, 'ketua') ||
             $this->jabatan === 'Ketua RT'
         );
     }
