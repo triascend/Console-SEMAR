@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Rt;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class LaporRequest extends FormRequest
 {
@@ -13,8 +15,24 @@ class LaporRequest extends FormRequest
 
     public function rules(): array
     {
+        $rtParam = $this->route('rt');
+        $rtId = null;
+
+        if ($rtParam instanceof Rt) {
+            $rtId = $rtParam->id;
+        } elseif (is_string($rtParam)) {
+            $rtId = Rt::where('slug', $rtParam)->value('id');
+        }
+
+        $pendudukRule = ['required', 'integer'];
+        if ($rtId) {
+            $pendudukRule[] = Rule::exists('penduduk', 'id')->where('rt_id', $rtId);
+        } else {
+            $pendudukRule[] = 'exists:penduduk,id';
+        }
+
         return [
-            'penduduk_id' => ['required', 'integer', 'exists:penduduk,id'],
+            'penduduk_id' => $pendudukRule,
             'judul_laporan' => ['required', 'string', 'max:150'],
             'deskripsi' => ['required', 'string', 'max:5000'],
             'foto_bukti' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],

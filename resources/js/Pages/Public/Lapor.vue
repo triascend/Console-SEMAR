@@ -1,8 +1,15 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import PublicNavbar from '@/Components/PublicNavbar.vue';
 import axios from 'axios';
+
+const props = defineProps({
+    rt: {
+        type: Object,
+        default: null,
+    },
+});
 
 const form = useForm({
     penduduk_id: null,
@@ -26,6 +33,18 @@ const galleryInput = ref(null);
 const fileError = ref(null);
 const fileSizeMb = ref(null);
 
+const searchUrl = computed(() => {
+    return props.rt?.slug
+        ? route('tenant.penduduk.search', props.rt.slug)
+        : route('public.penduduk.search');
+});
+
+const submitUrl = computed(() => {
+    return props.rt?.slug
+        ? route('tenant.lapor.store', props.rt.slug)
+        : route('public.lapor.store');
+});
+
 const handleSearch = () => {
     clearTimeout(debounceTimer);
     const query = searchQuery.value.trim();
@@ -39,7 +58,7 @@ const handleSearch = () => {
     isSearching.value = true;
     debounceTimer = setTimeout(async () => {
         try {
-            const res = await axios.get(route('public.penduduk.search'), {
+            const res = await axios.get(searchUrl.value, {
                 params: { q: query },
             });
             searchResults.value = res.data;
@@ -102,7 +121,7 @@ const removeFile = () => {
 };
 
 const submit = () => {
-    form.post(route('public.lapor.store'), {
+    form.post(submitUrl.value, {
         preserveScroll: true,
         onError: () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -112,23 +131,40 @@ const submit = () => {
 </script>
 
 <template>
-    <Head title="Lapor Aduan - Gria RT 14" />
+    <Head :title="`Lapor Aduan - ${rt?.nama_rt || 'Gria'}`" />
 
     <div class="min-h-screen bg-sky-50/40 flex flex-col pb-24 sm:pb-12">
-        <PublicNavbar />
+        <PublicNavbar :rt="rt" />
 
         <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 sm:py-8 sm:px-6">
-            <!-- Header Mobile Banner -->
-            <div class="mb-6 text-center sm:text-left">
-                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 mb-2.5 border border-sky-200/60">
-                    <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
-                    Portal Lapor Gria RT 14
+            <!-- Kop Identitas Wilayah RT Resmi (Mencegah Salah Sasaran) -->
+            <div class="mb-5 bg-white border border-sky-100 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 mb-1">
+                        Portal Resmi Unit RT
+                    </div>
+                    <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight truncate">
+                        {{ rt?.nama_rt || 'RT 14' }} &bull; {{ rt?.nama_lingkungan || 'Lingkungan Warga' }}
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        {{ rt?.kelurahan ? `Kelurahan ${rt.kelurahan}, Kecamatan ${rt.kecamatan}, ${rt.kabupaten_kota}` : 'Sistem Informasi RT Terpadu' }}
+                    </p>
                 </div>
+                <Link
+                    :href="route('public.directory')"
+                    class="text-xs font-bold text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-2 rounded-xl transition text-center shrink-0"
+                >
+                    Pilih RT Lain
+                </Link>
+            </div>
+
+            <!-- Header Lapor Title -->
+            <div class="mb-6 text-center sm:text-left">
                 <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    Ada Masalah di Lingkungan RT?
+                    Sampaikan Pengaduan Warga
                 </h1>
                 <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Sampaikan aduan Anda langsung kepada pengurus RT 14. Tidak perlu daftar akun, cukup pilih nama Anda di bawah.
+                    Sampaikan kendala atau aspirasi lingkungan Anda langsung ke pengurus {{ rt?.nama_rt || 'RT' }}. Tidak perlu registrasi akun, cukup pilih nama Anda di bawah.
                 </p>
             </div>
 
@@ -138,14 +174,14 @@ const submit = () => {
                 <div class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-100 shadow-xs">
                     <div class="flex items-center gap-2 mb-3">
                         <span class="w-6 h-6 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                        <h2 class="text-base font-bold text-slate-900">Nama Anda (Warga RT)</h2>
+                        <h2 class="text-base font-bold text-slate-900">Nama Anda (Warga {{ rt?.nama_rt || 'RT' }})</h2>
                     </div>
 
                     <!-- Selected Warga Card -->
                     <div v-if="selectedPenduduk" class="p-3.5 bg-sky-50/80 border border-sky-200 rounded-xl flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-full bg-sky-500 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
-                                ✓
+                            <div class="w-9 h-9 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                                OK
                             </div>
                             <div class="min-w-0">
                                 <div class="font-bold text-slate-900 text-sm truncate">{{ selectedPenduduk.nama_lengkap }}</div>
@@ -204,7 +240,7 @@ const submit = () => {
                             v-if="showDropdown && searchResults.length === 0 && !isSearching && searchQuery.length >= 2"
                             class="absolute left-0 right-0 mt-1.5 bg-white border border-sky-100 rounded-2xl p-4 shadow-xl z-30 text-center text-xs text-slate-500"
                         >
-                            Nama tidak ditemukan. Silakan hubungi pengurus RT jika Anda warga baru.
+                            Nama tidak terdaftar di {{ rt?.nama_rt || 'RT ini' }}. Pastikan Anda membuka portal RT yang sesuai.
                         </div>
                     </div>
 
@@ -269,12 +305,9 @@ const submit = () => {
                         <button
                             type="button"
                             @click="removeFile"
-                            class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition flex items-center justify-center gap-1.5"
+                            class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition text-center"
                         >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                            <span>Ganti / Hapus Foto</span>
+                            Ganti / Hapus Foto
                         </button>
                     </div>
 
@@ -286,13 +319,8 @@ const submit = () => {
                             @click="cameraInput?.click()"
                             class="p-4 rounded-xl border-2 border-dashed border-sky-300 hover:border-sky-500 bg-sky-50/60 hover:bg-sky-100/60 text-sky-700 font-bold text-sm transition flex flex-col items-center justify-center gap-2 group min-h-[90px]"
                         >
-                            <div class="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                            </div>
-                            <span>Foto Pakai Kamera HP</span>
+                            <span class="w-8 h-8 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-xs">Foto</span>
+                            <span>Ambil Kamera HP</span>
                         </button>
 
                         <!-- Tombol Pilih Galeri -->
@@ -301,12 +329,8 @@ const submit = () => {
                             @click="galleryInput?.click()"
                             class="p-4 rounded-xl border-2 border-dashed border-sky-200 hover:border-sky-400 bg-white hover:bg-sky-50/70 text-sky-800 font-bold text-sm transition flex flex-col items-center justify-center gap-2 group min-h-[90px]"
                         >
-                            <div class="w-10 h-10 rounded-full bg-sky-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
-                            </div>
-                            <span>Pilih dari Galeri HP</span>
+                            <span class="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-xs">Galeri</span>
+                            <span>Pilih dari Galeri</span>
                         </button>
                     </div>
 

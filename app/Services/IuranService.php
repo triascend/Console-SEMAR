@@ -31,29 +31,38 @@ class IuranService
     /**
      * Pastikan seluruh warga memiliki tagihan 12 bulan untuk tahun bersangkutan.
      */
-    public function ensureBillingGenerated(int $tahun): void
+    public function ensureBillingGenerated(int $tahun, ?int $rtId = null): void
     {
-        $penduduks = Penduduk::all();
+        $penduduks = $rtId ? Penduduk::withoutGlobalScopes()->where('rt_id', $rtId)->get() : Penduduk::all();
         if ($penduduks->isEmpty()) {
             return;
         }
 
         // Ambil tarif default
-        $tarifTetap = TarifIuran::whereIn('target_warga', ['Tetap', 'Lokal'])->where('is_active', true)->first()
+        $tarifQuery = TarifIuran::query();
+        if ($rtId) {
+            $tarifQuery->withoutGlobalScopes()->where('rt_id', $rtId);
+        }
+
+        $tarifTetap = (clone $tarifQuery)->whereIn('target_warga', ['Tetap', 'Lokal'])->where('is_active', true)->first()
             ?? TarifIuran::firstOrCreate(
-                ['nama_tarif' => 'Iuran Warga Tetap'],
+                ['nama_tarif' => 'Iuran Warga Tetap', 'rt_id' => $rtId],
                 ['nominal' => 50000, 'target_warga' => 'Tetap', 'is_active' => true]
             );
 
-        $tarifPendatang = TarifIuran::where('target_warga', 'Pendatang')->where('is_active', true)->first()
+        $tarifPendatang = (clone $tarifQuery)->where('target_warga', 'Pendatang')->where('is_active', true)->first()
             ?? TarifIuran::firstOrCreate(
-                ['nama_tarif' => 'Iuran Warga Pendatang / Kontrak'],
+                ['nama_tarif' => 'Iuran Warga Pendatang / Kontrak', 'rt_id' => $rtId],
                 ['nominal' => 60000, 'target_warga' => 'Pendatang', 'is_active' => true]
             );
 
         // Ambil tagihan yang sudah ada di database untuk tahun ini
-        $existing = IuranWarga::where('tahun', $tahun)
-            ->select('penduduk_id', 'bulan')
+        $existingQuery = IuranWarga::where('tahun', $tahun);
+        if ($rtId) {
+            $existingQuery->withoutGlobalScopes()->where('rt_id', $rtId);
+        }
+
+        $existing = $existingQuery->select('penduduk_id', 'bulan')
             ->get()
             ->groupBy('penduduk_id')
             ->map(fn ($group) => $group->pluck('bulan')->toArray())
@@ -69,6 +78,7 @@ class IuranService
             for ($bulan = 1; $bulan <= 12; $bulan++) {
                 if (! in_array($bulan, $existingMonths, true)) {
                     $inserts[] = [
+                        'rt_id' => $penduduk->rt_id ?? $rtId,
                         'penduduk_id' => $penduduk->id,
                         'tarif_iuran_id' => $tarif->id,
                         'bulan' => $bulan,
@@ -93,12 +103,18 @@ class IuranService
     /**
      * Ambil data matriks iuran per warga lengkap dengan statistik tahunan.
      */
-    public function getMatrixData(int $tahun, ?string $search = null, ?string $statusFilter = null): array
+    public function getMatrixData(int $tahun, ?string $search = null, ?string $statusFilter = null, ?int $rtId = null): array
     {
-        $this->ensureBillingGenerated($tahun);
+        $this->ensureBillingGenerated($tahun, $rtId);
 
         $query = Penduduk::query()
-            ->with(['iurans' => function ($q) use ($tahun) {
+            ->when($rtId, function ($q) use ($rtId) {
+                $q->withoutGlobalScopes()->where('rt_id', $rtId);
+            })
+            ->with(['iurans' => function ($q) use ($tahun, $rtId) {
+                if ($rtId) {
+                    $q->withoutGlobalScopes()->where('rt_id', $rtId);
+                }
                 $q->where('tahun', $tahun)->orderBy('bulan');
             }])
             ->when($search, function ($q) use ($search) {
@@ -152,7 +168,11 @@ class IuranService
         }
 
         // Kalkulasi Statistik Keseluruhan
-        $allIurans = IuranWarga::where('tahun', $tahun)->get();
+        $allIuransQuery = IuranWarga::where('tahun', $tahun);
+        if ($rtId) {
+            $allIuransQuery->withoutGlobalScopes()->where('rt_id', $rtId);
+        }
+        $allIurans = $allIuransQuery->get();
         $totalTerkumpul = (float) $allIurans->where('status', 'Lunas')->sum('nominal');
         $totalEstimasi = (float) $allIurans->sum('nominal');
         $countLunas = $allIurans->where('status', 'Lunas')->count();

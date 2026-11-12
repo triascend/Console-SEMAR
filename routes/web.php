@@ -6,11 +6,30 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-// Public Portal Pengaduan & Tracking Warga
-Route::get('/', function () {
-    return redirect()->route('public.lapor.index');
-});
+// Root Directory Pengenalan & Pencarian RT Mitra: Gria by Triascend
+Route::get('/', [\App\Http\Controllers\PublicDirectoryController::class, 'index'])->name('public.directory');
 
+// Tenant Public Portal Scoped by Slug (/{rt:slug}/lapor, /{rt:slug}/tracking, /{rt:slug}/cek-iuran)
+Route::prefix('{rt:slug}')
+    ->where(['rt' => '^(?!admin|login|logout|register|profile|dashboard|api|build|images|up).*$'])
+    ->name('tenant.')
+    ->group(function () {
+        Route::get('/lapor', [PublicLaporController::class, 'index'])->name('lapor.index');
+        Route::post('/lapor', [PublicLaporController::class, 'store'])
+            ->middleware('throttle:30,1')
+            ->name('lapor.store');
+
+        Route::get('/api/search-penduduk', [PublicLaporController::class, 'searchPenduduk'])
+            ->middleware('throttle:60,1')
+            ->name('penduduk.search');
+
+        Route::get('/tracking', [PublicLaporController::class, 'trackingIndex'])->name('tracking.index');
+        Route::get('/tracking/{tracking_id}', [PublicLaporController::class, 'trackingShow'])->name('tracking.show');
+
+        Route::get('/cek-iuran', [\App\Http\Controllers\PublicIuranController::class, 'index'])->name('iuran.index');
+    });
+
+// Legacy Public Routes (Default to RT 14 / System Default)
 Route::get('/lapor', [PublicLaporController::class, 'index'])->name('public.lapor.index');
 Route::post('/lapor', [PublicLaporController::class, 'store'])
     ->middleware('throttle:30,1')

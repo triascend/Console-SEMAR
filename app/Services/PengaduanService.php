@@ -35,7 +35,13 @@ class PengaduanService
             $photoPath = $photo->store('complaints', 'public');
         }
 
+        $rtId = $data['rt_id'] ?? null;
+        if (! $rtId && ! empty($data['penduduk_id'])) {
+            $rtId = \App\Models\Penduduk::withoutGlobalScopes()->where('id', $data['penduduk_id'])->value('rt_id');
+        }
+
         return Pengaduan::create([
+            'rt_id' => $rtId,
             'tracking_id' => $trackingId,
             'penduduk_id' => $data['penduduk_id'],
             'judul_laporan' => $data['judul_laporan'],

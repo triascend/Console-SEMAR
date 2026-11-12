@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Rt;
 use App\Services\IuranService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,14 +14,55 @@ class PublicIuranController extends Controller
         protected IuranService $iuranService
     ) {}
 
-    public function index(Request $request): Response
+    protected function transformRt(?Rt $rt): ?array
     {
+        if (! $rt) {
+            return null;
+        }
+
+        return [
+            'id' => $rt->id,
+            'nama_rt' => $rt->nama_rt,
+            'nomor_rt' => $rt->nomor_rt,
+            'nomor_rw' => $rt->nomor_rw,
+            'nama_lingkungan' => $rt->nama_lingkungan,
+            'kelurahan' => $rt->kelurahan,
+            'kecamatan' => $rt->kecamatan,
+            'kabupaten_kota' => $rt->kabupaten_kota,
+            'slug' => $rt->slug,
+            'logo' => $rt->logo,
+            'status_aktif' => (bool) $rt->status_aktif,
+            'modules' => $rt->modules ?? [],
+        ];
+    }
+
+    public function index(Request $request, ?Rt $rt = null): Response
+    {
+        $isTenantRoute = (bool) $request->route('rt');
+        $rt = $rt ?? Rt::where('slug', 'rt14')->first() ?? Rt::first();
+
+        if ($rt && ! $rt->status_aktif) {
+            return Inertia::render('Public/RtInactive', [
+                'rt' => $this->transformRt($rt),
+            ]);
+        }
+
+        if ($rt && ! $rt->isModuleEnabled('iuran')) {
+            abort(403, 'Modul Iuran belum diaktifkan untuk RT ini.');
+        }
+
         $tahun = (int) $request->input('tahun', date('Y'));
         $search = trim((string) $request->input('search', ''));
 
-        $matrix = $this->iuranService->getMatrixData($tahun, $search ?: null);
+        $matrix = $this->iuranService->getMatrixData(
+            $tahun,
+            $search ?: null,
+            null,
+            $isTenantRoute ? $rt?->id : null
+        );
 
         return Inertia::render('Public/CekIuran', [
+            'rt' => $this->transformRt($rt),
             'matrix' => $matrix,
             'filters' => [
                 'tahun' => $tahun,

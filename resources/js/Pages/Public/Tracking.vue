@@ -4,9 +4,22 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import PublicNavbar from '@/Components/PublicNavbar.vue';
 
 const props = defineProps({
-    pengaduan: Object,
-    searchQuery: String,
-    notFound: Boolean,
+    rt: {
+        type: Object,
+        default: null,
+    },
+    pengaduan: {
+        type: Object,
+        default: null,
+    },
+    searchQuery: {
+        type: String,
+        default: '',
+    },
+    notFound: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const inputId = ref(props.searchQuery || '');
@@ -16,7 +29,12 @@ const showFullImage = ref(false);
 const handleSearch = () => {
     const cleanId = inputId.value.trim().toUpperCase();
     if (!cleanId) return;
-    router.visit(route('public.tracking.show', cleanId));
+
+    if (props.rt?.slug) {
+        router.visit(route('tenant.tracking.show', { rt: props.rt.slug, tracking_id: cleanId }));
+    } else {
+        router.visit(route('public.tracking.show', cleanId));
+    }
 };
 
 const copyTrackingId = (id) => {
@@ -32,35 +50,30 @@ const getStatusBadge = (status) => {
         case 'Menunggu':
             return {
                 bg: 'bg-amber-100 text-amber-900 border-amber-300',
-                dot: 'bg-amber-500',
                 label: 'Menunggu Verifikasi',
                 desc: 'Laporan telah masuk ke sistem dan dalam antrian pemeriksaan oleh pengurus RT.',
             };
         case 'Diproses':
             return {
                 bg: 'bg-sky-100 text-sky-800 border-sky-300',
-                dot: 'bg-sky-500',
                 label: 'Sedang Diproses',
                 desc: 'Pengurus RT sedang menindaklanjuti atau berkoordinasi untuk penanganan di lapangan.',
             };
         case 'Selesai':
             return {
                 bg: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-                dot: 'bg-emerald-600',
                 label: 'Selesai Ditangani',
                 desc: 'Tindakan penanganan aduan telah selesai dikerjakan oleh tim lingkungan RT.',
             };
         case 'Ditolak':
             return {
                 bg: 'bg-rose-100 text-rose-900 border-rose-300',
-                dot: 'bg-rose-600',
                 label: 'Laporan Ditolak',
                 desc: 'Laporan tidak dapat diproses atau di luar wewenang kepengurusan RT.',
             };
         default:
             return {
                 bg: 'bg-gray-100 text-gray-800 border-gray-300',
-                dot: 'bg-gray-500',
                 label: status,
                 desc: '',
             };
@@ -71,13 +84,15 @@ const whatsappShareUrl = computed(() => {
     if (!props.pengaduan) return '#';
 
     const p = props.pengaduan;
+    const rtName = props.rt?.nama_rt || 'GRIA';
+    const trackingPath = props.rt?.slug ? `/${props.rt.slug}/tracking/${p.tracking_id}` : `/tracking/${p.tracking_id}`;
     const text = encodeURIComponent(
-        `*RESI ADUAN GRIA RT 14*\n\n` +
+        `*RESI ADUAN ${rtName}*\n\n` +
         `Tracking ID: *${p.tracking_id}*\n` +
-        `Pelapor: ${p.penduduk?.nama_lengkap} (${p.penduduk?.alamat_rumah || p.penduduk?.blok_rumah})\n` +
+        `Pelapor: ${p.penduduk?.nama_lengkap} (${p.penduduk?.alamat_rumah || p.penduduk?.blok_rumah || 'Warga'})\n` +
         `Judul: ${p.judul_laporan}\n` +
         `Status: *${p.status}*\n\n` +
-        `Lacak status resmi di:\n${window.location.origin}/tracking/${p.tracking_id}`
+        `Lacak status resmi di:\n${window.location.origin}${trackingPath}`
     );
 
     return `https://wa.me/?text=${text}`;
@@ -85,196 +100,185 @@ const whatsappShareUrl = computed(() => {
 </script>
 
 <template>
-    <Head title="Pelacakan Resi - Gria RT 14" />
+    <Head :title="`Pelacakan Resi - ${rt?.nama_rt || 'Gria'}`" />
 
     <div class="min-h-screen bg-sky-50/40 flex flex-col pb-16">
-        <PublicNavbar />
+        <PublicNavbar :rt="rt" />
 
         <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 sm:py-8 sm:px-6">
+            <!-- Kop Identitas Wilayah RT -->
+            <div v-if="rt" class="mb-5 bg-white border border-sky-100 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="text-[11px] font-bold text-sky-600 uppercase tracking-wider">Unit RT Terpilih</div>
+                    <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight truncate">
+                        {{ rt.nama_rt }} &bull; {{ rt.nama_lingkungan }}
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">
+                        Kel. {{ rt.kelurahan }}, Kec. {{ rt.kecamatan }}, {{ rt.kabupaten_kota }}
+                    </p>
+                </div>
+                <Link
+                    :href="route('public.directory')"
+                    class="text-xs font-bold text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-2 rounded-xl transition text-center shrink-0"
+                >
+                    Pilih RT Lain
+                </Link>
+            </div>
+
             <!-- Flash Message Banner -->
             <div
                 v-if="$page.props.flash?.success"
                 class="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-3 shadow-xs"
             >
-                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                    ✓
+                <div class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                    OK
                 </div>
                 <div>
-                    <div class="text-sm font-bold">Laporan Anda Berhasil Terkirim!</div>
-                    <div class="text-xs text-emerald-700 mt-0.5">{{ $page.props.flash.success }}</div>
+                    <h3 class="font-bold text-sm">Laporan Berhasil Terkirim!</h3>
+                    <p class="text-xs mt-0.5 text-emerald-700 leading-relaxed">{{ $page.props.flash.success }}</p>
                 </div>
             </div>
 
-            <!-- Search Bar Card -->
-            <div class="bg-white rounded-2xl p-4 sm:p-6 border border-sky-100 shadow-xs mb-5">
-                <h1 class="text-xl font-bold text-slate-900 mb-1">Cek Status Laporan Warga</h1>
-                <p class="text-xs text-slate-500 mb-4">
-                    Ketik nomor Tracking ID yang tertera pada resi aduan Anda.
+            <!-- Search Card -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-100 shadow-xs mb-6">
+                <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-1">
+                    Lacak Status Resi Pengaduan
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-600 mb-4 leading-relaxed">
+                    Masukkan Tracking ID yang Anda peroleh saat membuat aduan untuk memantau progres penanganan di unit {{ rt?.nama_rt || 'RT' }}.
                 </p>
 
                 <form @submit.prevent="handleSearch" class="flex flex-col sm:flex-row gap-2.5">
-                    <div class="relative flex-1">
-                        <input
-                            type="text"
-                            v-model="inputId"
-                            placeholder="Contoh: RT-2611-ABCD"
-                            class="w-full uppercase font-mono font-bold tracking-wider px-4 py-3 rounded-xl border border-sky-200 text-base sm:text-sm focus:ring-2 focus:ring-sky-500 shadow-2xs"
-                        />
-                    </div>
+                    <input
+                        type="text"
+                        v-model="inputId"
+                        placeholder="Contoh: RT-2611-ABCD"
+                        class="flex-1 px-4 py-3 rounded-xl border border-sky-200 uppercase font-mono text-base sm:text-sm tracking-wider focus:ring-2 focus:ring-sky-500"
+                    />
                     <button
                         type="submit"
-                        class="w-full sm:w-auto px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-xs transition flex items-center justify-center gap-2"
+                        class="px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-xs transition"
                     >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                        <span>Cari Resi</span>
+                        Cari Resi
                     </button>
                 </form>
             </div>
 
             <!-- Not Found State -->
-            <div v-if="notFound" class="bg-white rounded-2xl border border-dashed border-rose-300 p-8 text-center shadow-xs">
-                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-3">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+            <div v-if="notFound" class="bg-white rounded-2xl p-8 border border-rose-200 text-center shadow-xs">
+                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 font-black text-lg mx-auto flex items-center justify-center mb-3">
+                    !
                 </div>
-                <h3 class="text-lg font-bold text-slate-900">Nomor Resi Tidak Ditemukan</h3>
-                <p class="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-                    Resi <span class="font-mono font-bold text-rose-600">{{ searchQuery }}</span> tidak terdaftar di sistem kami. Mohon cek kembali ejaan huruf pada resi Anda.
+                <h3 class="font-black text-slate-900 text-base mb-1">Resi Tidak Ditemukan</h3>
+                <p class="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
+                    Nomor resi <span class="font-mono font-bold text-rose-600">{{ searchQuery }}</span> tidak ditemukan di unit {{ rt?.nama_rt || 'RT' }}. Mohon periksa kembali resi Anda.
                 </p>
-                <div class="mt-5">
-                    <Link :href="route('public.lapor.index')" class="text-xs font-bold text-sky-600 hover:text-sky-700">
-                        &larr; Buat Aduan Baru
-                    </Link>
-                </div>
             </div>
 
-            <!-- E-RECEIPT CARD (Found State) -->
-            <div v-else-if="pengaduan" class="bg-white rounded-3xl border border-sky-100 shadow-md overflow-hidden">
-                <!-- E-Receipt Top Notch -->
-                <div class="bg-gradient-to-r from-sky-500 to-sky-600 text-white p-5 sm:p-6 text-center relative shadow-xs">
-                    <span class="text-[11px] font-bold tracking-widest uppercase opacity-90 block mb-1">
-                        BUKTI RESI RESMI GRIA RT 14
-                    </span>
-                    <div class="font-mono text-2xl sm:text-3xl font-black tracking-widest my-1">
-                        {{ pengaduan.tracking_id }}
+            <!-- Detail Result Card -->
+            <div v-if="pengaduan" class="space-y-4">
+                <!-- Status Main Card -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-100 shadow-xs">
+                    <!-- Tracking ID Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-sky-100">
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Tracking ID Resi</span>
+                            <span class="font-mono text-lg font-black text-sky-700 tracking-wider">
+                                {{ pengaduan.tracking_id }}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                @click="copyTrackingId(pengaduan.tracking_id)"
+                                class="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 text-sky-700 text-xs font-bold hover:bg-sky-100 transition"
+                            >
+                                {{ copied ? 'Tersalin' : 'Salin Resi' }}
+                            </button>
+                            <a
+                                :href="whatsappShareUrl"
+                                target="_blank"
+                                rel="noopener"
+                                class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition"
+                            >
+                                Bagikan ke WA
+                            </a>
+                        </div>
                     </div>
-                    <div class="text-xs opacity-90">
-                        Diserahkan pada {{ pengaduan.created_at }} ({{ pengaduan.created_at_human }})
-                    </div>
-                </div>
 
-                <!-- Status Banner Strip -->
-                <div class="p-4 sm:p-5 border-b border-sky-100 bg-sky-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Status Penanganan</span>
-                        <div class="text-xs text-slate-600 mt-0.5">{{ getStatusBadge(pengaduan.status).desc }}</div>
-                    </div>
-                    <div>
-                        <span
-                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border inline-flex items-center gap-2 shadow-2xs"
+                    <!-- Status Hero Badge -->
+                    <div class="py-4">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Status Penanganan</span>
+                        <div
+                            class="p-4 rounded-xl border flex flex-col gap-1"
                             :class="getStatusBadge(pengaduan.status).bg"
                         >
-                            <span class="w-2.5 h-2.5 rounded-full" :class="getStatusBadge(pengaduan.status).dot"></span>
-                            {{ getStatusBadge(pengaduan.status).label }}
-                        </span>
+                            <span class="font-black text-base">{{ getStatusBadge(pengaduan.status).label }}</span>
+                            <p class="text-xs leading-relaxed opacity-90">{{ getStatusBadge(pengaduan.status).desc }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Tanggapan Admin Card -->
+                    <div v-if="pengaduan.tanggapan_admin" class="mt-2 p-4 rounded-xl bg-sky-50/70 border border-sky-200">
+                        <div class="text-xs font-bold text-sky-900 mb-1">Catatan Pengurus RT:</div>
+                        <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ pengaduan.tanggapan_admin }}</p>
+                    </div>
+
+                    <!-- Laporan Information -->
+                    <div class="mt-5 space-y-3 pt-4 border-t border-sky-100">
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Pelapor</span>
+                            <div class="text-sm font-bold text-slate-800">
+                                {{ pengaduan.penduduk?.nama_lengkap || 'Warga' }}
+                                <span class="font-normal text-xs text-slate-500">
+                                    ({{ pengaduan.penduduk?.alamat_rumah || pengaduan.penduduk?.blok_rumah || 'Warga RT' }})
+                                </span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Judul Laporan</span>
+                            <div class="text-sm font-black text-slate-900">{{ pengaduan.judul_laporan }}</div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Deskripsi & Lokasi</span>
+                            <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line mt-0.5">{{ pengaduan.deskripsi }}</p>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Waktu Dikirim</span>
+                            <div class="text-xs text-slate-600">{{ pengaduan.created_at_formatted }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Foto Bukti -->
+                    <div v-if="pengaduan.foto_bukti_url" class="mt-5 pt-4 border-t border-sky-100">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Foto Bukti Lampiran</span>
+                        <div class="rounded-xl overflow-hidden border border-sky-100 bg-sky-50/50 max-h-72 flex items-center justify-center">
+                            <img
+                                :src="pengaduan.foto_bukti_url"
+                                alt="Foto Bukti Aduan"
+                                class="max-h-72 w-full object-contain cursor-pointer"
+                                @click="showFullImage = true"
+                            />
+                        </div>
                     </div>
                 </div>
 
-                <!-- Receipt Body Content -->
-                <div class="p-5 sm:p-6 space-y-5">
-                    <!-- Data Warga Pelapor -->
-                    <div class="p-3.5 bg-sky-50/60 rounded-2xl border border-sky-100 flex items-center justify-between gap-3 text-xs">
-                        <div>
-                            <span class="text-slate-400 block text-[11px]">Nama Warga Pelapor:</span>
-                            <span class="font-bold text-slate-900 text-sm">{{ pengaduan.penduduk?.nama_lengkap }}</span>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-slate-400 block text-[11px]">Alamat Rumah:</span>
-                            <span class="font-bold text-sky-700">{{ pengaduan.penduduk?.alamat_rumah || pengaduan.penduduk?.blok_rumah }}</span>
-                        </div>
-                    </div>
-
-                    <!-- Judul & Deskripsi -->
-                    <div>
-                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                            Masalah yang Dilaporkan:
-                        </span>
-                        <h3 class="text-base font-extrabold text-slate-900 mb-2">{{ pengaduan.judul_laporan }}</h3>
-                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed bg-sky-50/40 p-3.5 rounded-xl border border-sky-100 whitespace-pre-line">
-                            {{ pengaduan.deskripsi }}
-                        </p>
-                    </div>
-
-                    <!-- Foto Bukti Lapangan -->
-                    <div>
-                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                            Foto Bukti Warga:
-                        </span>
-                        <div class="relative inline-block cursor-pointer group" @click="showFullImage = true">
-                            <img
-                                :src="pengaduan.foto_bukti_url"
-                                alt="Foto Bukti"
-                                class="h-44 w-auto rounded-2xl object-cover border border-sky-100 shadow-2xs group-hover:opacity-90 transition"
-                            />
-                            <div class="absolute bottom-2 right-2 bg-white/95 backdrop-blur-xs text-slate-800 text-[11px] font-medium px-2.5 py-1 rounded-lg border border-sky-200 flex items-center gap-1 shadow-sm">
-                                🔍 Klik Perbesar
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Tanggapan Resmi Pengurus RT -->
-                    <div class="border-t border-dashed border-sky-100 pt-4">
-                        <span class="text-[11px] font-bold text-sky-700 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
-                            <span>💬</span>
-                            <span>Tanggapan Resmi Pengurus RT:</span>
-                        </span>
-
-                        <div
-                            v-if="pengaduan.tanggapan_admin"
-                            class="p-4 rounded-2xl bg-sky-50/80 border border-sky-200 text-xs sm:text-sm text-slate-900 whitespace-pre-line leading-relaxed font-medium"
-                        >
-                            {{ pengaduan.tanggapan_admin }}
-                        </div>
-                        <div
-                            v-else
-                            class="p-4 rounded-2xl bg-sky-50/30 border border-dashed border-sky-200 text-xs text-slate-500 italic"
-                        >
-                            Pengurus RT belum menambahkan catatan tanggapan tertulis. Cek berkala halaman ini untuk update tindak lanjut berikutnya.
-                        </div>
-                    </div>
-
-                    <!-- Action Sharing Buttons (Mobile Friendly) -->
-                    <div class="pt-2 border-t border-sky-100 flex flex-col sm:flex-row gap-2.5">
-                        <!-- Tombol Salin Resi -->
-                        <button
-                            type="button"
-                            @click="copyTrackingId(pengaduan.tracking_id)"
-                            class="flex-1 py-3 px-4 rounded-xl border border-sky-200 hover:bg-sky-50 text-sky-800 text-xs font-bold transition flex items-center justify-center gap-2 shadow-2xs"
-                        >
-                            <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                            </svg>
-                            <span>{{ copied ? 'Nomor Resi Berhasil Disalin!' : 'Salin Kode Resi' }}</span>
-                        </button>
-
-                        <!-- Tombol Kirim ke WhatsApp -->
-                        <a
-                            :href="whatsappShareUrl"
-                            target="_blank"
-                            class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs"
-                        >
-                            <span class="text-sm">📱</span>
-                            <span>Bagikan ke WhatsApp</span>
-                        </a>
-                    </div>
+                <!-- Back to Form Button -->
+                <div class="text-center pt-2">
+                    <Link
+                        :href="rt?.slug ? route('tenant.lapor.index', rt.slug) : route('public.lapor.index')"
+                        class="inline-block px-5 py-2.5 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-700 text-xs font-bold transition shadow-xs"
+                    >
+                        Buat Laporan Baru
+                    </Link>
                 </div>
             </div>
         </main>
 
-        <!-- Lightbox Modal Foto Penuh -->
+        <!-- Lightbox Modal Foto -->
         <div
             v-if="showFullImage && pengaduan?.foto_bukti_url"
             class="fixed inset-0 z-50 bg-white/95 backdrop-blur-md flex items-center justify-center p-4"
@@ -283,9 +287,9 @@ const whatsappShareUrl = computed(() => {
             <div class="relative max-w-3xl max-h-[90vh]">
                 <button
                     @click="showFullImage = false"
-                    class="absolute -top-11 right-0 text-slate-700 hover:text-slate-900 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs text-xs font-bold flex items-center gap-1 transition"
+                    class="absolute -top-11 right-0 text-slate-700 hover:text-slate-900 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs text-xs font-bold transition"
                 >
-                    ✕ Tutup Foto
+                    Tutup Foto
                 </button>
                 <img
                     :src="pengaduan.foto_bukti_url"
