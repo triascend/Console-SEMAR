@@ -38,8 +38,15 @@ class HandleInertiaRequests extends Middleware
                     'is_super_admin' => $request->user()->isSuperAdmin(),
                     'is_ketua_rt' => $request->user()->isKetuaRT(),
                     'rt' => $request->user()->rt ?? '14',
+                    'rt_id' => $request->user()->rt_id,
                 ]) : null,
             ],
+            'current_rt' => fn () => $request->user()?->rt_id
+                ? \App\Models\Rt::find($request->user()->rt_id)?->only([
+                    'id', 'nama_rt', 'nomor_rt', 'nomor_rw', 'nama_lingkungan',
+                    'kelurahan', 'kecamatan', 'kabupaten_kota', 'provinsi', 'slug', 'logo'
+                ])
+                : null,
             'active_modules' => fn () => app(\App\Services\ModuleManager::class)->getActiveKeys(),
         ];
     }

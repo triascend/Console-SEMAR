@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Traits\BelongsToRt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pengaduan extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToRt;
 
     protected $table = 'pengaduan';
 
     protected $fillable = [
+        'rt_id',
         'tracking_id',
         'penduduk_id',
         'judul_laporan',

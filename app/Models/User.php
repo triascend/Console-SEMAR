@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'jabatan', 'role', 'permissions', 'email', 'no_hp', 'password', 'created_by', 'rt'])]
+#[Fillable(['name', 'jabatan', 'role', 'permissions', 'email', 'no_hp', 'password', 'created_by', 'rt', 'rt_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -109,6 +109,11 @@ class User extends Authenticatable
     public function createdUsers(): HasMany
     {
         return $this->hasMany(self::class, 'created_by');
+    }
+
+    public function rt(): BelongsTo
+    {
+        return $this->belongsTo(Rt::class, 'rt_id');
     }
 
     public function getRtAdminId(): int

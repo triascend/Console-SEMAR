@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Traits\BelongsToRt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TarifIuran extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToRt;
 
     protected $table = 'tarif_iuran';
 
     protected $fillable = [
+        'rt_id',
         'nama_tarif',
         'nominal',
         'target_warga',

@@ -51,6 +51,7 @@ class PengurusController extends Controller
                     'name' => $u->name,
                     'jabatan' => $u->jabatan,
                     'role' => $u->role ?? 'admin',
+                    'rt_id' => $u->rt_id,
                     'rt' => $u->rt ?? '14',
                     'created_by' => $u->created_by,
                     'permissions' => $u->getAllowedMenus(),
@@ -79,6 +80,7 @@ class PengurusController extends Controller
         $data = $request->validated();
         $data['password'] = Hash::make($data['password']);
         $data['role'] = 'admin';
+        $data['rt_id'] = $creator?->rt_id;
         $data['created_by'] = $rtAdminId;
         $data['rt'] = $creator?->rt ?? '14';
 

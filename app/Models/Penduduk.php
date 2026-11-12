@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\BelongsToRt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,11 +10,12 @@ use Illuminate\Support\Facades\Storage;
 
 class Penduduk extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToRt;
 
     protected $table = 'penduduk';
 
     protected $fillable = [
+        'rt_id',
         'nik',
         'no_kk',
         'nama_lengkap',
