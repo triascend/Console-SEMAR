@@ -88,6 +88,15 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::middleware('super_admin')->group(function () {
         Route::get('/pengaturan/modul', [\App\Http\Controllers\Admin\ModuleSettingController::class, 'index'])->name('pengaturan.modul');
         Route::post('/pengaturan/modul/toggle', [\App\Http\Controllers\Admin\ModuleSettingController::class, 'toggle'])->name('pengaturan.modul.toggle');
+
+        // Kelola RT Mitra (Multi-Tenancy - Super Admin Only)
+        Route::prefix('super')->name('super.')->group(function () {
+            Route::get('/rts', [\App\Http\Controllers\Admin\SuperRtController::class, 'index'])->name('rts.index');
+            Route::post('/rts', [\App\Http\Controllers\Admin\SuperRtController::class, 'store'])->name('rts.store');
+            Route::put('/rts/{rt}', [\App\Http\Controllers\Admin\SuperRtController::class, 'update'])->name('rts.update');
+            Route::put('/rts/{rt}/modules', [\App\Http\Controllers\Admin\SuperRtController::class, 'updateModules'])->name('rts.modules');
+            Route::put('/rts/{rt}/status', [\App\Http\Controllers\Admin\SuperRtController::class, 'toggleStatus'])->name('rts.status');
+        });
     });
 });
 

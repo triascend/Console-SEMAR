@@ -69,9 +69,9 @@ class ModuleManager
     ];
 
     /**
-     * Cek apakah sebuah modul aktif.
+     * Cek apakah sebuah modul aktif (mendukung pengecekan spesifik per RT).
      */
-    public function isEnabled(string $key): bool
+    public function isEnabled(string $key, ?\App\Models\Rt $rt = null): bool
     {
         if (! Schema::hasTable('system_modules')) {
             return true;
@@ -79,13 +79,32 @@ class ModuleManager
 
         $module = SystemModule::where('key', $key)->first();
 
+        $globallyActive = true;
         if (! $module) {
             // Jika modul belum terdaftar di database tapi ada di default
             $default = collect(self::DEFAULT_MODULES)->firstWhere('key', $key);
-            return $default ? $default['is_active'] : false;
+            $globallyActive = $default ? (bool) $default['is_active'] : false;
+        } else {
+            $globallyActive = (bool) $module->is_active;
         }
 
-        return (bool) $module->is_active;
+        if (! $globallyActive) {
+            return false;
+        }
+
+        // Periksa batasan per RT jika bukan Super Admin
+        if (! $rt && auth()->check()) {
+            $user = auth()->user();
+            if (! (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) && ! empty($user->rt_id)) {
+                $rt = $user->relationLoaded('rt') ? $user->rt : \App\Models\Rt::find($user->rt_id);
+            }
+        }
+
+        if ($rt) {
+            return $rt->isModuleEnabled($key);
+        }
+
+        return true;
     }
 
     /**
@@ -106,15 +125,32 @@ class ModuleManager
      * Ambil associative array status aktif semua modul (untuk shared Inertia props).
      * Contoh: ['penduduk' => true, 'keuangan' => true, 'iuran' => false]
      */
-    public function getActiveKeys(): array
+    public function getActiveKeys(?\App\Models\Rt $rt = null): array
     {
         if (! Schema::hasTable('system_modules')) {
-            return collect(self::DEFAULT_MODULES)->pluck('is_active', 'key')->toArray();
+            $keys = collect(self::DEFAULT_MODULES)->pluck('is_active', 'key')->toArray();
+        } else {
+            $this->ensureDefaultsSeeded();
+            $keys = SystemModule::all()->pluck('is_active', 'key')->toArray();
         }
 
-        $this->ensureDefaultsSeeded();
+        // Saring berdasarkan RT jika bukan Super Admin
+        if (! $rt && auth()->check()) {
+            $user = auth()->user();
+            if (! (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) && ! empty($user->rt_id)) {
+                $rt = $user->relationLoaded('rt') ? $user->rt : \App\Models\Rt::find($user->rt_id);
+            }
+        }
 
-        return SystemModule::all()->pluck('is_active', 'key')->toArray();
+        if ($rt && ! empty($rt->modules) && is_array($rt->modules)) {
+            foreach ($keys as $k => $val) {
+                if (isset($rt->modules[$k])) {
+                    $keys[$k] = $val && (bool) $rt->modules[$k];
+                }
+            }
+        }
+
+        return $keys;
     }
 
     /**

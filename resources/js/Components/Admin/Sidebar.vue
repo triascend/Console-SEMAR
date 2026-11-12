@@ -225,6 +225,22 @@ const handleNavClick = () => {
 
                     <Link
                         v-if="$page.props.auth?.user?.is_super_admin"
+                        :href="route('admin.super.rts.index')"
+                        @click="handleNavClick"
+                        class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
+                        :class="page.url.startsWith('/admin/super/rts') ? 'bg-sky-50 border-sky-300 text-sky-800 font-semibold' : ''"
+                    >
+                        <span class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                            <span class="font-semibold">Kelola RT Mitra</span>
+                        </span>
+                        <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full">Multi-RT</span>
+                    </Link>
+
+                    <Link
+                        v-if="$page.props.auth?.user?.is_super_admin"
                         :href="route('admin.pengaturan.modul')"
                         @click="handleNavClick"
                         class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"

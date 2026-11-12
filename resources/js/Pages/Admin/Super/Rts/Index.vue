@@ -1,0 +1,785 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+
+const props = defineProps({
+    rts: Array,
+    filters: Object,
+    availableModules: Array,
+});
+
+const search = ref(props.filters?.search || '');
+
+const handleFilter = () => {
+    router.get(
+        route('admin.super.rts.index'),
+        { search: search.value },
+        { preserveState: true, replace: true }
+    );
+};
+
+// Modal Tambah RT Baru
+const showCreateModal = ref(false);
+const createForm = useForm({
+    nama_rt: '',
+    nomor_rt: '',
+    nomor_rw: '08',
+    nama_lingkungan: '',
+    kelurahan: '',
+    kecamatan: '',
+    kabupaten_kota: '',
+    provinsi: 'Jawa Barat',
+    slug: '',
+    status_aktif: true,
+    keterangan: '',
+    modules: {
+        penduduk: true,
+        keuangan: true,
+        iuran: true,
+        pengaduan: true,
+        laporan: true,
+        pengurus: true,
+    },
+    ketua_name: '',
+    ketua_email: '',
+    ketua_no_hp: '',
+    ketua_password: '',
+});
+
+const openCreateModal = () => {
+    createForm.reset();
+    createForm.clearErrors();
+    createForm.status_aktif = true;
+    createForm.modules = {
+        penduduk: true,
+        keuangan: true,
+        iuran: true,
+        pengaduan: true,
+        laporan: true,
+        pengurus: true,
+    };
+    showCreateModal.value = true;
+};
+
+// Otomatis buat slug saat nama_rt atau nomor_rt diketik
+const handleNomorRtChange = () => {
+    if (!createForm.slug && createForm.nomor_rt) {
+        createForm.slug = 'rt' + createForm.nomor_rt.replace(/\D/g, '');
+    }
+    if (!createForm.nama_rt && createForm.nomor_rt) {
+        createForm.nama_rt = 'RT ' + createForm.nomor_rt;
+    }
+};
+
+const saveNewRt = () => {
+    createForm.post(route('admin.super.rts.store'), {
+        onSuccess: () => {
+            showCreateModal.value = false;
+            createForm.reset();
+        },
+    });
+};
+
+// Modal Edit Identitas RT
+const showEditModal = ref(false);
+const editingRt = ref(null);
+const editForm = useForm({
+    nama_rt: '',
+    nomor_rt: '',
+    nomor_rw: '',
+    nama_lingkungan: '',
+    kelurahan: '',
+    kecamatan: '',
+    kabupaten_kota: '',
+    provinsi: '',
+    slug: '',
+    status_aktif: true,
+    keterangan: '',
+});
+
+const openEditModal = (rt) => {
+    editingRt.value = rt;
+    editForm.clearErrors();
+    editForm.nama_rt = rt.nama_rt;
+    editForm.nomor_rt = rt.nomor_rt;
+    editForm.nomor_rw = rt.nomor_rw;
+    editForm.nama_lingkungan = rt.nama_lingkungan;
+    editForm.kelurahan = rt.kelurahan || '';
+    editForm.kecamatan = rt.kecamatan || '';
+    editForm.kabupaten_kota = rt.kabupaten_kota || '';
+    editForm.provinsi = rt.provinsi || '';
+    editForm.slug = rt.slug;
+    editForm.status_aktif = !!rt.status_aktif;
+    editForm.keterangan = rt.keterangan || '';
+    showEditModal.value = true;
+};
+
+const saveEditRt = () => {
+    if (!editingRt.value) return;
+    editForm.put(route('admin.super.rts.update', editingRt.value.id), {
+        onSuccess: () => {
+            showEditModal.value = false;
+        },
+    });
+};
+
+// Modal Atur Modul RT
+const showModulesModal = ref(false);
+const targetRt = ref(null);
+const modulesForm = useForm({
+    modules: {},
+});
+
+const openModulesModal = (rt) => {
+    targetRt.value = rt;
+    modulesForm.clearErrors();
+
+    const currentMods = {};
+    props.availableModules.forEach((m) => {
+        if (rt.modules && typeof rt.modules[m.key] !== 'undefined') {
+            currentMods[m.key] = !!rt.modules[m.key];
+        } else {
+            currentMods[m.key] = true;
+        }
+    });
+
+    modulesForm.modules = currentMods;
+    showModulesModal.value = true;
+};
+
+const toggleModule = (key) => {
+    modulesForm.modules[key] = !modulesForm.modules[key];
+};
+
+const saveModules = () => {
+    if (!targetRt.value) return;
+    modulesForm.put(route('admin.super.rts.modules', targetRt.value.id), {
+        onSuccess: () => {
+            showModulesModal.value = false;
+        },
+    });
+};
+
+// Toggle Status RT
+const toggleStatusRt = (rt) => {
+    const actionText = rt.status_aktif ? 'menonaktifkan' : 'mengaktifkan kembali';
+    if (confirm(`Apakah Anda yakin ingin ${actionText} akses untuk ${rt.nama_rt} (${rt.nama_lingkungan})?`)) {
+        router.put(route('admin.super.rts.status', rt.id));
+    }
+};
+</script>
+
+<template>
+    <Head title="Kelola RT Mitra - Super Admin" />
+
+    <div class="space-y-6">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold text-sky-600 uppercase tracking-wider block">Panel Platform Owner</span>
+                <h1 class="text-2xl font-bold text-slate-900">Kelola RT Mitra (Multi-RT)</h1>
+                <p class="text-sm text-slate-500">
+                    Daftar seluruh unit RT yang menggunakan platform Gria by Triascend, manajemen akun Ketua RT, dan kustomisasi lisensi modul.
+                </p>
+            </div>
+            <button
+                @click="openCreateModal"
+                class="w-full sm:w-auto px-5 py-3 sm:py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm rounded-xl shadow-xs transition text-center"
+            >
+                + Daftarkan RT Baru
+            </button>
+        </div>
+
+        <!-- Flash Messages -->
+        <div
+            v-if="$page.props.flash?.success"
+            class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium shadow-2xs"
+        >
+            {{ $page.props.flash.success }}
+        </div>
+        <div
+            v-if="$page.props.flash?.error"
+            class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium shadow-2xs"
+        >
+            {{ $page.props.flash.error }}
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-sky-100 shadow-xs flex flex-col sm:flex-row gap-3">
+            <div class="flex-1 relative">
+                <input
+                    type="text"
+                    v-model="search"
+                    @keyup.enter="handleFilter"
+                    placeholder="Cari berdasarkan nama RT, nomor, lingkungan, kelurahan, atau nama Ketua RT..."
+                    class="w-full px-4 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                />
+            </div>
+            <button
+                @click="handleFilter"
+                class="px-5 py-2.5 bg-sky-500 text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition shadow-xs"
+            >
+                Cari
+            </button>
+        </div>
+
+        <!-- Desktop Table View -->
+        <div class="hidden md:block bg-white rounded-2xl border border-sky-100 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-sky-50/60 border-b border-sky-100 text-xs font-semibold text-sky-800 uppercase tracking-wider">
+                        <tr>
+                            <th class="py-3.5 px-6">Unit RT & Lingkungan</th>
+                            <th class="py-3.5 px-6">Wilayah</th>
+                            <th class="py-3.5 px-6">Ketua RT & Kontak</th>
+                            <th class="py-3.5 px-6">Data & Modul</th>
+                            <th class="py-3.5 px-6">Status</th>
+                            <th class="py-3.5 px-6 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-sky-50">
+                        <tr v-if="rts.length === 0">
+                            <td colspan="6" class="py-8 text-center text-slate-400 text-xs">
+                                Belum ada data RT yang cocok dengan pencarian.
+                            </td>
+                        </tr>
+                        <tr v-for="rt in rts" :key="rt.id" class="hover:bg-sky-50/40 transition">
+                            <td class="py-4 px-6">
+                                <div>
+                                    <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                        <span>{{ rt.nama_rt }}</span>
+                                        <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
+                                            /{{ rt.slug }}
+                                        </span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 font-medium mt-0.5">
+                                        {{ rt.nama_lingkungan }} · RW {{ rt.nomor_rw }}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6 text-xs text-slate-600">
+                                <div v-if="rt.kelurahan || rt.kecamatan">
+                                    <span>{{ [rt.kelurahan, rt.kecamatan].filter(Boolean).join(', ') }}</span>
+                                    <div class="text-[11px] text-slate-400">{{ rt.kabupaten_kota || '-' }}</div>
+                                </div>
+                                <span v-else class="text-slate-400 italic">Belum diisi</span>
+                            </td>
+                            <td class="py-4 px-6 text-xs text-slate-700">
+                                <div v-if="rt.ketua_rt">
+                                    <div class="font-semibold text-slate-900">{{ rt.ketua_rt.name }}</div>
+                                    <div class="font-mono text-slate-400 text-[11px]">{{ rt.ketua_rt.email }}</div>
+                                    <div v-if="rt.ketua_rt.no_hp" class="text-emerald-600 font-mono text-[11px] mt-0.5">
+                                        WA: {{ rt.ketua_rt.no_hp }}
+                                    </div>
+                                </div>
+                                <span v-else class="text-slate-400 italic">Belum ada akun</span>
+                            </td>
+                            <td class="py-4 px-6 text-xs text-slate-600">
+                                <div class="font-medium text-slate-800">
+                                    {{ rt.penduduk_count }} Warga · {{ rt.users_count }} Staf
+                                </div>
+                                <div class="text-[11px] text-sky-700 font-medium mt-0.5">
+                                    {{ Object.values(rt.modules || {}).filter(Boolean).length }} Modul Aktif
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span
+                                    class="inline-block px-2.5 py-1 rounded-full text-xs font-bold border"
+                                    :class="rt.status_aktif ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                                >
+                                    {{ rt.status_aktif ? 'Aktif' : 'Nonaktif' }}
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-right space-x-2 whitespace-nowrap">
+                                <button
+                                    @click="openModulesModal(rt)"
+                                    class="px-3 py-1.5 text-xs font-semibold text-sky-700 hover:text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition"
+                                >
+                                    Atur Modul
+                                </button>
+                                <button
+                                    @click="openEditModal(rt)"
+                                    class="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg hover:bg-slate-50 transition"
+                                >
+                                    Edit
+                                </button>
+                                <button
+                                    @click="toggleStatusRt(rt)"
+                                    class="px-3 py-1.5 text-xs font-semibold rounded-lg border transition"
+                                    :class="rt.status_aktif
+                                        ? 'text-amber-700 border-amber-200 hover:bg-amber-50'
+                                        : 'text-emerald-700 border-emerald-200 hover:bg-emerald-50'"
+                                >
+                                    {{ rt.status_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile Card View -->
+        <div class="md:hidden space-y-3">
+            <div v-if="rts.length === 0" class="bg-white p-6 rounded-2xl border border-sky-100 text-center text-slate-400 text-xs">
+                Belum ada data RT yang cocok dengan pencarian.
+            </div>
+
+            <div
+                v-for="rt in rts"
+                :key="rt.id"
+                class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs space-y-3"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                            <span>{{ rt.nama_rt }}</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                                /{{ rt.slug }}
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-500 font-medium">
+                            {{ rt.nama_lingkungan }} · RW {{ rt.nomor_rw }}
+                        </div>
+                    </div>
+
+                    <span
+                        class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0"
+                        :class="rt.status_aktif ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                    >
+                        {{ rt.status_aktif ? 'Aktif' : 'Nonaktif' }}
+                    </span>
+                </div>
+
+                <div class="text-xs text-slate-600 bg-sky-50/40 p-2.5 rounded-xl space-y-1">
+                    <div v-if="rt.ketua_rt">
+                        <span class="text-slate-400">Ketua RT:</span>
+                        <span class="font-semibold text-slate-800 ml-1">{{ rt.ketua_rt.name }}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-sky-100">
+                        <span>{{ rt.penduduk_count }} Warga · {{ rt.users_count }} Staf</span>
+                        <span class="text-sky-700 font-semibold">{{ Object.values(rt.modules || {}).filter(Boolean).length }} Modul</span>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-sky-50 flex items-center justify-end gap-2">
+                    <button
+                        @click="openModulesModal(rt)"
+                        class="flex-1 py-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition text-center border border-sky-100"
+                    >
+                        Atur Modul
+                    </button>
+                    <button
+                        @click="openEditModal(rt)"
+                        class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-xl transition text-center border border-slate-200"
+                    >
+                        Edit
+                    </button>
+                    <button
+                        @click="toggleStatusRt(rt)"
+                        class="px-3 py-2 text-xs font-semibold rounded-xl transition text-center border"
+                        :class="rt.status_aktif
+                            ? 'text-amber-700 border-amber-200 bg-amber-50'
+                            : 'text-emerald-700 border-emerald-200 bg-emerald-50'"
+                    >
+                        {{ rt.status_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Daftarkan RT Baru -->
+        <div v-if="showCreateModal" class="fixed inset-0 z-50 bg-sky-950/30 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showCreateModal = false">
+            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-xl my-8 border border-sky-100">
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Daftarkan Unit RT Baru</h3>
+                        <p class="text-xs text-slate-500">
+                            Masukkan data wilayah RT, akun login Ketua RT pertama, dan modul awal yang diizinkan.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showCreateModal = false"
+                        class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <form @submit.prevent="saveNewRt" class="space-y-4">
+                    <!-- Bagian 1: Wilayah RT -->
+                    <div class="p-4 bg-sky-50/50 rounded-xl border border-sky-100 space-y-3">
+                        <div class="text-xs font-bold text-sky-800 uppercase tracking-wider">
+                            1. Identitas Wilayah RT
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor RT</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.nomor_rt"
+                                    @input="handleNomorRtChange"
+                                    placeholder="Contoh: 15"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="createForm.errors.nomor_rt" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nomor_rt }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor RW</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.nomor_rw"
+                                    placeholder="Contoh: 08"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="createForm.errors.nomor_rw" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nomor_rw }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RT</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.nama_rt"
+                                    placeholder="Contoh: RT 15"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="createForm.errors.nama_rt" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nama_rt }}</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lingkungan / Perumahan</label>
+                            <input
+                                type="text"
+                                v-model="createForm.nama_lingkungan"
+                                placeholder="Contoh: Cluster Anggrek / Perumahan Griya Indah"
+                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                            />
+                            <p v-if="createForm.errors.nama_lingkungan" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nama_lingkungan }}</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kelurahan / Desa</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.kelurahan"
+                                    placeholder="Contoh: Pasir Angin"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kecamatan</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.kecamatan"
+                                    placeholder="Contoh: Cileungsi"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.kabupaten_kota"
+                                    placeholder="Contoh: Kab. Bogor"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Slug URL Portal Warga</label>
+                                <div class="flex items-center">
+                                    <span class="px-2.5 py-2 bg-slate-100 border border-r-0 border-sky-200 rounded-l-xl text-xs text-slate-500 font-mono">/</span>
+                                    <input
+                                        type="text"
+                                        v-model="createForm.slug"
+                                        placeholder="rt15"
+                                        class="w-full px-3 py-2 rounded-r-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-mono"
+                                    />
+                                </div>
+                                <p v-if="createForm.errors.slug" class="mt-1 text-xs text-rose-600">{{ createForm.errors.slug }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bagian 2: Akun Ketua RT Pertama -->
+                    <div class="p-4 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-3">
+                        <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider">
+                            2. Akun Login Ketua RT Pertama
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Ketua RT</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.ketua_name"
+                                    placeholder="Contoh: Budi Santoso"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500"
+                                />
+                                <p v-if="createForm.errors.ketua_name" class="mt-1 text-xs text-rose-600">{{ createForm.errors.ketua_name }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.ketua_no_hp"
+                                    placeholder="081234567890"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Email Login</label>
+                                <input
+                                    type="email"
+                                    v-model="createForm.ketua_email"
+                                    placeholder="admin@rt15.local"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500 font-mono"
+                                />
+                                <p v-if="createForm.errors.ketua_email" class="mt-1 text-xs text-rose-600">{{ createForm.errors.ketua_email }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Password Awal</label>
+                                <input
+                                    type="password"
+                                    v-model="createForm.ketua_password"
+                                    placeholder="Minimal 6 karakter"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500"
+                                />
+                                <p v-if="createForm.errors.ketua_password" class="mt-1 text-xs text-rose-600">{{ createForm.errors.ketua_password }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bagian 3: Modul yang Diaktifkan -->
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                        <div class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
+                            3. Pilihan Modul Awal untuk RT Ini
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label
+                                v-for="mod in availableModules"
+                                :key="mod.key"
+                                class="flex items-center gap-2.5 p-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 cursor-pointer"
+                            >
+                                <input
+                                    type="checkbox"
+                                    v-model="createForm.modules[mod.key]"
+                                    class="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                                />
+                                <span>{{ mod.name }}</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
+                        <button
+                            type="button"
+                            @click="showCreateModal = false"
+                            class="px-4 py-2.5 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="createForm.processing"
+                            class="px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                        >
+                            {{ createForm.processing ? 'Mendaftarkan...' : 'Daftarkan RT & Buat Akun' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Edit Identitas RT -->
+        <div v-if="showEditModal" class="fixed inset-0 z-50 bg-sky-950/30 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showEditModal = false">
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl my-8 border border-sky-100">
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Edit Identitas RT</h3>
+                        <p class="text-xs text-slate-500">Perbarui data nama wilayah dan slug URL portal RT.</p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showEditModal = false"
+                        class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <form @submit.prevent="saveEditRt" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RT</label>
+                            <input
+                                type="text"
+                                v-model="editForm.nama_rt"
+                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                            />
+                            <p v-if="editForm.errors.nama_rt" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_rt }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor RW</label>
+                            <input
+                                type="text"
+                                v-model="editForm.nomor_rw"
+                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lingkungan / Perumahan</label>
+                        <input
+                            type="text"
+                            v-model="editForm.nama_lingkungan"
+                            class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                        />
+                        <p v-if="editForm.errors.nama_lingkungan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_lingkungan }}</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kelurahan / Desa</label>
+                            <input
+                                type="text"
+                                v-model="editForm.kelurahan"
+                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                            />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kecamatan</label>
+                            <input
+                                type="text"
+                                v-model="editForm.kecamatan"
+                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota</label>
+                            <input
+                                type="text"
+                                v-model="editForm.kabupaten_kota"
+                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                            />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Slug URL Portal</label>
+                            <input
+                                type="text"
+                                v-model="editForm.slug"
+                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-mono"
+                            />
+                            <p v-if="editForm.errors.slug" class="mt-1 text-xs text-rose-600">{{ editForm.errors.slug }}</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
+                        <button
+                            type="button"
+                            @click="showEditModal = false"
+                            class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="editForm.processing"
+                            class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                        >
+                            {{ editForm.processing ? 'Menyimpan...' : 'Simpan Perubahan' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Atur Modul RT -->
+        <div v-if="showModulesModal" class="fixed inset-0 z-50 bg-sky-950/30 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModulesModal = false">
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl my-8 border border-sky-100">
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">
+                            Atur Modul: {{ targetRt?.nama_rt }}
+                        </h3>
+                        <p class="text-xs text-slate-500">
+                            Pilih modul apa saja yang diizinkan untuk lingkungan {{ targetRt?.nama_lingkungan }}.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showModulesModal = false"
+                        class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <form @submit.prevent="saveModules" class="space-y-4">
+                    <div class="space-y-2.5">
+                        <div
+                            v-for="mod in availableModules"
+                            :key="mod.key"
+                            @click="toggleModule(mod.key)"
+                            class="p-3.5 rounded-xl border cursor-pointer transition flex items-start gap-3 select-none"
+                            :class="modulesForm.modules[mod.key]
+                                ? 'bg-sky-50/70 border-sky-300 ring-1 ring-sky-300'
+                                : 'bg-white border-slate-200 hover:border-sky-200'"
+                        >
+                            <input
+                                type="checkbox"
+                                :checked="modulesForm.modules[mod.key]"
+                                @click.stop="toggleModule(mod.key)"
+                                class="mt-0.5 rounded border-sky-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
+                            />
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-800 flex items-center gap-2">
+                                    <span>{{ mod.name }}</span>
+                                    <span v-if="mod.is_core" class="text-[10px] font-bold px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded">
+                                        Modul Inti
+                                    </span>
+                                </div>
+                                <div class="text-[11px] text-slate-500 leading-tight mt-0.5">
+                                    {{ mod.description }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
+                        <button
+                            type="button"
+                            @click="showModulesModal = false"
+                            class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="modulesForm.processing"
+                            class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                        >
+                            {{ modulesForm.processing ? 'Menyimpan...' : 'Terapkan Lisensi Modul' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</template>
