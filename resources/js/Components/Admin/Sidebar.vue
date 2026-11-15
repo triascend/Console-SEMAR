@@ -17,6 +17,28 @@ const emit = defineEmits(['close-mobile', 'toggle-desktop']);
 const page = usePage();
 
 const isSuper = computed(() => !!page.props.auth?.user?.is_super_admin);
+const currentRt = computed(() => page.props.current_rt);
+
+const rtDisplayName = computed(() => {
+    if (isSuper.value) return 'Gria Platform';
+    if (currentRt.value?.nama_rt) return 'Gria ' + currentRt.value.nama_rt;
+    if (currentRt.value?.nomor_rt) return 'Gria RT ' + currentRt.value.nomor_rt;
+    return 'Gria RT';
+});
+
+const rtSubtitle = computed(() => {
+    if (isSuper.value) return 'Super Admin';
+    if (currentRt.value?.nama_rt) return 'Admin ' + currentRt.value.nama_rt;
+    if (currentRt.value?.nomor_rt) return 'Admin RT ' + currentRt.value.nomor_rt;
+    return 'Admin RT';
+});
+
+const rtInitialBadge = computed(() => {
+    if (isSuper.value) return 'GP';
+    if (currentRt.value?.nomor_rt) return 'RT' + currentRt.value.nomor_rt;
+    if (currentRt.value?.nama_rt) return currentRt.value.nama_rt.substring(0, 3).toUpperCase();
+    return 'RT';
+});
 
 // Super Admin Navigation (Platform Level Only)
 const superAdminNavigation = computed(() => [
@@ -54,7 +76,7 @@ const navigation = computed(() => {
             icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
         },
         {
-            name: 'Data Warga RT 14',
+            name: currentRt.value?.nama_rt ? 'Data Warga ' + currentRt.value.nama_rt : 'Data Warga',
             module_key: 'penduduk',
             permission: 'penduduk',
             href: route('admin.penduduk.index'),
@@ -165,29 +187,39 @@ const handleNavClick = () => {
                     class="flex items-center gap-3 min-w-0"
                     @click="handleNavClick"
                 >
+                    <!-- Custom RT Logo jika diatur Super Admin -->
                     <img
-                        v-if="!logoError"
+                        v-if="!logoError && !isSuper && currentRt?.logo"
+                        :src="currentRt.logo"
+                        :alt="'Logo ' + rtDisplayName"
+                        class="h-9 w-auto max-w-[42px] object-contain shrink-0 rounded-lg"
+                        @error="logoError = true"
+                    />
+                    <!-- Logo Default Image -->
+                    <img
+                        v-else-if="!logoError"
                         src="/images/logo-dashboard.png"
-                        :alt="isSuper ? 'Logo Gria Platform' : 'Logo Gria RT 14'"
+                        :alt="isSuper ? 'Logo Gria Platform' : 'Logo ' + rtDisplayName"
                         class="h-9 w-auto max-w-[42px] object-contain shrink-0"
                         @error="logoError = true"
                     />
+                    <!-- Fallback Badge Inisial -->
                     <div
                         v-else
                         class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider shrink-0"
                         :class="isSuper ? 'bg-purple-600' : 'bg-sky-500'"
                     >
-                        {{ isSuper ? 'GP' : 'G14' }}
+                        {{ rtInitialBadge }}
                     </div>
                     <div class="min-w-0">
                         <span class="font-extrabold text-base tracking-tight text-slate-900 block truncate">
-                            {{ isSuper ? 'Gria Platform' : 'Gria RT 14' }}
+                            {{ rtDisplayName }}
                         </span>
                         <span
                             class="text-[10px] uppercase font-bold tracking-wider block truncate"
                             :class="isSuper ? 'text-purple-600' : 'text-sky-600'"
                         >
-                            {{ isSuper ? 'Super Admin' : 'Admin RT 14' }}
+                            {{ rtSubtitle }}
                         </span>
                     </div>
                 </Link>

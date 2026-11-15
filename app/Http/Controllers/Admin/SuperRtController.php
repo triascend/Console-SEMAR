@@ -105,6 +105,12 @@ class SuperRtController extends Controller
                 ];
             }
 
+            $logoUrl = null;
+            if ($request->hasFile('logo')) {
+                $path = $request->file('logo')->store('rt-logos', 'public');
+                $logoUrl = '/storage/' . $path;
+            }
+
             $rt = Rt::create([
                 'nama_rt' => $data['nama_rt'],
                 'nomor_rt' => $data['nomor_rt'],
@@ -115,6 +121,7 @@ class SuperRtController extends Controller
                 'kabupaten_kota' => $data['kabupaten_kota'] ?? null,
                 'provinsi' => $data['provinsi'] ?? null,
                 'slug' => strtolower($data['slug']),
+                'logo' => $logoUrl,
                 'status_aktif' => $request->boolean('status_aktif', true),
                 'keterangan' => $data['keterangan'] ?? null,
                 'modules' => $modules,
@@ -142,6 +149,22 @@ class SuperRtController extends Controller
     {
         $data = $request->validated();
         $data['slug'] = strtolower($data['slug']);
+
+        if ($request->hasFile('logo')) {
+            // Delete old custom logo file if exists in storage
+            if ($rt->logo && str_starts_with($rt->logo, '/storage/')) {
+                $oldPath = str_replace('/storage/', '', $rt->logo);
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+            }
+            $path = $request->file('logo')->store('rt-logos', 'public');
+            $data['logo'] = '/storage/' . $path;
+        } elseif ($request->boolean('remove_logo')) {
+            if ($rt->logo && str_starts_with($rt->logo, '/storage/')) {
+                $oldPath = str_replace('/storage/', '', $rt->logo);
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+            }
+            $data['logo'] = null;
+        }
 
         $rt->update($data);
 

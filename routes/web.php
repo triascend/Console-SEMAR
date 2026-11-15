@@ -112,7 +112,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::prefix('super')->name('super.')->group(function () {
             Route::get('/rts', [\App\Http\Controllers\Admin\SuperRtController::class, 'index'])->name('rts.index');
             Route::post('/rts', [\App\Http\Controllers\Admin\SuperRtController::class, 'store'])->name('rts.store');
-            Route::put('/rts/{rt}', [\App\Http\Controllers\Admin\SuperRtController::class, 'update'])->name('rts.update');
+            Route::match(['put', 'post'], '/rts/{rt}', [\App\Http\Controllers\Admin\SuperRtController::class, 'update'])->name('rts.update');
             Route::put('/rts/{rt}/modules', [\App\Http\Controllers\Admin\SuperRtController::class, 'updateModules'])->name('rts.modules');
             Route::put('/rts/{rt}/status', [\App\Http\Controllers\Admin\SuperRtController::class, 'toggleStatus'])->name('rts.status');
         });

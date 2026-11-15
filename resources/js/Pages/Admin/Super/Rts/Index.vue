@@ -20,6 +20,9 @@ const handleFilter = () => {
 
 // Modal Tambah RT Baru
 const showCreateModal = ref(false);
+const createLogoInput = ref(null);
+const createLogoPreview = ref(null);
+
 const createForm = useForm({
     nama_rt: '',
     nomor_rt: '',
@@ -30,6 +33,7 @@ const createForm = useForm({
     kabupaten_kota: '',
     provinsi: 'Jawa Barat',
     slug: '',
+    logo: null,
     status_aktif: true,
     keterangan: '',
     modules: {
@@ -46,10 +50,23 @@ const createForm = useForm({
     ketua_password: '',
 });
 
+const handleCreateLogoChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        createForm.logo = file;
+        createLogoPreview.value = URL.createObjectURL(file);
+    }
+};
+
 const openCreateModal = () => {
     createForm.reset();
     createForm.clearErrors();
     createForm.status_aktif = true;
+    createForm.logo = null;
+    createLogoPreview.value = null;
+    if (createLogoInput.value) {
+        createLogoInput.value.value = '';
+    }
     createForm.modules = {
         penduduk: true,
         keuangan: true,
@@ -76,6 +93,7 @@ const saveNewRt = () => {
         onSuccess: () => {
             showCreateModal.value = false;
             createForm.reset();
+            createLogoPreview.value = null;
         },
     });
 };
@@ -83,6 +101,10 @@ const saveNewRt = () => {
 // Modal Edit Identitas RT
 const showEditModal = ref(false);
 const editingRt = ref(null);
+const editLogoInput = ref(null);
+const editLogoPreview = ref(null);
+const editCurrentLogo = ref(null);
+
 const editForm = useForm({
     nama_rt: '',
     nomor_rt: '',
@@ -93,9 +115,30 @@ const editForm = useForm({
     kabupaten_kota: '',
     provinsi: '',
     slug: '',
+    logo: null,
+    remove_logo: false,
     status_aktif: true,
     keterangan: '',
 });
+
+const handleEditLogoChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        editForm.logo = file;
+        editLogoPreview.value = URL.createObjectURL(file);
+        editForm.remove_logo = false;
+    }
+};
+
+const removeEditLogo = () => {
+    editForm.logo = null;
+    editLogoPreview.value = null;
+    editCurrentLogo.value = null;
+    editForm.remove_logo = true;
+    if (editLogoInput.value) {
+        editLogoInput.value.value = '';
+    }
+};
 
 const openEditModal = (rt) => {
     editingRt.value = rt;
@@ -111,12 +154,19 @@ const openEditModal = (rt) => {
     editForm.slug = rt.slug;
     editForm.status_aktif = !!rt.status_aktif;
     editForm.keterangan = rt.keterangan || '';
+    editForm.logo = null;
+    editForm.remove_logo = false;
+    editCurrentLogo.value = rt.logo || null;
+    editLogoPreview.value = null;
+    if (editLogoInput.value) {
+        editLogoInput.value.value = '';
+    }
     showEditModal.value = true;
 };
 
 const saveEditRt = () => {
     if (!editingRt.value) return;
-    editForm.put(route('admin.super.rts.update', editingRt.value.id), {
+    editForm.post(route('admin.super.rts.update', editingRt.value.id), {
         onSuccess: () => {
             showEditModal.value = false;
         },
@@ -245,15 +295,29 @@ const toggleStatusRt = (rt) => {
                         </tr>
                         <tr v-for="rt in rts" :key="rt.id" class="hover:bg-sky-50/40 transition">
                             <td class="py-4 px-6">
-                                <div>
-                                    <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
-                                        <span>{{ rt.nama_rt }}</span>
-                                        <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
-                                            /{{ rt.slug }}
-                                        </span>
+                                <div class="flex items-center gap-3">
+                                    <img
+                                        v-if="rt.logo"
+                                        :src="rt.logo"
+                                        :alt="rt.nama_rt"
+                                        class="w-10 h-10 object-contain rounded-xl border border-sky-100 bg-white p-0.5 shrink-0 shadow-2xs"
+                                    />
+                                    <div
+                                        v-else
+                                        class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-sky-200 shadow-2xs"
+                                    >
+                                        RT{{ rt.nomor_rt }}
                                     </div>
-                                    <div class="text-xs text-slate-500 font-medium mt-0.5">
-                                        {{ rt.nama_lingkungan }} · RW {{ rt.nomor_rw }}
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                            <span>{{ rt.nama_rt }}</span>
+                                            <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
+                                                /{{ rt.slug }}
+                                            </span>
+                                        </div>
+                                        <div class="text-xs text-slate-500 font-medium mt-0.5">
+                                            {{ rt.nama_lingkungan }} · RW {{ rt.nomor_rw }}
+                                        </div>
                                     </div>
                                 </div>
                             </td>
@@ -331,15 +395,29 @@ const toggleStatusRt = (rt) => {
                 class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs space-y-3"
             >
                 <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
-                            <span>{{ rt.nama_rt }}</span>
-                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
-                                /{{ rt.slug }}
-                            </span>
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img
+                            v-if="rt.logo"
+                            :src="rt.logo"
+                            :alt="rt.nama_rt"
+                            class="w-10 h-10 object-contain rounded-xl border border-sky-100 bg-white p-0.5 shrink-0 shadow-2xs"
+                        />
+                        <div
+                            v-else
+                            class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-sky-200"
+                        >
+                            RT{{ rt.nomor_rt }}
                         </div>
-                        <div class="text-xs text-slate-500 font-medium">
-                            {{ rt.nama_lingkungan }} · RW {{ rt.nomor_rw }}
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                <span class="truncate">{{ rt.nama_rt }}</span>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 shrink-0">
+                                    /{{ rt.slug }}
+                                </span>
+                            </div>
+                            <div class="text-xs text-slate-500 font-medium truncate">
+                                {{ rt.nama_lingkungan }} · RW {{ rt.nomor_rw }}
+                            </div>
                         </div>
                     </div>
 
@@ -459,6 +537,32 @@ const toggleStatusRt = (rt) => {
                                 class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
                             <p v-if="createForm.errors.nama_lingkungan" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nama_lingkungan }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Logo RT (Opsional)</label>
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-xl border border-sky-200 bg-sky-50 flex items-center justify-center overflow-hidden shrink-0">
+                                    <img
+                                        v-if="createLogoPreview"
+                                        :src="createLogoPreview"
+                                        alt="Preview"
+                                        class="w-full h-full object-contain p-1"
+                                    />
+                                    <span v-else class="text-[10px] text-slate-400 font-bold uppercase">No Logo</span>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <input
+                                        ref="createLogoInput"
+                                        type="file"
+                                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                        @change="handleCreateLogoChange"
+                                        class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 cursor-pointer"
+                                    />
+                                    <p class="text-[11px] text-slate-400 mt-1">Format: PNG, JPG, WEBP, atau SVG (Maks. 2MB)</p>
+                                </div>
+                            </div>
+                            <p v-if="createForm.errors.logo" class="mt-1 text-xs text-rose-600">{{ createForm.errors.logo }}</p>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -649,6 +753,48 @@ const toggleStatusRt = (rt) => {
                             class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                         />
                         <p v-if="editForm.errors.nama_lingkungan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_lingkungan }}</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Logo RT</label>
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-xl border border-sky-200 bg-sky-50 flex items-center justify-center overflow-hidden shrink-0">
+                                <img
+                                    v-if="editLogoPreview"
+                                    :src="editLogoPreview"
+                                    alt="Preview"
+                                    class="w-full h-full object-contain p-1"
+                                />
+                                <img
+                                    v-else-if="editCurrentLogo"
+                                    :src="editCurrentLogo"
+                                    alt="Logo Saat Ini"
+                                    class="w-full h-full object-contain p-1"
+                                />
+                                <span v-else class="text-[10px] text-slate-400 font-bold uppercase">No Logo</span>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <input
+                                    ref="editLogoInput"
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                    @change="handleEditLogoChange"
+                                    class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 cursor-pointer"
+                                />
+                                <div class="flex items-center justify-between mt-1">
+                                    <span class="text-[11px] text-slate-400">Format: PNG, JPG, WEBP, SVG</span>
+                                    <button
+                                        v-if="editCurrentLogo || editLogoPreview"
+                                        type="button"
+                                        @click="removeEditLogo"
+                                        class="text-[11px] text-rose-600 hover:underline font-semibold"
+                                    >
+                                        Hapus Logo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <p v-if="editForm.errors.logo" class="mt-1 text-xs text-rose-600">{{ editForm.errors.logo }}</p>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

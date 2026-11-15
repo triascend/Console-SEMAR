@@ -1,11 +1,30 @@
 <script setup>
-import { ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 
 defineProps({
     metrics: Object,
     recent_pengaduan: Array,
     recent_keuangan: Array,
+});
+
+const page = usePage();
+const currentRt = computed(() => page.props.current_rt);
+
+const rtDisplayName = computed(() => {
+    if (currentRt.value?.nama_rt) return 'Gria ' + currentRt.value.nama_rt;
+    if (currentRt.value?.nomor_rt) return 'Gria RT ' + currentRt.value.nomor_rt;
+    return 'Gria RT';
+});
+
+const rtShortName = computed(() => {
+    return currentRt.value?.nama_rt || ('RT ' + (currentRt.value?.nomor_rt || '14'));
+});
+
+const rtInitialBadge = computed(() => {
+    if (currentRt.value?.nomor_rt) return 'RT' + currentRt.value.nomor_rt;
+    if (currentRt.value?.nama_rt) return currentRt.value.nama_rt.substring(0, 3).toUpperCase();
+    return 'G14';
 });
 
 const logoError = ref(false);
@@ -27,16 +46,23 @@ const getStatusBadge = (status) => {
 </script>
 
 <template>
-    <Head title="Dashboard - Gria RT 14" />
+    <Head :title="'Dashboard - ' + rtDisplayName" />
 
     <div class="space-y-6">
         <!-- Page Title & Brand Banner -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5">
                 <img
-                    v-if="!logoError"
+                    v-if="!logoError && currentRt?.logo"
+                    :src="currentRt.logo"
+                    :alt="'Logo ' + rtDisplayName"
+                    class="w-12 h-12 object-contain rounded-2xl border border-sky-100 bg-white p-1 shadow-2xs shrink-0"
+                    @error="logoError = true"
+                />
+                <img
+                    v-else-if="!logoError"
                     src="/images/logo-dashboard.png"
-                    alt="Logo Gria RT 14"
+                    :alt="'Logo ' + rtDisplayName"
                     class="w-12 h-12 object-contain rounded-2xl border border-sky-100 bg-white p-1 shadow-2xs shrink-0"
                     @error="logoError = true"
                 />
@@ -44,11 +70,11 @@ const getStatusBadge = (status) => {
                     v-else
                     class="w-12 h-12 rounded-2xl bg-sky-500 text-white font-black text-lg flex items-center justify-center shadow-xs shrink-0 tracking-wider"
                 >
-                    G14
+                    {{ rtInitialBadge }}
                 </div>
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-900">Dashboard Gria RT 14</h1>
-                    <p class="text-sm text-slate-500">Pantau statistik warga RT 14, arus kas keuangan, dan aduan lingkungan.</p>
+                    <h1 class="text-2xl font-bold text-slate-900">Dashboard {{ rtDisplayName }}</h1>
+                    <p class="text-sm text-slate-500">Pantau statistik warga {{ rtShortName }}, arus kas keuangan, dan aduan lingkungan.</p>
                 </div>
             </div>
             <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">

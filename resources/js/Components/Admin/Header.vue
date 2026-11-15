@@ -37,10 +37,10 @@ const page = usePage();
                     class="text-[11px] sm:text-xs font-bold tracking-wider uppercase block leading-none mb-1"
                     :class="$page.props.auth?.user?.is_super_admin ? 'text-purple-600' : 'text-sky-600'"
                 >
-                    {{ $page.props.auth?.user?.is_super_admin ? 'GRIA PLATFORM' : 'GRIA RT 14 ADMIN' }}
+                    {{ $page.props.auth?.user?.is_super_admin ? 'GRIA PLATFORM' : ($page.props.current_rt?.nama_rt ? 'GRIA ' + $page.props.current_rt.nama_rt.toUpperCase() + ' ADMIN' : 'GRIA RT ADMIN') }}
                 </span>
                 <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate leading-tight">
-                    {{ $page.props.auth?.user?.is_super_admin ? 'Manajemen Multi-RT' : 'Lingkungan RT 14' }}
+                    {{ $page.props.auth?.user?.is_super_admin ? 'Manajemen Multi-RT' : ($page.props.current_rt?.nama_lingkungan || ('Lingkungan ' + ($page.props.current_rt?.nama_rt || 'RT'))) }}
                 </div>
             </div>
         </div>

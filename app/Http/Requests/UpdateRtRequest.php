@@ -32,6 +32,7 @@ class UpdateRtRequest extends FormRequest
                 'alpha_dash',
                 Rule::unique('rts', 'slug')->ignore($rtId),
             ],
+            'logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
             'status_aktif' => ['nullable', 'boolean'],
             'keterangan' => ['nullable', 'string', 'max:500'],
         ];

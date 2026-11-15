@@ -41,12 +41,24 @@ class HandleInertiaRequests extends Middleware
                     'rt_id' => $request->user()->rt_id,
                 ]) : null,
             ],
-            'current_rt' => fn () => $request->user()?->rt_id
-                ? \App\Models\Rt::find($request->user()->rt_id)?->only([
+            'current_rt' => function () use ($request) {
+                $user = $request->user();
+                if (! $user) {
+                    return null;
+                }
+
+                $rt = null;
+                if ($user->rt_id) {
+                    $rt = \App\Models\Rt::find($user->rt_id);
+                } elseif (! empty($user->rt)) {
+                    $rt = \App\Models\Rt::where('nomor_rt', $user->rt)->first();
+                }
+
+                return $rt ? $rt->only([
                     'id', 'nama_rt', 'nomor_rt', 'nomor_rw', 'nama_lingkungan',
                     'kelurahan', 'kecamatan', 'kabupaten_kota', 'provinsi', 'slug', 'logo'
-                ])
-                : null,
+                ]) : null;
+            },
             'active_modules' => fn () => app(\App\Services\ModuleManager::class)->getActiveKeys(),
         ];
     }
