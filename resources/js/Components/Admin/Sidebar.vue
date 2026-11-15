@@ -16,12 +16,34 @@ const emit = defineEmits(['close-mobile', 'toggle-desktop']);
 
 const page = usePage();
 
-// Computed navigation list so active state is 100% reactive on client-side SPA transitions!
+const isSuper = computed(() => !!page.props.auth?.user?.is_super_admin);
+
+// Super Admin Navigation (Platform Level Only)
+const superAdminNavigation = computed(() => [
+    {
+        name: 'Kelola RT Mitra',
+        href: route('admin.super.rts.index'),
+        active: page.url.startsWith('/admin/super/rts'),
+        icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+    },
+    {
+        name: 'Kelola Modul (Add-on)',
+        href: route('admin.pengaturan.modul'),
+        active: page.url.startsWith('/admin/pengaturan/modul'),
+        icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
+    },
+]);
+
+// Computed navigation list for RT Administrators (RT Operational Level)
 const navigation = computed(() => {
+    // If Super Admin, return empty list (Super Admin uses superAdminNavigation instead)
+    if (isSuper.value) {
+        return [];
+    }
+
     const active = page.props.active_modules || {};
     const user = page.props.auth?.user || {};
     const allowed = user.permissions || [];
-    const isSuper = !!user.is_super_admin;
     const isKetua = !!user.is_ketua_rt;
 
     const items = [
@@ -82,7 +104,7 @@ const navigation = computed(() => {
     ];
 
     return items.filter(item => {
-        // 1. Dashboard is always visible
+        // 1. Dashboard is always visible for RT Admin
         if (!item.permission) return true;
 
         // 2. Check ModuleManager active status
@@ -105,8 +127,8 @@ const navigation = computed(() => {
         }
 
         // 3. Check User permissions:
-        // Super Admin & Ketua RT see all active items
-        if (isSuper || isKetua) return true;
+        // Ketua RT sees all active items
+        if (isKetua) return true;
 
         // Staff: check if permission is granted
         return allowed.includes(item.permission);
@@ -136,25 +158,37 @@ const handleNavClick = () => {
     >
         <!-- Inner fixed-width container prevents content squishing during desktop width transition -->
         <div class="w-64 flex flex-col h-full shrink-0">
-            <!-- Brand Header (Tinggi 72px disamakan persis dengan Header utama agar garis lurus sempurna) -->
+            <!-- Brand Header -->
             <div class="h-[72px] flex items-center justify-between px-5 bg-white border-b border-sky-100 shrink-0">
-                <Link :href="route('admin.dashboard')" class="flex items-center gap-3 min-w-0" @click="handleNavClick">
+                <Link
+                    :href="isSuper ? route('admin.super.rts.index') : route('admin.dashboard')"
+                    class="flex items-center gap-3 min-w-0"
+                    @click="handleNavClick"
+                >
                     <img
                         v-if="!logoError"
                         src="/images/logo-dashboard.png"
-                        alt="Logo Gria RT 14"
+                        :alt="isSuper ? 'Logo Gria Platform' : 'Logo Gria RT 14'"
                         class="h-9 w-auto max-w-[42px] object-contain shrink-0"
                         @error="logoError = true"
                     />
                     <div
                         v-else
-                        class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider shrink-0"
+                        class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider shrink-0"
+                        :class="isSuper ? 'bg-purple-600' : 'bg-sky-500'"
                     >
-                        G14
+                        {{ isSuper ? 'GP' : 'G14' }}
                     </div>
                     <div class="min-w-0">
-                        <span class="font-extrabold text-base tracking-tight text-slate-900 block truncate">Gria RT 14</span>
-                        <span class="text-[10px] uppercase font-bold text-sky-600 tracking-wider block truncate">Admin RT 14</span>
+                        <span class="font-extrabold text-base tracking-tight text-slate-900 block truncate">
+                            {{ isSuper ? 'Gria Platform' : 'Gria RT 14' }}
+                        </span>
+                        <span
+                            class="text-[10px] uppercase font-bold tracking-wider block truncate"
+                            :class="isSuper ? 'text-purple-600' : 'text-sky-600'"
+                        >
+                            {{ isSuper ? 'Super Admin' : 'Admin RT 14' }}
+                        </span>
                     </div>
                 </Link>
 
@@ -187,87 +221,103 @@ const handleNavClick = () => {
 
             <!-- Navigation Links -->
             <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto bg-white">
-                <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
-                    Menu Utama
-                </div>
-
-                <Link
-                    v-for="item in navigation"
-                    :key="item.name"
-                    :href="item.href"
-                    @click="handleNavClick"
-                    class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition"
-                    :class="item.active ? 'bg-sky-500 text-white font-semibold shadow-xs' : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'"
-                >
-                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
-                    </svg>
-                    <span>{{ item.name }}</span>
-                </Link>
-
-                <div class="pt-6 mt-6 border-t border-sky-100">
-                    <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
-                        Akses Cepat
+                <!-- SUPER ADMIN MENU (Only shown for Super Admin) -->
+                <template v-if="isSuper">
+                    <div class="text-[11px] font-bold text-purple-700 uppercase tracking-wider px-3 mb-2">
+                        Manajemen Platform
                     </div>
-                    <Link
-                        :href="route('public.lapor.index')"
-                        target="_blank"
-                        class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
-                    >
-                        <span class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                            <span class="font-semibold">Portal Warga (Publik)</span>
-                        </span>
-                        <span class="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">Baru</span>
-                    </Link>
 
                     <Link
-                        v-if="$page.props.auth?.user?.is_super_admin"
-                        :href="route('admin.super.rts.index')"
+                        v-for="item in superAdminNavigation"
+                        :key="item.name"
+                        :href="item.href"
                         @click="handleNavClick"
-                        class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
-                        :class="page.url.startsWith('/admin/super/rts') ? 'bg-sky-50 border-sky-300 text-sky-800 font-semibold' : ''"
+                        class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition"
+                        :class="item.active ? 'bg-purple-600 text-white font-semibold shadow-xs' : 'text-slate-600 hover:bg-purple-50 hover:text-purple-700'"
                     >
-                        <span class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                            <span class="font-semibold">Kelola RT Mitra</span>
-                        </span>
-                        <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full">Multi-RT</span>
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
+                        </svg>
+                        <span>{{ item.name }}</span>
                     </Link>
 
+                    <div class="pt-6 mt-6 border-t border-sky-100">
+                        <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
+                            Akses Cepat
+                        </div>
+                        <Link
+                            :href="route('public.directory')"
+                            target="_blank"
+                            class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
+                        >
+                            <span class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                                <span class="font-semibold">Direktori RT (Publik)</span>
+                            </span>
+                            <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full">Publik</span>
+                        </Link>
+                    </div>
+                </template>
+
+                <!-- RT ADMINISTRATOR MENU (Only shown for non-superadmin) -->
+                <template v-else>
+                    <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
+                        Menu Utama
+                    </div>
+
                     <Link
-                        v-if="$page.props.auth?.user?.is_super_admin"
-                        :href="route('admin.pengaturan.modul')"
+                        v-for="item in navigation"
+                        :key="item.name"
+                        :href="item.href"
                         @click="handleNavClick"
-                        class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
-                        :class="page.url.startsWith('/admin/pengaturan/modul') ? 'bg-sky-50 border-sky-300 text-sky-800 font-semibold' : ''"
+                        class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition"
+                        :class="item.active ? 'bg-sky-500 text-white font-semibold shadow-xs' : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'"
                     >
-                        <span class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            <span class="font-semibold">Kelola Modul (Add-on)</span>
-                        </span>
-                        <span class="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">Lisensi</span>
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
+                        </svg>
+                        <span>{{ item.name }}</span>
                     </Link>
-                </div>
+
+                    <div class="pt-6 mt-6 border-t border-sky-100">
+                        <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
+                            Akses Cepat
+                        </div>
+                        <Link
+                            :href="route('public.lapor.index')"
+                            target="_blank"
+                            class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
+                        >
+                            <span class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                                <span class="font-semibold">Portal Warga (Publik)</span>
+                            </span>
+                            <span class="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">Baru</span>
+                        </Link>
+                    </div>
+                </template>
             </nav>
 
             <!-- Footer User Profile -->
             <div class="p-4 bg-sky-50/60 border-t border-sky-100 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
+                    <div
+                        class="w-9 h-9 rounded-full font-bold flex items-center justify-center text-xs shrink-0 shadow-xs text-white"
+                        :class="isSuper ? 'bg-purple-600' : 'bg-sky-500'"
+                    >
                         {{ $page.props.auth.user?.name?.charAt(0) || 'A' }}
                     </div>
                     <div class="min-w-0">
                         <div class="text-xs font-bold text-slate-900 truncate">{{ $page.props.auth.user?.name }}</div>
-                        <div class="text-[10px] uppercase font-bold text-sky-600 truncate">
-                            {{ $page.props.auth.user?.is_super_admin ? 'Super Admin Platform' : ($page.props.auth.user?.jabatan || 'Pengurus RT') }}
+                        <div
+                            class="text-[10px] uppercase font-bold truncate"
+                            :class="isSuper ? 'text-purple-600' : 'text-sky-600'"
+                        >
+                            {{ isSuper ? 'Super Admin Platform' : ($page.props.auth.user?.jabatan || 'Pengurus RT') }}
                         </div>
                     </div>
                 </div>

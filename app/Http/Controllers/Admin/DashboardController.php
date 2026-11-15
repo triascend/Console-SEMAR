@@ -8,13 +8,18 @@ use App\Http\Resources\PengaduanResource;
 use App\Models\Keuangan;
 use App\Models\Penduduk;
 use App\Models\Pengaduan;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(): Response
+    public function index(): Response|RedirectResponse
     {
+        $user = auth()->user();
+        if ($user?->isSuperAdmin()) {
+            return redirect()->route('admin.super.rts.index');
+        }
         $totalPenduduk = Penduduk::count();
         $totalLokal = Penduduk::where('status_warga', 'Lokal')->count();
         $totalPendatang = Penduduk::where('status_warga', 'Pendatang')->count();

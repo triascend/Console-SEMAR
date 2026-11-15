@@ -33,11 +33,14 @@ const page = usePage();
             </button>
 
             <div class="min-w-0 py-1">
-                <span class="text-[11px] sm:text-xs text-sky-600 font-bold tracking-wider uppercase block leading-none mb-1">
-                    GRIA RT 14 ADMIN
+                <span
+                    class="text-[11px] sm:text-xs font-bold tracking-wider uppercase block leading-none mb-1"
+                    :class="$page.props.auth?.user?.is_super_admin ? 'text-purple-600' : 'text-sky-600'"
+                >
+                    {{ $page.props.auth?.user?.is_super_admin ? 'GRIA PLATFORM' : 'GRIA RT 14 ADMIN' }}
                 </span>
                 <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate leading-tight">
-                    Lingkungan RT 14
+                    {{ $page.props.auth?.user?.is_super_admin ? 'Manajemen Multi-RT' : 'Lingkungan RT 14' }}
                 </div>
             </div>
         </div>

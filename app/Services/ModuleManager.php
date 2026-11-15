@@ -70,9 +70,18 @@ class ModuleManager
 
     /**
      * Cek apakah sebuah modul aktif (mendukung pengecekan spesifik per RT).
+     * Super Admin selalu memiliki akses ke seluruh modul sistem.
      */
     public function isEnabled(string $key, ?\App\Models\Rt $rt = null): bool
     {
+        // Super Admin selalu memiliki semua modul terbuka
+        if (auth()->check()) {
+            $user = auth()->user();
+            if (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) {
+                return true;
+            }
+        }
+
         if (! Schema::hasTable('system_modules')) {
             return true;
         }
@@ -124,9 +133,22 @@ class ModuleManager
     /**
      * Ambil associative array status aktif semua modul (untuk shared Inertia props).
      * Contoh: ['penduduk' => true, 'keuangan' => true, 'iuran' => false]
+     * Super Admin selalu mendapatkan status aktif (true) untuk seluruh modul.
      */
     public function getActiveKeys(?\App\Models\Rt $rt = null): array
     {
+        // Super Admin selalu memiliki semua modul terbuka
+        if (auth()->check()) {
+            $user = auth()->user();
+            if (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) {
+                $allKeys = [];
+                foreach (self::DEFAULT_MODULES as $def) {
+                    $allKeys[$def['key']] = true;
+                }
+                return $allKeys;
+            }
+        }
+
         if (! Schema::hasTable('system_modules')) {
             $keys = collect(self::DEFAULT_MODULES)->pluck('is_active', 'key')->toArray();
         } else {
