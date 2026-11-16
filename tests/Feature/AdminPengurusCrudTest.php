@@ -248,4 +248,56 @@ class AdminPengurusCrudTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $superAdmin->id]);
     }
+
+    public function test_admin_can_update_pengurus_keeping_same_email(): void
+    {
+        $staf = User::factory()->create([
+            'name' => 'Odah Sekretaris',
+            'jabatan' => 'Sekretaris',
+            'email' => 'odah@rt.local',
+            'created_by' => $this->admin->id,
+            'rt' => '14',
+            'rt_id' => $this->admin->rt_id,
+        ]);
+
+        $response = $this->actingAs($this->admin)->put("/admin/pengurus/{$staf->id}", [
+            'name' => 'Odah Sekretaris Updated',
+            'jabatan' => 'Sekretaris',
+            'email' => 'odah@rt.local', // SAME EMAIL
+            'no_hp' => '08123456789',
+            'password' => '',
+            'password_confirmation' => '',
+            'permissions' => ['penduduk'],
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+        $this->assertEquals('Odah Sekretaris Updated', $staf->fresh()->name);
+    }
+
+    public function test_admin_can_update_seeded_user_with_null_created_by(): void
+    {
+        $siti = User::factory()->create([
+            'name' => 'Siti Bendahara',
+            'jabatan' => 'Bendahara RT',
+            'email' => 'siti@rt.local',
+            'rt' => '14',
+            'rt_id' => $this->admin->rt_id,
+            'created_by' => null,
+        ]);
+
+        $response = $this->actingAs($this->admin)->put("/admin/pengurus/{$siti->id}", [
+            'name' => 'Siti Bendahara Updated',
+            'jabatan' => 'Bendahara RT',
+            'email' => 'siti@rt.local',
+            'no_hp' => '08123456789',
+            'password' => '',
+            'password_confirmation' => '',
+            'permissions' => ['iuran', 'keuangan'],
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+        $this->assertEquals('Siti Bendahara Updated', $siti->fresh()->name);
+    }
 }

@@ -14,7 +14,8 @@ class UpdatePengurusRequest extends FormRequest
 
     public function rules(): array
     {
-        $userId = $this->route('penguru')?->id ?? $this->route('pengurus')?->id ?? $this->route('user')?->id;
+        $target = $this->route('pengurus') ?? $this->route('penguru') ?? $this->route('user');
+        $userId = is_object($target) ? ($target->id ?? null) : $target;
 
         return [
             'name' => ['required', 'string', 'max:100'],

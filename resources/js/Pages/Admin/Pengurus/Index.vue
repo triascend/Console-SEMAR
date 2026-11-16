@@ -108,6 +108,13 @@ const togglePermission = (key) => {
     }
 };
 
+const closeModal = () => {
+    showModal.value = false;
+    editingPengurus.value = null;
+    form.reset();
+    form.clearErrors();
+};
+
 const openCreateModal = () => {
     editingPengurus.value = null;
     form.reset();
@@ -122,7 +129,7 @@ const openEditModal = (item) => {
     form.clearErrors();
     form.name = item.name;
     form.jabatan = item.jabatan || 'Pengurus RT';
-    form.role = 'admin';
+    form.role = item.role || 'admin';
     form.email = item.email;
     form.no_hp = item.no_hp || '';
     form.password = '';
@@ -134,15 +141,16 @@ const openEditModal = (item) => {
 const savePengurus = () => {
     if (editingPengurus.value) {
         form.put(route('admin.pengurus.update', editingPengurus.value.id), {
+            preserveScroll: true,
             onSuccess: () => {
-                showModal.value = false;
+                closeModal();
             },
         });
     } else {
         form.post(route('admin.pengurus.store'), {
+            preserveScroll: true,
             onSuccess: () => {
-                showModal.value = false;
-                form.reset();
+                closeModal();
             },
         });
     }
@@ -416,7 +424,7 @@ const getJabatanBadge = (jabatan) => {
 
         <!-- Modal Tambah/Edit Pengurus -->
         <Teleport to="body">
-            <div v-if="showModal" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
+            <div v-if="showModal" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="closeModal">
                 <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-start justify-between gap-4 mb-4">
                     <div>
@@ -429,13 +437,33 @@ const getJabatanBadge = (jabatan) => {
                     </div>
                     <button
                         type="button"
-                        @click="showModal = false"
+                        @click="closeModal"
                         class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
+                </div>
+
+                <!-- Notification inside modal if error occurs -->
+                <div v-if="$page.props.flash?.error" class="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl flex items-center gap-2">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>{{ $page.props.flash.error }}</span>
+                </div>
+
+                <div v-if="form.hasErrors" class="mb-4 p-3.5 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl flex items-start gap-2.5">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div>
+                        <div class="font-bold">Gagal Menyimpan Data:</div>
+                        <ul class="list-disc list-inside mt-1 space-y-0.5 text-[11px]">
+                            <li v-for="(err, field) in form.errors" :key="field">{{ err }}</li>
+                        </ul>
+                    </div>
                 </div>
 
                 <form @submit.prevent="savePengurus" class="space-y-4">
@@ -592,7 +620,7 @@ const getJabatanBadge = (jabatan) => {
                     <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
                         <button
                             type="button"
-                            @click="showModal = false"
+                            @click="closeModal"
                             class="px-4 py-2.5 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
                         >
                             Batal
@@ -600,9 +628,9 @@ const getJabatanBadge = (jabatan) => {
                         <button
                             type="submit"
                             :disabled="form.processing"
-                            class="px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                            class="px-5 py-2.5 bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-xs transition"
                         >
-                            {{ form.processing ? 'Menyimpan...' : 'Simpan Akun & Izin' }}
+                            {{ form.processing ? 'Menyimpan...' : (editingPengurus ? 'Simpan Perubahan' : 'Simpan Akun & Izin') }}
                         </button>
                     </div>
                 </form>

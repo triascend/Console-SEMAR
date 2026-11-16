@@ -36,9 +36,17 @@ class PengurusController extends Controller
         // 2. Only show members of this RT (created by this RT's admin/Ketua RT or the Ketua RT themselves)
         if (! $user?->isSuperAdmin()) {
             $rtAdminId = $user ? $user->getRtAdminId() : 0;
-            $query->where(function ($q) use ($rtAdminId) {
-                $q->where('id', $rtAdminId)
-                  ->orWhere('created_by', $rtAdminId);
+            $rtId = $user?->rt_id;
+
+            $query->where(function ($q) use ($rtAdminId, $rtId) {
+                if ($rtId) {
+                    $q->where('rt_id', $rtId)
+                      ->orWhere('id', $rtAdminId)
+                      ->orWhere('created_by', $rtAdminId);
+                } else {
+                    $q->where('id', $rtAdminId)
+                      ->orWhere('created_by', $rtAdminId);
+                }
             });
         }
 
@@ -105,7 +113,10 @@ class PengurusController extends Controller
         // Only allow updating members of own RT
         if (! $user?->isSuperAdmin()) {
             $rtAdminId = $user->getRtAdminId();
-            if ($pengurus->id !== $rtAdminId && $pengurus->created_by !== $rtAdminId) {
+            $sameRt = ($user->rt_id && $pengurus->rt_id === $user->rt_id);
+            $isCreatedByOrSelf = ($pengurus->id === $rtAdminId || $pengurus->created_by === $rtAdminId || $pengurus->id === $user->id);
+
+            if (! $sameRt && ! $isCreatedByOrSelf) {
                 abort(403, 'Anda tidak memiliki hak untuk mengubah akun pengurus di luar RT Anda.');
             }
         }
@@ -140,10 +151,17 @@ class PengurusController extends Controller
             return redirect()->back()->with('error', 'Akun Super Admin tidak dapat dihapus oleh Admin RT.');
         }
 
+        if ($pengurus->isKetuaRT() && ! $user?->isSuperAdmin() && ! $user?->isKetuaRT()) {
+            return redirect()->back()->with('error', 'Hanya Ketua RT atau Super Admin yang dapat menghapus akun Ketua RT.');
+        }
+
         // Only allow deleting staff members of own RT
         if (! $user?->isSuperAdmin()) {
             $rtAdminId = $user->getRtAdminId();
-            if ($pengurus->created_by !== $rtAdminId) {
+            $sameRt = ($user->rt_id && $pengurus->rt_id === $user->rt_id);
+            $isCreatedBy = ($pengurus->created_by === $rtAdminId);
+
+            if (! $sameRt && ! $isCreatedBy) {
                 abort(403, 'Anda tidak memiliki hak untuk menghapus akun pengurus di luar RT Anda.');
             }
         }
