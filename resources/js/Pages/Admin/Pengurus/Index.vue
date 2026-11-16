@@ -108,6 +108,22 @@ const togglePermission = (key) => {
     }
 };
 
+let isBackdropMouseDown = false;
+
+const handleBackdropMouseDown = (e) => {
+    isBackdropMouseDown = (e.target === e.currentTarget);
+};
+
+const handleBackdropMouseUp = (e) => {
+    const selection = window.getSelection();
+    const hasSelection = selection && selection.toString().trim().length > 0;
+
+    if (isBackdropMouseDown && e.target === e.currentTarget && !hasSelection) {
+        closeModal();
+    }
+    isBackdropMouseDown = false;
+};
+
 const closeModal = () => {
     showModal.value = false;
     editingPengurus.value = null;
@@ -424,8 +440,17 @@ const getJabatanBadge = (jabatan) => {
 
         <!-- Modal Tambah/Edit Pengurus -->
         <Teleport to="body">
-            <div v-if="showModal" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="closeModal">
-                <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto">
+            <div
+                v-if="showModal"
+                class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+                @mousedown="handleBackdropMouseDown"
+                @mouseup="handleBackdropMouseUp"
+            >
+                <div
+                    class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto"
+                    @mousedown.stop
+                    @click.stop
+                >
                 <div class="flex items-start justify-between gap-4 mb-4">
                     <div>
                         <h3 class="text-lg font-bold text-slate-900">

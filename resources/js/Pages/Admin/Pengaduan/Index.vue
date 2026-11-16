@@ -23,6 +23,18 @@ const handleFilter = (status = currentStatus.value) => {
 // Modal Detail & Tindak Lanjut
 const selectedItem = ref(null);
 const showModal = ref(false);
+let isBackdropMouseDown = false;
+const handleBackdropMouseDown = (e) => {
+    isBackdropMouseDown = (e.target === e.currentTarget);
+};
+const handleBackdropMouseUp = (e) => {
+    const selection = window.getSelection();
+    const hasSelection = selection && selection.toString().trim().length > 0;
+    if (isBackdropMouseDown && e.target === e.currentTarget && !hasSelection) {
+        showModal.value = false;
+    }
+    isBackdropMouseDown = false;
+};
 
 const updateForm = useForm({
     status: 'Menunggu',
@@ -316,8 +328,17 @@ const getStatusBadge = (status) => {
 
         <!-- Modal Detail & Tanggapan Admin -->
         <Teleport to="body">
-            <div v-if="showModal && selectedItem" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
-                <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto my-8 border border-sky-100">
+            <div
+                v-if="showModal && selectedItem"
+                class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+                @mousedown="handleBackdropMouseDown"
+                @mouseup="handleBackdropMouseUp"
+            >
+                <div
+                    class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto my-8 border border-sky-100"
+                    @mousedown.stop
+                    @click.stop
+                >
                     <!-- Header Modal -->
                     <div class="flex items-start justify-between border-b border-sky-100 pb-4 mb-4">
                         <div>

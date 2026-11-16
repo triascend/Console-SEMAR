@@ -21,6 +21,18 @@ const handleFilter = () => {
 
 // Modal Record State
 const showModal = ref(false);
+let isBackdropMouseDown = false;
+const handleBackdropMouseDown = (e) => {
+    isBackdropMouseDown = (e.target === e.currentTarget);
+};
+const handleBackdropMouseUp = (e) => {
+    const selection = window.getSelection();
+    const hasSelection = selection && selection.toString().trim().length > 0;
+    if (isBackdropMouseDown && e.target === e.currentTarget && !hasSelection) {
+        showModal.value = false;
+    }
+    isBackdropMouseDown = false;
+};
 const form = useForm({
     jenis_transaksi: 'Masuk',
     kategori: '',
@@ -264,8 +276,17 @@ const deleteTransaksi = (item) => {
 
         <!-- Modal Record Transaksi -->
         <Teleport to="body">
-            <div v-if="showModal" class="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
-                <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl my-auto border border-sky-100">
+            <div
+                v-if="showModal"
+                class="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+                @mousedown="handleBackdropMouseDown"
+                @mouseup="handleBackdropMouseUp"
+            >
+                <div
+                    class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl my-auto border border-sky-100"
+                    @mousedown.stop
+                    @click.stop
+                >
                     <h3 class="text-lg font-bold text-slate-900 mb-1">Catat Transaksi Kas Baru</h3>
                     <p class="text-xs text-slate-500 mb-6">Pemasukan iuran atau pengeluaran operasional lingkungan RT.</p>
 
