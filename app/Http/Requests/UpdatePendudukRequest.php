@@ -53,14 +53,25 @@ class UpdatePendudukRequest extends FormRequest
             'agama' => ['nullable', 'string', 'max:30'],
             'status_perkawinan' => ['nullable', 'string', 'max:30'],
             'pekerjaan' => ['nullable', 'string', 'max:100'],
+            'pendidikan_terakhir' => ['nullable', 'string', 'max:50'],
+            'golongan_darah' => ['nullable', 'string', 'max:10'],
             'hubungan_keluarga' => ['nullable', 'string', 'max:50'],
             'status_warga' => ['required', 'string', 'in:Tetap,Pendatang,Lokal'],
             'alamat_domisili' => ['required', 'string', 'max:255'],
             'alamat_ktp' => ['nullable', 'string', 'max:255'],
             'alamat_rumah' => ['nullable', 'string', 'max:255'],
             'blok_rumah' => ['nullable', 'string', 'max:255'],
-            'no_hp' => ['nullable', 'string', 'max:20'],
+            'no_hp' => ['nullable', 'string', 'max:25'],
             'foto_ktp' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
+            'foto_kk' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
+
+            // Data Pelengkap Khusus Pendatang
+            'alasan_menetap' => ['nullable', 'string', 'max:100'],
+            'nama_pemilik_hunian' => ['nullable', 'string', 'max:100'],
+            'no_hp_pemilik' => ['nullable', 'string', 'max:25'],
+            'tanggal_mulai_menetap' => ['nullable', 'date'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+            'status_aktif' => ['nullable', 'string', 'max:30'],
         ];
     }
 
@@ -72,9 +83,11 @@ class UpdatePendudukRequest extends FormRequest
             'no_kk.digits' => 'Nomor Kartu Keluarga (KK) harus tepat 16 digit angka.',
             'nama_lengkap.required' => 'Nama lengkap warga wajib diisi.',
             'status_warga.required' => 'Status warga wajib dipilih.',
-            'alamat_domisili.required' => 'Alamat domisili warga di RT 02 / RW 03 wajib diisi.',
+            'alamat_domisili.required' => 'Alamat domisili warga wajib diisi.',
             'foto_ktp.image' => 'File foto KTP harus berupa gambar (JPG, JPEG, PNG, atau WEBP).',
             'foto_ktp.max' => 'Ukuran foto KTP maksimal 3 MB.',
+            'foto_kk.image' => 'File foto Kartu Keluarga (KK) harus berupa gambar (JPG, JPEG, PNG, atau WEBP).',
+            'foto_kk.max' => 'Ukuran foto KK maksimal 3 MB.',
         ];
     }
 }

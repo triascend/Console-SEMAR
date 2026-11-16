@@ -263,91 +263,93 @@ const deleteTransaksi = (item) => {
         </div>
 
         <!-- Modal Record Transaksi -->
-        <div v-if="showModal" class="fixed inset-0 z-50 bg-sky-950/20 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl my-8 border border-sky-100">
-                <h3 class="text-lg font-bold text-slate-900 mb-1">Catat Transaksi Kas Baru</h3>
-                <p class="text-xs text-slate-500 mb-6">Pemasukan iuran atau pengeluaran operasional lingkungan RT.</p>
+        <Teleport to="body">
+            <div v-if="showModal" class="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
+                <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl my-auto border border-sky-100">
+                    <h3 class="text-lg font-bold text-slate-900 mb-1">Catat Transaksi Kas Baru</h3>
+                    <p class="text-xs text-slate-500 mb-6">Pemasukan iuran atau pengeluaran operasional lingkungan RT.</p>
 
-                <form @submit.prevent="saveTransaksi" class="space-y-4">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Transaksi</label>
-                            <select
-                                v-model="form.jenis_transaksi"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-semibold"
-                                :class="form.jenis_transaksi === 'Masuk' ? 'text-emerald-700' : 'text-rose-700'"
-                            >
-                                <option value="Masuk">Pemasukan (Masuk)</option>
-                                <option value="Keluar">Pengeluaran (Keluar)</option>
-                            </select>
+                    <form @submit.prevent="saveTransaksi" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Transaksi</label>
+                                <select
+                                    v-model="form.jenis_transaksi"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-semibold"
+                                    :class="form.jenis_transaksi === 'Masuk' ? 'text-emerald-700' : 'text-rose-700'"
+                                >
+                                    <option value="Masuk">Pemasukan (Masuk)</option>
+                                    <option value="Keluar">Pengeluaran (Keluar)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Transaksi</label>
+                                <input
+                                    type="date"
+                                    v-model="form.tanggal_transaksi"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="form.errors.tanggal_transaksi" class="mt-1 text-xs text-rose-600">{{ form.errors.tanggal_transaksi }}</p>
+                            </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Transaksi</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Transaksi</label>
                             <input
-                                type="date"
-                                v-model="form.tanggal_transaksi"
+                                type="text"
+                                v-model="form.kategori"
+                                placeholder="Contoh: Iuran Bulanan Warga, Perbaikan Gapura, dll."
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
-                            <p v-if="form.errors.tanggal_transaksi" class="mt-1 text-xs text-rose-600">{{ form.errors.tanggal_transaksi }}</p>
+                            <p v-if="form.errors.kategori" class="mt-1 text-xs text-rose-600">{{ form.errors.kategori }}</p>
                         </div>
-                    </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Transaksi</label>
-                        <input
-                            type="text"
-                            v-model="form.kategori"
-                            placeholder="Contoh: Iuran Bulanan Warga, Perbaikan Gapura, dll."
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                        />
-                        <p v-if="form.errors.kategori" class="mt-1 text-xs text-rose-600">{{ form.errors.kategori }}</p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rupiah)</label>
-                        <div class="relative">
-                            <span class="absolute left-3.5 top-2.5 text-sm font-bold text-slate-400">Rp</span>
-                            <input
-                                type="number"
-                                step="100"
-                                v-model="form.nominal"
-                                placeholder="150000"
-                                class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-sky-200 text-sm font-mono font-bold focus:ring-2 focus:ring-sky-500"
-                            />
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rupiah)</label>
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-2.5 text-sm font-bold text-slate-400">Rp</span>
+                                <input
+                                    type="number"
+                                    step="100"
+                                    v-model="form.nominal"
+                                    placeholder="150000"
+                                    class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-sky-200 text-sm font-mono font-bold focus:ring-2 focus:ring-sky-500"
+                                />
+                            </div>
+                            <p v-if="form.errors.nominal" class="mt-1 text-xs text-rose-600">{{ form.errors.nominal }}</p>
                         </div>
-                        <p v-if="form.errors.nominal" class="mt-1 text-xs text-rose-600">{{ form.errors.nominal }}</p>
-                    </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Tambahan (Opsional)</label>
-                        <textarea
-                            v-model="form.keterangan"
-                            rows="3"
-                            placeholder="Catatan kwitansi, rincian nota, atau sumber dana..."
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                        ></textarea>
-                        <p v-if="form.errors.keterangan" class="mt-1 text-xs text-rose-600">{{ form.errors.keterangan }}</p>
-                    </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Tambahan (Opsional)</label>
+                            <textarea
+                                v-model="form.keterangan"
+                                rows="3"
+                                placeholder="Catatan kwitansi, rincian nota, atau sumber dana..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                            ></textarea>
+                            <p v-if="form.errors.keterangan" class="mt-1 text-xs text-rose-600">{{ form.errors.keterangan }}</p>
+                        </div>
 
-                    <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
-                        <button
-                            type="button"
-                            @click="showModal = false"
-                            class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
-                        >
-                            Batal
-                        </button>
-                        <button
-                            type="submit"
-                            :disabled="form.processing"
-                            class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs transition"
-                        >
-                            {{ form.processing ? 'Menyimpan...' : 'Simpan Transaksi' }}
-                        </button>
-                    </div>
-                </form>
+                        <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
+                            <button
+                                type="button"
+                                @click="showModal = false"
+                                class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="form.processing"
+                                class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                            >
+                                {{ form.processing ? 'Menyimpan...' : 'Simpan Transaksi' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </Teleport>
     </div>
 </template>

@@ -60,6 +60,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/penduduk', [\App\Http\Controllers\Admin\PendudukController::class, 'store'])->name('penduduk.store');
         Route::put('/penduduk/{penduduk}', [\App\Http\Controllers\Admin\PendudukController::class, 'update'])->name('penduduk.update');
         Route::delete('/penduduk/{penduduk}', [\App\Http\Controllers\Admin\PendudukController::class, 'destroy'])->name('penduduk.destroy');
+        Route::put('/penduduk/{penduduk}/validasi', [\App\Http\Controllers\Admin\PendudukController::class, 'validasi'])->name('penduduk.validasi');
     });
 
     // Modul Keuangan (Kas RT) - Optional Add-on Module

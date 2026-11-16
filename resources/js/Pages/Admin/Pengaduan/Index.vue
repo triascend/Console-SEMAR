@@ -315,104 +315,106 @@ const getStatusBadge = (status) => {
         </div>
 
         <!-- Modal Detail & Tanggapan Admin -->
-        <div v-if="showModal && selectedItem" class="fixed inset-0 z-50 bg-sky-950/20 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
-            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-xl max-h-[90vh] overflow-y-auto my-8 border border-sky-100">
-                <!-- Header Modal -->
-                <div class="flex items-start justify-between border-b border-sky-100 pb-4 mb-4">
-                    <div>
-                        <span class="text-xs font-bold text-sky-600 uppercase tracking-wider">Tindak Lanjut Aduan</span>
-                        <h2 class="text-xl font-bold font-mono text-slate-900 tracking-wide">{{ selectedItem.tracking_id }}</h2>
-                    </div>
-                    <button @click="showModal = false" class="text-slate-400 hover:text-slate-600 p-1">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-
-                <div class="space-y-4">
-                    <!-- Data Pelapor & Waktu -->
-                    <div class="p-3 bg-sky-50/50 rounded-xl text-xs grid grid-cols-2 gap-2 border border-sky-100">
+        <Teleport to="body">
+            <div v-if="showModal && selectedItem" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
+                <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto my-8 border border-sky-100">
+                    <!-- Header Modal -->
+                    <div class="flex items-start justify-between border-b border-sky-100 pb-4 mb-4">
                         <div>
-                            <span class="text-slate-500 block">Warga Pelapor</span>
-                            <span class="font-bold text-slate-900">{{ selectedItem.penduduk?.nama_lengkap }} ({{ selectedItem.penduduk?.blok_rumah }})</span>
+                            <span class="text-xs font-bold text-sky-600 uppercase tracking-wider">Tindak Lanjut Aduan</span>
+                            <h2 class="text-xl font-bold font-mono text-slate-900 tracking-wide">{{ selectedItem.tracking_id }}</h2>
                         </div>
-                        <div>
-                            <span class="text-slate-500 block">Waktu Submit</span>
-                            <span class="font-semibold text-slate-900">{{ selectedItem.created_at }}</span>
-                        </div>
+                        <button @click="showModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
                     </div>
 
-                    <!-- Judul & Deskripsi -->
-                    <div>
-                        <h3 class="font-bold text-slate-900 text-base mb-1">{{ selectedItem.judul_laporan }}</h3>
-                        <p class="text-sm text-slate-700 bg-sky-50/30 p-3.5 rounded-xl border border-sky-100 whitespace-pre-line leading-relaxed">
-                            {{ selectedItem.deskripsi }}
-                        </p>
-                    </div>
-
-                    <!-- Foto Bukti -->
-                    <div v-if="selectedItem.foto_bukti_url">
-                        <span class="text-xs font-semibold text-slate-500 block mb-1">Foto Bukti Lapangan:</span>
-                        <a :href="selectedItem.foto_bukti_url" target="_blank" title="Klik untuk buka ukuran penuh">
-                            <img
-                                :src="selectedItem.foto_bukti_url"
-                                alt="Bukti"
-                                class="max-h-60 w-auto rounded-xl object-contain border border-sky-100 shadow-xs hover:opacity-95"
-                            />
-                        </a>
-                    </div>
-
-                    <!-- Update Status Form -->
-                    <form @submit.prevent="saveStatus" class="border-t border-sky-100 pt-4 space-y-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-900 mb-1">Ubah Status Aduan</label>
-                            <select
-                                v-model="updateForm.status"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm font-semibold focus:ring-2 focus:ring-sky-500"
-                            >
-                                <option value="Menunggu">Menunggu (Antrian)</option>
-                                <option value="Diproses">Diproses (Sedang ditindaklanjuti)</option>
-                                <option value="Selesai">Selesai (Penanganan tuntas)</option>
-                                <option value="Ditolak">Ditolak (Tidak dapat diproses)</option>
-                            </select>
+                    <div class="space-y-4">
+                        <!-- Data Pelapor & Waktu -->
+                        <div class="p-3 bg-sky-50/50 rounded-xl text-xs grid grid-cols-2 gap-2 border border-sky-100">
+                            <div>
+                                <span class="text-slate-500 block">Warga Pelapor</span>
+                                <span class="font-bold text-slate-900">{{ selectedItem.penduduk?.nama_lengkap }} ({{ selectedItem.penduduk?.blok_rumah }})</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">Waktu Submit</span>
+                                <span class="font-semibold text-slate-900">{{ selectedItem.created_at }}</span>
+                            </div>
                         </div>
 
+                        <!-- Judul & Deskripsi -->
                         <div>
-                            <label class="block text-xs font-bold text-slate-900 mb-1">
-                                Tanggapan / Keterangan Resmi Pengurus RT
-                            </label>
-                            <p class="text-[11px] text-slate-500 mb-1.5">
-                                Tanggapan ini akan langsung dapat dibaca oleh warga saat memeriksa status resi pelacakan.
+                            <h3 class="font-bold text-slate-900 text-base mb-1">{{ selectedItem.judul_laporan }}</h3>
+                            <p class="text-sm text-slate-700 bg-sky-50/30 p-3.5 rounded-xl border border-sky-100 whitespace-pre-line leading-relaxed">
+                                {{ selectedItem.deskripsi }}
                             </p>
-                            <textarea
-                                v-model="updateForm.tanggapan_admin"
-                                rows="3"
-                                placeholder="Tuliskan tindakan yang telah diambil atau penjelasan status pengaduan..."
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                            ></textarea>
-                            <p v-if="updateForm.errors.tanggapan_admin" class="mt-1 text-xs text-rose-600">{{ updateForm.errors.tanggapan_admin }}</p>
                         </div>
 
-                        <div class="flex justify-end gap-2 pt-2">
-                            <button
-                                type="button"
-                                @click="showModal = false"
-                                class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                :disabled="updateForm.processing"
-                                class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
-                            >
-                                {{ updateForm.processing ? 'Menyimpan...' : 'Perbarui Status' }}
-                            </button>
+                        <!-- Foto Bukti -->
+                        <div v-if="selectedItem.foto_bukti_url">
+                            <span class="text-xs font-semibold text-slate-500 block mb-1">Foto Bukti Lapangan:</span>
+                            <a :href="selectedItem.foto_bukti_url" target="_blank" title="Klik untuk buka ukuran penuh">
+                                <img
+                                    :src="selectedItem.foto_bukti_url"
+                                    alt="Bukti"
+                                    class="max-h-60 w-auto rounded-xl object-contain border border-sky-100 shadow-xs hover:opacity-95"
+                                />
+                            </a>
                         </div>
-                    </form>
+
+                        <!-- Update Status Form -->
+                        <form @submit.prevent="saveStatus" class="border-t border-sky-100 pt-4 space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-900 mb-1">Ubah Status Aduan</label>
+                                <select
+                                    v-model="updateForm.status"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm font-semibold focus:ring-2 focus:ring-sky-500"
+                                >
+                                    <option value="Menunggu">Menunggu (Antrian)</option>
+                                    <option value="Diproses">Diproses (Sedang ditindaklanjuti)</option>
+                                    <option value="Selesai">Selesai (Penanganan tuntas)</option>
+                                    <option value="Ditolak">Ditolak (Tidak dapat diproses)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-900 mb-1">
+                                    Tanggapan / Keterangan Resmi Pengurus RT
+                                </label>
+                                <p class="text-[11px] text-slate-500 mb-1.5">
+                                    Tanggapan ini akan langsung dapat dibaca oleh warga saat memeriksa status resi pelacakan.
+                                </p>
+                                <textarea
+                                    v-model="updateForm.tanggapan_admin"
+                                    rows="3"
+                                    placeholder="Tuliskan tindakan yang telah diambil atau penjelasan status pengaduan..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                ></textarea>
+                                <p v-if="updateForm.errors.tanggapan_admin" class="mt-1 text-xs text-rose-600">{{ updateForm.errors.tanggapan_admin }}</p>
+                            </div>
+
+                            <div class="flex justify-end gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    @click="showModal = false"
+                                    class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    :disabled="updateForm.processing"
+                                    class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                                >
+                                    {{ updateForm.processing ? 'Menyimpan...' : 'Perbarui Status' }}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </div>
 </template>

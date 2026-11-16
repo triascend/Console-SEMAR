@@ -415,8 +415,9 @@ const getJabatanBadge = (jabatan) => {
         </div>
 
         <!-- Modal Tambah/Edit Pengurus -->
-        <div v-if="showModal" class="fixed inset-0 z-50 bg-sky-950/30 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
-            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-xl my-8 border border-sky-100">
+        <Teleport to="body">
+            <div v-if="showModal" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModal = false">
+                <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-start justify-between gap-4 mb-4">
                     <div>
                         <h3 class="text-lg font-bold text-slate-900">
@@ -607,5 +608,6 @@ const getJabatanBadge = (jabatan) => {
                 </form>
             </div>
         </div>
+        </Teleport>
     </div>
 </template>

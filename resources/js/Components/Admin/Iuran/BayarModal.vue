@@ -86,10 +86,11 @@ const submitBayar = () => {
 </script>
 
 <template>
-    <div
-        v-if="show && resident"
-        class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 transition-all"
-    >
+    <Teleport to="body">
+        <div
+            v-if="show && resident"
+            class="fixed inset-0 z-[9999] overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 transition-all"
+        >
         <div class="relative bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-sky-100 max-h-[92vh] flex flex-col">
             <!-- Header Modal -->
             <div class="flex items-start justify-between pb-4 border-b border-sky-100 shrink-0">
@@ -278,4 +279,5 @@ const submitBayar = () => {
             </form>
         </div>
     </div>
+    </Teleport>
 </template>

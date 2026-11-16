@@ -466,8 +466,9 @@ const toggleStatusRt = (rt) => {
         </div>
 
         <!-- Modal Daftarkan RT Baru -->
-        <div v-if="showCreateModal" class="fixed inset-0 z-50 bg-sky-950/30 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showCreateModal = false">
-            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-xl my-8 border border-sky-100">
+        <Teleport to="body">
+            <div v-if="showCreateModal" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showCreateModal = false">
+                <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-start justify-between gap-4 mb-4">
                     <div>
                         <h3 class="text-lg font-bold text-slate-900">Daftarkan Unit RT Baru</h3>
@@ -683,10 +684,12 @@ const toggleStatusRt = (rt) => {
                 </form>
             </div>
         </div>
+        </Teleport>
 
         <!-- Modal Edit Identitas RT -->
-        <div v-if="showEditModal" class="fixed inset-0 z-50 bg-sky-950/30 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showEditModal = false">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl my-8 border border-sky-100">
+        <Teleport to="body">
+            <div v-if="showEditModal" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showEditModal = false">
+                <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-start justify-between gap-4 mb-4">
                     <div>
                         <h3 class="text-lg font-bold text-slate-900">Edit Identitas RT</h3>
@@ -825,77 +828,80 @@ const toggleStatusRt = (rt) => {
                 </form>
             </div>
         </div>
+        </Teleport>
 
         <!-- Modal Atur Modul RT -->
-        <div v-if="showModulesModal" class="fixed inset-0 z-50 bg-sky-950/30 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModulesModal = false">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl my-8 border border-sky-100">
-                <div class="flex items-start justify-between gap-4 mb-4">
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900">
-                            Atur Modul: {{ targetRt?.nama_rt }}
-                        </h3>
-                        <p class="text-xs text-slate-500">
-                            Pilih modul apa saja yang diizinkan untuk unit {{ targetRt?.nama_rt }}.
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        @click="showModulesModal = false"
-                        class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
-                    >
-                        ✕
-                    </button>
-                </div>
-
-                <form @submit.prevent="saveModules" class="space-y-4">
-                    <div class="space-y-2.5">
-                        <div
-                            v-for="mod in availableModules"
-                            :key="mod.key"
-                            @click="toggleModule(mod.key)"
-                            class="p-3.5 rounded-xl border cursor-pointer transition flex items-start gap-3 select-none"
-                            :class="modulesForm.modules[mod.key]
-                                ? 'bg-sky-50/70 border-sky-300 ring-1 ring-sky-300'
-                                : 'bg-white border-slate-200 hover:border-sky-200'"
-                        >
-                            <input
-                                type="checkbox"
-                                :checked="modulesForm.modules[mod.key]"
-                                @click.stop="toggleModule(mod.key)"
-                                class="mt-0.5 rounded border-sky-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
-                            />
-                            <div class="min-w-0">
-                                <div class="text-xs font-bold text-slate-800 flex items-center gap-2">
-                                    <span>{{ mod.name }}</span>
-                                    <span v-if="mod.is_core" class="text-[10px] font-bold px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded">
-                                        Modul Inti
-                                    </span>
-                                </div>
-                                <div class="text-[11px] text-slate-500 leading-tight mt-0.5">
-                                    {{ mod.description }}
-                                </div>
-                            </div>
+        <Teleport to="body">
+            <div v-if="showModulesModal" class="fixed inset-0 z-[9999] bg-sky-950/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="showModulesModal = false">
+                <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto">
+                    <div class="flex items-start justify-between gap-4 mb-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">
+                                Atur Modul: {{ targetRt?.nama_rt }}
+                            </h3>
+                            <p class="text-xs text-slate-500">
+                                Pilih modul apa saja yang diizinkan untuk unit {{ targetRt?.nama_rt }}.
+                            </p>
                         </div>
-                    </div>
-
-                    <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
                         <button
                             type="button"
                             @click="showModulesModal = false"
-                            class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
+                            class="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
                         >
-                            Batal
-                        </button>
-                        <button
-                            type="submit"
-                            :disabled="modulesForm.processing"
-                            class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
-                        >
-                            {{ modulesForm.processing ? 'Menyimpan...' : 'Terapkan Lisensi Modul' }}
+                            ✕
                         </button>
                     </div>
-                </form>
+
+                    <form @submit.prevent="saveModules" class="space-y-4">
+                        <div class="space-y-2.5">
+                            <div
+                                v-for="mod in availableModules"
+                                :key="mod.key"
+                                @click="toggleModule(mod.key)"
+                                class="p-3.5 rounded-xl border cursor-pointer transition flex items-start gap-3 select-none"
+                                :class="modulesForm.modules[mod.key]
+                                    ? 'bg-sky-50/70 border-sky-300 ring-1 ring-sky-300'
+                                    : 'bg-white border-slate-200 hover:border-sky-200'"
+                            >
+                                <input
+                                    type="checkbox"
+                                    :checked="modulesForm.modules[mod.key]"
+                                    @click.stop="toggleModule(mod.key)"
+                                    class="mt-0.5 rounded border-sky-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
+                                />
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-slate-800 flex items-center gap-2">
+                                        <span>{{ mod.name }}</span>
+                                        <span v-if="mod.is_core" class="text-[10px] font-bold px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded">
+                                            Modul Inti
+                                        </span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 leading-tight mt-0.5">
+                                        {{ mod.description }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
+                            <button
+                                type="button"
+                                @click="showModulesModal = false"
+                                class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-sky-50 rounded-xl transition"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="modulesForm.processing"
+                                class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                            >
+                                {{ modulesForm.processing ? 'Menyimpan...' : 'Terapkan Lisensi Modul' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </Teleport>
     </div>
 </template>
