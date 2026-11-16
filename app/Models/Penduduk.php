@@ -25,6 +25,8 @@ class Penduduk extends Model
         'agama',
         'status_perkawinan',
         'pekerjaan',
+        'pendidikan_terakhir',
+        'golongan_darah',
         'hubungan_keluarga',
         'status_warga',
         'alamat_ktp',
@@ -32,17 +34,26 @@ class Penduduk extends Model
         'alamat_rumah',
         'blok_rumah',
         'no_hp',
+        'nama_pemilik_hunian',
+        'no_hp_pemilik',
+        'tanggal_mulai_menetap',
+        'alasan_menetap',
+        'status_aktif',
+        'catatan',
         'foto_ktp',
+        'foto_kk',
     ];
 
     protected $appends = [
         'foto_ktp_url',
+        'foto_kk_url',
     ];
 
     protected function casts(): array
     {
         return [
             'tanggal_lahir' => 'date:Y-m-d',
+            'tanggal_mulai_menetap' => 'date:Y-m-d',
         ];
     }
 
@@ -62,7 +73,29 @@ class Penduduk extends Model
             return null;
         }
 
+        if (str_starts_with($this->foto_ktp, 'data:image') || str_starts_with($this->foto_ktp, 'http')) {
+            return $this->foto_ktp;
+        }
+
         return Storage::disk('public')->url($this->foto_ktp);
+    }
+
+    public function getFotoKkUrlAttribute(): ?string
+    {
+        if (! $this->foto_kk) {
+            return null;
+        }
+
+        if (str_starts_with($this->foto_kk, 'data:image') || str_starts_with($this->foto_kk, 'http')) {
+            return $this->foto_kk;
+        }
+
+        return Storage::disk('public')->url($this->foto_kk);
+    }
+
+    public function getAlamatRumahAttribute(): ?string
+    {
+        return $this->attributes['alamat_rumah'] ?? $this->attributes['alamat_domisili'] ?? null;
     }
 
     public function getAlamatDomisiliAttribute(): ?string

@@ -17,19 +17,52 @@ class Rt extends Model
 
     protected $fillable = [
         'nama_rt',
+        'nama_rw',
         'nomor_rt',
         'nomor_rw',
         'nama_lingkungan',
         'kelurahan',
         'kecamatan',
+        'kota',
         'kabupaten_kota',
         'provinsi',
+        'kode_pos',
+        'nama_ketua_rt',
+        'no_hp_ketua_rt',
         'slug',
         'logo',
         'modules',
         'status_aktif',
         'keterangan',
     ];
+
+    public function getKabupatenKotaAttribute($value): ?string
+    {
+        return $value ?: $this->kota;
+    }
+
+    public function getKotaAttribute($value): ?string
+    {
+        return $value ?: $this->attributes['kabupaten_kota'] ?? null;
+    }
+
+    public function getNomorRtAttribute($value): string
+    {
+        if (! empty($value)) {
+            return (string) $value;
+        }
+        $digits = preg_replace('/\D/', '', $this->nama_rt ?? '');
+        return ! empty($digits) ? $digits : '14';
+    }
+
+    public function getNomorRwAttribute($value): string
+    {
+        if (! empty($value)) {
+            return (string) $value;
+        }
+        $digits = preg_replace('/\D/', '', $this->nama_rw ?? '');
+        return ! empty($digits) ? $digits : '03';
+    }
 
     protected $casts = [
         'status_aktif' => 'boolean',
