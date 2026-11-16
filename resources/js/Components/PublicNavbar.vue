@@ -44,15 +44,18 @@ const iuranUrl = computed(() => {
             <div class="flex justify-between h-16 items-center gap-3">
                 <!-- Brand RT / Platform -->
                 <Link :href="currentRt ? laporUrl : route('public.directory')" class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-white font-black text-xs shadow-xs shrink-0 tracking-wider">
-                        {{ currentRt?.nomor_rt ? `RT${currentRt.nomor_rt}` : 'GRIA' }}
+                    <div v-if="currentRt?.logo" class="w-9 h-9 rounded-xl border border-sky-100 bg-white p-0.5 shrink-0 shadow-2xs">
+                        <img :src="currentRt.logo" :alt="currentRt.nama_rt" class="w-full h-full object-contain" />
+                    </div>
+                    <div v-else class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-white font-black text-xs shadow-xs shrink-0 tracking-wider">
+                        {{ currentRt?.nama_rt ? currentRt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'GRIA' }}
                     </div>
                     <div class="min-w-0">
                         <span class="text-sm sm:text-base font-black text-slate-900 leading-tight block truncate">
                             {{ currentRt?.nama_rt || 'Gria by Triascend' }}
                         </span>
                         <span class="text-[11px] text-sky-600 font-bold block truncate">
-                            {{ currentRt?.nama_lingkungan || 'Portal Layanan Warga' }}
+                            {{ [currentRt?.nama_rw, currentRt?.kelurahan, currentRt?.kota || currentRt?.kabupaten_kota].filter(Boolean).join(' · ') || 'Portal Layanan Warga' }}
                         </span>
                     </div>
                 </Link>

@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,9 +32,10 @@ class SuperRtController extends Controller
             ->when($search, function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('nama_rt', 'like', "%{$search}%")
-                        ->orWhere('nomor_rt', 'like', "%{$search}%")
-                        ->orWhere('nama_lingkungan', 'like', "%{$search}%")
+                        ->orWhere('nama_rw', 'like', "%{$search}%")
                         ->orWhere('kelurahan', 'like', "%{$search}%")
+                        ->orWhere('kecamatan', 'like', "%{$search}%")
+                        ->orWhere('kota', 'like', "%{$search}%")
                         ->orWhere('slug', 'like', "%{$search}%")
                         ->orWhereHas('users', function ($uq) use ($search) {
                             $uq->where('name', 'like', "%{$search}%")
@@ -41,7 +43,7 @@ class SuperRtController extends Controller
                         });
                 });
             })
-            ->orderBy('nomor_rt');
+            ->orderBy('nama_rt');
 
         $availableModules = $this->moduleManager->getAll()->map(function ($mod) {
             return [
@@ -57,13 +59,16 @@ class SuperRtController extends Controller
                 return [
                     'id' => $rt->id,
                     'nama_rt' => $rt->nama_rt,
+                    'nama_rw' => $rt->nama_rw,
                     'nomor_rt' => $rt->nomor_rt,
                     'nomor_rw' => $rt->nomor_rw,
                     'nama_lingkungan' => $rt->nama_lingkungan,
                     'kelurahan' => $rt->kelurahan,
                     'kecamatan' => $rt->kecamatan,
-                    'kabupaten_kota' => $rt->kabupaten_kota,
+                    'kota' => $rt->kota,
+                    'kabupaten_kota' => $rt->kota,
                     'provinsi' => $rt->provinsi,
+                    'kode_pos' => $rt->kode_pos,
                     'slug' => $rt->slug,
                     'logo' => $rt->logo,
                     'status_aktif' => (bool) $rt->status_aktif,
@@ -113,13 +118,12 @@ class SuperRtController extends Controller
 
             $rt = Rt::create([
                 'nama_rt' => $data['nama_rt'],
-                'nomor_rt' => $data['nomor_rt'],
-                'nomor_rw' => $data['nomor_rw'],
-                'nama_lingkungan' => $data['nama_lingkungan'],
+                'nama_rw' => $data['nama_rw'],
                 'kelurahan' => $data['kelurahan'] ?? null,
                 'kecamatan' => $data['kecamatan'] ?? null,
-                'kabupaten_kota' => $data['kabupaten_kota'] ?? null,
+                'kota' => $data['kota'] ?? ($data['kabupaten_kota'] ?? null),
                 'provinsi' => $data['provinsi'] ?? null,
+                'kode_pos' => $data['kode_pos'] ?? null,
                 'slug' => strtolower($data['slug']),
                 'logo' => $logoUrl,
                 'status_aktif' => $request->boolean('status_aktif', true),
@@ -151,20 +155,25 @@ class SuperRtController extends Controller
         $data['slug'] = strtolower($data['slug']);
 
         if ($request->hasFile('logo')) {
-            // Delete old custom logo file if exists in storage
+            // Hapus custom logo lama jika ada di storage
             if ($rt->logo && str_starts_with($rt->logo, '/storage/')) {
                 $oldPath = str_replace('/storage/', '', $rt->logo);
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+                Storage::disk('public')->delete($oldPath);
             }
             $path = $request->file('logo')->store('rt-logos', 'public');
             $data['logo'] = '/storage/' . $path;
         } elseif ($request->boolean('remove_logo')) {
             if ($rt->logo && str_starts_with($rt->logo, '/storage/')) {
                 $oldPath = str_replace('/storage/', '', $rt->logo);
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+                Storage::disk('public')->delete($oldPath);
             }
             $data['logo'] = null;
         }
+
+        if (isset($data['kabupaten_kota']) && !isset($data['kota'])) {
+            $data['kota'] = $data['kabupaten_kota'];
+        }
+        unset($data['kabupaten_kota'], $data['nomor_rt'], $data['nomor_rw'], $data['nama_lingkungan']);
 
         $rt->update($data);
 

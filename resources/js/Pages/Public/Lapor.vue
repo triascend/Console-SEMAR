@@ -144,10 +144,10 @@ const submit = () => {
                         Portal Resmi Unit RT
                     </div>
                     <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight truncate">
-                        {{ rt?.nama_rt || 'RT 14' }} &bull; {{ rt?.nama_lingkungan || 'Lingkungan Warga' }}
+                        {{ rt?.nama_rt || 'RT 14' }} &bull; {{ rt?.nama_rw || 'RW 03' }}
                     </h2>
                     <p class="text-xs text-slate-500 mt-0.5">
-                        {{ rt?.kelurahan ? `Kelurahan ${rt.kelurahan}, Kecamatan ${rt.kecamatan}, ${rt.kabupaten_kota}` : 'Sistem Informasi RT Terpadu' }}
+                        {{ rt?.kelurahan ? `Kelurahan ${rt.kelurahan}, Kecamatan ${rt.kecamatan}, ${rt.kota || rt.kabupaten_kota || ''}` : 'Sistem Informasi RT Terpadu' }}
                     </p>
                 </div>
                 <Link

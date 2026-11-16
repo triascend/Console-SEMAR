@@ -18,13 +18,13 @@ class UpdateRtRequest extends FormRequest
 
         return [
             'nama_rt' => ['required', 'string', 'max:50'],
-            'nomor_rt' => ['required', 'string', 'max:10'],
-            'nomor_rw' => ['required', 'string', 'max:10'],
-            'nama_lingkungan' => ['required', 'string', 'max:100'],
+            'nama_rw' => ['required', 'string', 'max:50'],
             'kelurahan' => ['nullable', 'string', 'max:100'],
             'kecamatan' => ['nullable', 'string', 'max:100'],
+            'kota' => ['nullable', 'string', 'max:100'],
             'kabupaten_kota' => ['nullable', 'string', 'max:100'],
             'provinsi' => ['nullable', 'string', 'max:100'],
+            'kode_pos' => ['nullable', 'string', 'max:20'],
             'slug' => [
                 'required',
                 'string',
@@ -41,10 +41,8 @@ class UpdateRtRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nama_rt.required' => 'Nama RT wajib diisi.',
-            'nomor_rt.required' => 'Nomor RT wajib diisi.',
-            'nomor_rw.required' => 'Nomor RW wajib diisi.',
-            'nama_lingkungan.required' => 'Nama lingkungan atau perumahan wajib diisi.',
+            'nama_rt.required' => 'Nama RT wajib diisi (contoh: RT 14).',
+            'nama_rw.required' => 'Nama RW wajib diisi (contoh: RW 03).',
             'slug.required' => 'Slug URL portal wajib diisi.',
             'slug.unique' => 'Slug URL ini sudah digunakan oleh RT lain.',
             'slug.alpha_dash' => 'Slug hanya boleh berisi huruf, angka, strip, dan garis bawah.',

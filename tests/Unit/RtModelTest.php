@@ -18,23 +18,24 @@ class RtModelTest extends TestCase
     {
         $rt = Rt::create([
             'nama_rt' => 'RT 99',
-            'nomor_rt' => '99',
-            'nomor_rw' => '08',
-            'nama_lingkungan' => 'Lingkungan RT 99',
+            'nama_rw' => 'RW 08',
+            'kelurahan' => 'Terban',
             'slug' => 'rt99',
             'status_aktif' => true,
         ]);
 
         $this->assertDatabaseHas('rts', [
             'slug' => 'rt99',
-            'nomor_rt' => '99',
+            'nama_rt' => 'RT 99',
         ]);
         $this->assertTrue($rt->status_aktif);
+        $this->assertEquals('99', $rt->nomor_rt);
+        $this->assertEquals('08', $rt->nomor_rw);
 
         // Pastikan RT 14 default dari migrasi juga ada
         $this->assertDatabaseHas('rts', [
             'slug' => 'rt14',
-            'nomor_rt' => '14',
+            'nama_rt' => 'RT 14',
         ]);
     }
 

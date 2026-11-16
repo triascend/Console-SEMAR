@@ -25,13 +25,13 @@ const createLogoPreview = ref(null);
 
 const createForm = useForm({
     nama_rt: '',
-    nomor_rt: '',
-    nomor_rw: '08',
-    nama_lingkungan: '',
+    nama_rw: 'RW 03',
     kelurahan: '',
     kecamatan: '',
+    kota: '',
     kabupaten_kota: '',
-    provinsi: 'Jawa Barat',
+    provinsi: 'D.I. Yogyakarta',
+    kode_pos: '',
     slug: '',
     logo: null,
     status_aktif: true,
@@ -61,6 +61,8 @@ const handleCreateLogoChange = (e) => {
 const openCreateModal = () => {
     createForm.reset();
     createForm.clearErrors();
+    createForm.nama_rw = 'RW 03';
+    createForm.provinsi = 'D.I. Yogyakarta';
     createForm.status_aktif = true;
     createForm.logo = null;
     createLogoPreview.value = null;
@@ -78,13 +80,10 @@ const openCreateModal = () => {
     showCreateModal.value = true;
 };
 
-// Otomatis buat slug saat nama_rt atau nomor_rt diketik
-const handleNomorRtChange = () => {
-    if (!createForm.slug && createForm.nomor_rt) {
-        createForm.slug = 'rt' + createForm.nomor_rt.replace(/\D/g, '');
-    }
-    if (!createForm.nama_rt && createForm.nomor_rt) {
-        createForm.nama_rt = 'RT ' + createForm.nomor_rt;
+// Otomatis buat slug saat nama_rt diketik
+const handleNamaRtChange = () => {
+    if (!createForm.slug && createForm.nama_rt) {
+        createForm.slug = createForm.nama_rt.toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 };
 
@@ -107,13 +106,13 @@ const editCurrentLogo = ref(null);
 
 const editForm = useForm({
     nama_rt: '',
-    nomor_rt: '',
-    nomor_rw: '',
-    nama_lingkungan: '',
+    nama_rw: '',
     kelurahan: '',
     kecamatan: '',
+    kota: '',
     kabupaten_kota: '',
     provinsi: '',
+    kode_pos: '',
     slug: '',
     logo: null,
     remove_logo: false,
@@ -144,13 +143,13 @@ const openEditModal = (rt) => {
     editingRt.value = rt;
     editForm.clearErrors();
     editForm.nama_rt = rt.nama_rt;
-    editForm.nomor_rt = rt.nomor_rt;
-    editForm.nomor_rw = rt.nomor_rw;
-    editForm.nama_lingkungan = rt.nama_lingkungan;
+    editForm.nama_rw = rt.nama_rw || '';
     editForm.kelurahan = rt.kelurahan || '';
     editForm.kecamatan = rt.kecamatan || '';
-    editForm.kabupaten_kota = rt.kabupaten_kota || '';
+    editForm.kota = rt.kota || rt.kabupaten_kota || '';
+    editForm.kabupaten_kota = rt.kota || rt.kabupaten_kota || '';
     editForm.provinsi = rt.provinsi || '';
+    editForm.kode_pos = rt.kode_pos || '';
     editForm.slug = rt.slug;
     editForm.status_aktif = !!rt.status_aktif;
     editForm.keterangan = rt.keterangan || '';
@@ -213,7 +212,7 @@ const saveModules = () => {
 // Toggle Status RT
 const toggleStatusRt = (rt) => {
     const actionText = rt.status_aktif ? 'menonaktifkan' : 'mengaktifkan kembali';
-    if (confirm(`Apakah Anda yakin ingin ${actionText} akses untuk ${rt.nama_rt} (${rt.nama_lingkungan})?`)) {
+    if (confirm(`Apakah Anda yakin ingin ${actionText} akses untuk ${rt.nama_rt}?`)) {
         router.put(route('admin.super.rts.status', rt.id));
     }
 };
@@ -306,7 +305,7 @@ const toggleStatusRt = (rt) => {
                                         v-else
                                         class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-sky-200 shadow-2xs"
                                     >
-                                        RT{{ rt.nomor_rt }}
+                                        {{ rt.nama_rt ? rt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'RT' }}
                                     </div>
                                     <div class="min-w-0">
                                         <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -316,7 +315,7 @@ const toggleStatusRt = (rt) => {
                                             </span>
                                         </div>
                                         <div class="text-xs text-slate-500 font-medium mt-0.5">
-                                            {{ rt.nama_lingkungan }} · RW {{ rt.nomor_rw }}
+                                            {{ rt.nama_rw }} · {{ [rt.kelurahan, rt.kota || rt.kabupaten_kota].filter(Boolean).join(', ') }}
                                         </div>
                                     </div>
                                 </div>
@@ -324,7 +323,7 @@ const toggleStatusRt = (rt) => {
                             <td class="py-4 px-6 text-xs text-slate-600">
                                 <div v-if="rt.kelurahan || rt.kecamatan">
                                     <span>{{ [rt.kelurahan, rt.kecamatan].filter(Boolean).join(', ') }}</span>
-                                    <div class="text-[11px] text-slate-400">{{ rt.kabupaten_kota || '-' }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ rt.kota || rt.kabupaten_kota || '-' }}</div>
                                 </div>
                                 <span v-else class="text-slate-400 italic">Belum diisi</span>
                             </td>
@@ -406,7 +405,7 @@ const toggleStatusRt = (rt) => {
                             v-else
                             class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-sky-200"
                         >
-                            RT{{ rt.nomor_rt }}
+                            {{ rt.nama_rt ? rt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'RT' }}
                         </div>
                         <div class="min-w-0">
                             <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -416,7 +415,7 @@ const toggleStatusRt = (rt) => {
                                 </span>
                             </div>
                             <div class="text-xs text-slate-500 font-medium truncate">
-                                {{ rt.nama_lingkungan }} · RW {{ rt.nomor_rw }}
+                                {{ rt.nama_rw }} · {{ [rt.kelurahan, rt.kota || rt.kabupaten_kota].filter(Boolean).join(', ') }}
                             </div>
                         </div>
                     </div>
@@ -492,51 +491,29 @@ const toggleStatusRt = (rt) => {
                             1. Identitas Wilayah RT
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor RT</label>
-                                <input
-                                    type="text"
-                                    v-model="createForm.nomor_rt"
-                                    @input="handleNomorRtChange"
-                                    placeholder="Contoh: 15"
-                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                                />
-                                <p v-if="createForm.errors.nomor_rt" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nomor_rt }}</p>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor RW</label>
-                                <input
-                                    type="text"
-                                    v-model="createForm.nomor_rw"
-                                    placeholder="Contoh: 08"
-                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                                />
-                                <p v-if="createForm.errors.nomor_rw" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nomor_rw }}</p>
-                            </div>
-
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RT</label>
                                 <input
                                     type="text"
                                     v-model="createForm.nama_rt"
+                                    @input="handleNamaRtChange"
                                     placeholder="Contoh: RT 15"
                                     class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                                 />
                                 <p v-if="createForm.errors.nama_rt" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nama_rt }}</p>
                             </div>
-                        </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lingkungan / Perumahan</label>
-                            <input
-                                type="text"
-                                v-model="createForm.nama_lingkungan"
-                                placeholder="Contoh: Cluster Anggrek / Perumahan Griya Indah"
-                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                            />
-                            <p v-if="createForm.errors.nama_lingkungan" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nama_lingkungan }}</p>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RW</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.nama_rw"
+                                    placeholder="Contoh: RW 03"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="createForm.errors.nama_rw" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nama_rw }}</p>
+                            </div>
                         </div>
 
                         <div>
@@ -731,28 +708,21 @@ const toggleStatusRt = (rt) => {
                             <input
                                 type="text"
                                 v-model="editForm.nama_rt"
+                                placeholder="Contoh: RT 14"
                                 class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
                             <p v-if="editForm.errors.nama_rt" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_rt }}</p>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor RW</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RW</label>
                             <input
                                 type="text"
-                                v-model="editForm.nomor_rw"
+                                v-model="editForm.nama_rw"
+                                placeholder="Contoh: RW 03"
                                 class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
+                            <p v-if="editForm.errors.nama_rw" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_rw }}</p>
                         </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lingkungan / Perumahan</label>
-                        <input
-                            type="text"
-                            v-model="editForm.nama_lingkungan"
-                            class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                        />
-                        <p v-if="editForm.errors.nama_lingkungan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_lingkungan }}</p>
                     </div>
 
                     <div>
@@ -865,7 +835,7 @@ const toggleStatusRt = (rt) => {
                             Atur Modul: {{ targetRt?.nama_rt }}
                         </h3>
                         <p class="text-xs text-slate-500">
-                            Pilih modul apa saja yang diizinkan untuk lingkungan {{ targetRt?.nama_lingkungan }}.
+                            Pilih modul apa saja yang diizinkan untuk unit {{ targetRt?.nama_rt }}.
                         </p>
                     </div>
                     <button

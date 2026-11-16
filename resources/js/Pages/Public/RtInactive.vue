@@ -31,7 +31,7 @@ defineProps({
                         Portal {{ rt?.nama_rt || 'RT' }} Sedang Dinonaktifkan
                     </h1>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
-                        Layanan publik digital untuk unit {{ rt?.nama_rt || 'RT ini' }} ({{ rt?.nama_lingkungan || 'Lingkungan Warga' }}) sedang ditangguhkan sementara oleh pengelola platform.
+                        Layanan publik digital untuk unit {{ rt?.nama_rt || 'RT ini' }} {{ rt?.nama_rw ? `(${rt.nama_rw})` : '' }} sedang ditangguhkan sementara oleh pengelola platform.
                     </p>
                 </div>
 

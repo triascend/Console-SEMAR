@@ -40,7 +40,7 @@ const page = usePage();
                     {{ $page.props.auth?.user?.is_super_admin ? 'GRIA PLATFORM' : ($page.props.current_rt?.nama_rt ? 'GRIA ' + $page.props.current_rt.nama_rt.toUpperCase() + ' ADMIN' : 'GRIA RT ADMIN') }}
                 </span>
                 <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate leading-tight">
-                    {{ $page.props.auth?.user?.is_super_admin ? 'Manajemen Multi-RT' : ($page.props.current_rt?.nama_lingkungan || ('Lingkungan ' + ($page.props.current_rt?.nama_rt || 'RT'))) }}
+                    {{ $page.props.auth?.user?.is_super_admin ? 'Manajemen Multi-RT' : ([$page.props.current_rt?.nama_rt, $page.props.current_rt?.nama_rw, $page.props.current_rt?.kelurahan].filter(Boolean).join(' ') || 'Portal RT') }}
                 </div>
             </div>
         </div>

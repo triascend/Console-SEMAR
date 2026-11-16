@@ -21,25 +21,26 @@ class PublicDirectoryController extends Controller
             ->when($search, function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('nama_rt', 'like', "%{$search}%")
-                        ->orWhere('nomor_rt', 'like', "%{$search}%")
-                        ->orWhere('nama_lingkungan', 'like', "%{$search}%")
+                        ->orWhere('nama_rw', 'like', "%{$search}%")
                         ->orWhere('kelurahan', 'like', "%{$search}%")
                         ->orWhere('kecamatan', 'like', "%{$search}%")
-                        ->orWhere('kabupaten_kota', 'like', "%{$search}%");
+                        ->orWhere('kota', 'like', "%{$search}%");
                 });
             })
-            ->orderBy('nomor_rt')
+            ->orderBy('nama_rt')
             ->get()
             ->map(function ($rt) {
                 return [
                     'id' => $rt->id,
                     'nama_rt' => $rt->nama_rt,
+                    'nama_rw' => $rt->nama_rw,
                     'nomor_rt' => $rt->nomor_rt,
                     'nomor_rw' => $rt->nomor_rw,
                     'nama_lingkungan' => $rt->nama_lingkungan,
                     'kelurahan' => $rt->kelurahan,
                     'kecamatan' => $rt->kecamatan,
-                    'kabupaten_kota' => $rt->kabupaten_kota,
+                    'kota' => $rt->kota,
+                    'kabupaten_kota' => $rt->kota,
                     'slug' => $rt->slug,
                     'logo' => $rt->logo,
                     'modules' => $rt->modules ?? [],

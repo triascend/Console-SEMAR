@@ -64,12 +64,10 @@ class SuperRtManagementTest extends TestCase
     {
         $response = $this->actingAs($this->superAdmin)->post('/admin/super/rts', [
             'nama_rt' => 'RT 15',
-            'nomor_rt' => '15',
-            'nomor_rw' => '08',
-            'nama_lingkungan' => 'Cluster Melati',
+            'nama_rw' => 'RW 08',
             'kelurahan' => 'Pasir Angin',
             'kecamatan' => 'Cileungsi',
-            'kabupaten_kota' => 'Kab. Bogor',
+            'kota' => 'Kab. Bogor',
             'provinsi' => 'Jawa Barat',
             'slug' => 'rt15',
             'status_aktif' => true,
@@ -92,7 +90,7 @@ class SuperRtManagementTest extends TestCase
 
         $this->assertDatabaseHas('rts', [
             'slug' => 'rt15',
-            'nama_lingkungan' => 'Cluster Melati',
+            'nama_rt' => 'RT 15',
         ]);
 
         $rt15 = Rt::where('slug', 'rt15')->firstOrFail();
@@ -115,12 +113,10 @@ class SuperRtManagementTest extends TestCase
     {
         $response = $this->actingAs($this->superAdmin)->put("/admin/super/rts/{$this->rt14->id}", [
             'nama_rt' => 'RT 14 Reborn',
-            'nomor_rt' => '14',
-            'nomor_rw' => '09',
-            'nama_lingkungan' => 'Perumahan Griya Indah Asri',
+            'nama_rw' => 'RW 09',
             'kelurahan' => 'Cileungsi Kidul',
             'kecamatan' => 'Cileungsi',
-            'kabupaten_kota' => 'Kab. Bogor',
+            'kota' => 'Kab. Bogor',
             'provinsi' => 'Jawa Barat',
             'slug' => 'rt14-reborn',
         ]);

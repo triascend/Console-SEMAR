@@ -23,31 +23,27 @@ class TenantPublicPortalTest extends TestCase
     {
         parent::setUp();
 
-        // RT 14 is seeded by migration with nomor_rt => '14', slug => 'rt14'
+        // RT 14 is seeded by migration with slug => 'rt14'
         $this->rt14 = Rt::firstOrCreate(
             ['slug' => 'rt14'],
             [
-                'nama_rt' => 'RT 14 RW 05',
-                'nomor_rt' => '14',
-                'nomor_rw' => '05',
-                'nama_lingkungan' => 'Perum Griya Asri',
+                'nama_rt' => 'RT 14',
+                'nama_rw' => 'RW 05',
                 'kelurahan' => 'Sukamaju',
                 'kecamatan' => 'Cilodong',
-                'kabupaten_kota' => 'Depok',
+                'kota' => 'Depok',
                 'status_aktif' => true,
                 'modules' => ['iuran' => true, 'keuangan' => true, 'pengaduan' => true, 'laporan' => true],
             ]
         );
 
-        // Create secondary RT 15 with nomor_rt => '15'
+        // Create secondary RT 15
         $this->rt15 = Rt::create([
-            'nama_rt' => 'RT 15 RW 05',
-            'nomor_rt' => '15',
-            'nomor_rw' => '05',
-            'nama_lingkungan' => 'Perum Griya Indah',
+            'nama_rt' => 'RT 15',
+            'nama_rw' => 'RW 05',
             'kelurahan' => 'Sukamaju',
             'kecamatan' => 'Cilodong',
-            'kabupaten_kota' => 'Depok',
+            'kota' => 'Depok',
             'slug' => 'rt15',
             'status_aktif' => true,
             'modules' => ['iuran' => true, 'keuangan' => true, 'pengaduan' => true, 'laporan' => true],

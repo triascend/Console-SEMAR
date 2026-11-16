@@ -16,13 +16,14 @@ class AdminUserSeeder extends Seeder
             ['slug' => 'rt14'],
             [
                 'nama_rt' => 'RT 14',
-                'nomor_rt' => '14',
-                'nomor_rw' => '08',
-                'nama_lingkungan' => 'Lingkungan RT 14',
-                'kelurahan' => 'Pasir Angin',
-                'kecamatan' => 'Cileungsi',
-                'kabupaten_kota' => 'Kab. Bogor',
-                'provinsi' => 'Jawa Barat',
+                'nama_rw' => 'RW 03',
+                'kelurahan' => 'Terban',
+                'kecamatan' => 'Gondokusuman',
+                'kota' => 'Kota Yogyakarta',
+                'provinsi' => 'D.I. Yogyakarta',
+                'kode_pos' => '55223',
+                'nama_ketua_rt' => 'Ketua RT 14 Terban',
+                'no_hp_ketua_rt' => '0812-2233-4455',
                 'status_aktif' => true,
             ]
         );

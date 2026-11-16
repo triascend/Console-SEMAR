@@ -18,13 +18,9 @@ class Rt extends Model
     protected $fillable = [
         'nama_rt',
         'nama_rw',
-        'nomor_rt',
-        'nomor_rw',
-        'nama_lingkungan',
         'kelurahan',
         'kecamatan',
         'kota',
-        'kabupaten_kota',
         'provinsi',
         'kode_pos',
         'nama_ketua_rt',
@@ -36,38 +32,45 @@ class Rt extends Model
         'keterangan',
     ];
 
-    public function getKabupatenKotaAttribute($value): ?string
-    {
-        return $value ?: $this->kota;
-    }
-
-    public function getKotaAttribute($value): ?string
-    {
-        return $value ?: $this->attributes['kabupaten_kota'] ?? null;
-    }
-
-    public function getNomorRtAttribute($value): string
-    {
-        if (! empty($value)) {
-            return (string) $value;
-        }
-        $digits = preg_replace('/\D/', '', $this->nama_rt ?? '');
-        return ! empty($digits) ? $digits : '14';
-    }
-
-    public function getNomorRwAttribute($value): string
-    {
-        if (! empty($value)) {
-            return (string) $value;
-        }
-        $digits = preg_replace('/\D/', '', $this->nama_rw ?? '');
-        return ! empty($digits) ? $digits : '03';
-    }
-
     protected $casts = [
         'status_aktif' => 'boolean',
         'modules' => 'array',
     ];
+
+    /**
+     * Accessor nomor_rt (diambil dinamis dari nama_rt untuk backward compatibility)
+     */
+    public function getNomorRtAttribute(): string
+    {
+        $digits = preg_replace('/\D/', '', (string) ($this->nama_rt ?? ''));
+        return ! empty($digits) ? $digits : (string) ($this->nama_rt ?? '');
+    }
+
+    /**
+     * Accessor nomor_rw (diambil dinamis dari nama_rw untuk backward compatibility)
+     */
+    public function getNomorRwAttribute(): string
+    {
+        $digits = preg_replace('/\D/', '', (string) ($this->nama_rw ?? ''));
+        return ! empty($digits) ? $digits : (string) ($this->nama_rw ?? '');
+    }
+
+    /**
+     * Accessor nama_lingkungan (fallback dinamis dari nama_rt & kelurahan)
+     */
+    public function getNamaLingkunganAttribute(): string
+    {
+        $parts = array_filter([$this->nama_rt, $this->nama_rw, $this->kelurahan]);
+        return ! empty($parts) ? implode(' ', $parts) : ($this->nama_rt ?? 'Lingkungan RT');
+    }
+
+    /**
+     * Accessor kabupaten_kota (mengarah langsung ke kota)
+     */
+    public function getKabupatenKotaAttribute(): ?string
+    {
+        return $this->kota;
+    }
 
     public function users(): HasMany
     {

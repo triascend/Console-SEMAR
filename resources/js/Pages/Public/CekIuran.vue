@@ -66,10 +66,10 @@ const formatWaUrl = (namaWarga, alamatRumah) => {
                 <div class="min-w-0">
                     <div class="text-[11px] font-bold text-sky-600 uppercase tracking-wider">Unit RT Terpilih</div>
                     <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight truncate">
-                        {{ rt.nama_rt }} &bull; {{ rt.nama_lingkungan }}
+                        {{ rt.nama_rt }} &bull; {{ rt.nama_rw }}
                     </h2>
                     <p class="text-xs text-slate-500 mt-0.5 truncate">
-                        Kel. {{ rt.kelurahan }}, Kec. {{ rt.kecamatan }}, {{ rt.kabupaten_kota }}
+                        {{ [rt.kelurahan ? 'Kel. ' + rt.kelurahan : null, rt.kecamatan ? 'Kec. ' + rt.kecamatan : null, rt.kota || rt.kabupaten_kota].filter(Boolean).join(', ') }}
                     </p>
                 </div>
                 <Link

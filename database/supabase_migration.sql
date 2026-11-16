@@ -1,6 +1,10 @@
 -- ==============================================================================
 -- SISTEM INFORMASI RT (GRIA BY TRIASCEND) - UNIFIED SUPABASE MIGRATION
--- Kompatibel Penuh dengan Aplikasi Android Warga & Web Platform Multi-RT
+-- Versi: 2.1 (Schema Terpadu: Aligned Android Citizen App & Web Multi-RT)
+-- Catatan Revisi:
+--  1. Menghapus nomor_rt & nomor_rw (sudah diwakili oleh nama_rt & nama_rw).
+--  2. Menghapus nama_lingkungan (hierarki wilayah: kelurahan, kecamatan, kota, provinsi).
+--  3. Standarisasi kolom 'kota' (menghapus duplikasi kabupaten_kota).
 -- ==============================================================================
 
 -- 1. TABEL RTS (Master Data Unit RT / Multi-Tenancy)
@@ -20,22 +24,20 @@ CREATE TABLE IF NOT EXISTS rts (
 );
 
 -- Penyesuaian Kolom Tambahan RTS untuk Web Multi-RT Platform
-ALTER TABLE rts ADD COLUMN IF NOT EXISTS nomor_rt VARCHAR(10) DEFAULT '14';
-ALTER TABLE rts ADD COLUMN IF NOT EXISTS nomor_rw VARCHAR(10) DEFAULT '03';
-ALTER TABLE rts ADD COLUMN IF NOT EXISTS nama_lingkungan VARCHAR(100) DEFAULT 'Lingkungan RT 14';
-ALTER TABLE rts ADD COLUMN IF NOT EXISTS kabupaten_kota VARCHAR(100);
 ALTER TABLE rts ADD COLUMN IF NOT EXISTS slug VARCHAR(50);
 ALTER TABLE rts ADD COLUMN IF NOT EXISTS logo VARCHAR(255);
 ALTER TABLE rts ADD COLUMN IF NOT EXISTS modules JSONB DEFAULT '{"iuran": true, "laporan": true, "keuangan": true, "penduduk": true, "pengurus": true, "pengaduan": true}'::jsonb;
 ALTER TABLE rts ADD COLUMN IF NOT EXISTS status_aktif BOOLEAN DEFAULT TRUE;
 ALTER TABLE rts ADD COLUMN IF NOT EXISTS keterangan TEXT;
 
--- Update data RT 1 jika kolom slug / nomor masih kosong
+-- Hapus Kolom Redundan Sesuai Revisi Terbaru
+ALTER TABLE rts DROP COLUMN IF EXISTS nomor_rt;
+ALTER TABLE rts DROP COLUMN IF EXISTS nomor_rw;
+ALTER TABLE rts DROP COLUMN IF EXISTS nama_lingkungan;
+ALTER TABLE rts DROP COLUMN IF EXISTS kabupaten_kota;
+
+-- Inisialisasi slug dan status_aktif default untuk RT id 1
 UPDATE rts SET 
-    nomor_rt = COALESCE(nomor_rt, NULLIF(regexp_replace(nama_rt, '\D', '', 'g'), ''), '14'),
-    nomor_rw = COALESCE(nomor_rw, NULLIF(regexp_replace(nama_rw, '\D', '', 'g'), ''), '03'),
-    nama_lingkungan = COALESCE(nama_lingkungan, 'Lingkungan ' || nama_rt || ' ' || nama_rw),
-    kabupaten_kota = COALESCE(kabupaten_kota, kota),
     slug = COALESCE(slug, 'rt14'),
     status_aktif = COALESCE(status_aktif, TRUE)
 WHERE id = 1;
@@ -312,4 +314,6 @@ SELECT setval('tarif_iuran_id_seq', (SELECT COALESCE(MAX(id), 1) FROM tarif_iura
 SELECT setval('rts_id_seq', (SELECT COALESCE(MAX(id), 1) FROM rts));
 SELECT setval('penduduk_id_seq', (SELECT COALESCE(MAX(id), 1) FROM penduduk));
 
--- SELESAI: Database Supabase siap digunakan bersama oleh Web Platform & Android App!
+-- ==============================================================================
+-- SELESAI: Skema Database Supabase Bersih & Terpadu (Web & Android)
+-- ==============================================================================
