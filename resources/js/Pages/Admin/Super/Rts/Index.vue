@@ -36,6 +36,8 @@ const closeBackdropIfClean = (e, closeFn) => {
 const showCreateModal = ref(false);
 const createLogoInput = ref(null);
 const createLogoPreview = ref(null);
+const createModalContainer = ref(null);
+const isSlugManuallyEdited = ref(false);
 
 const createForm = useForm({
     nama_rt: '',
@@ -80,6 +82,7 @@ const openCreateModal = () => {
     createForm.status_aktif = true;
     createForm.logo = null;
     createLogoPreview.value = null;
+    isSlugManuallyEdited.value = false;
     if (createLogoInput.value) {
         createLogoInput.value.value = '';
     }
@@ -94,19 +97,31 @@ const openCreateModal = () => {
     showCreateModal.value = true;
 };
 
-// Otomatis buat slug saat nama_rt diketik
+// Otomatis buat slug saat nama_rt diketik jika belum diedit manual
 const handleNamaRtChange = () => {
-    if (!createForm.slug && createForm.nama_rt) {
+    if (!isSlugManuallyEdited.value && createForm.nama_rt) {
         createForm.slug = createForm.nama_rt.toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 };
 
+const handleSlugInput = (e) => {
+    isSlugManuallyEdited.value = true;
+    createForm.slug = (e.target.value || '').toLowerCase().replace(/[^a-z0-9-_]/g, '');
+};
+
 const saveNewRt = () => {
     createForm.post(route('admin.super.rts.store'), {
+        preserveScroll: true,
         onSuccess: () => {
             showCreateModal.value = false;
             createForm.reset();
             createLogoPreview.value = null;
+            isSlugManuallyEdited.value = false;
+        },
+        onError: () => {
+            if (createModalContainer.value) {
+                createModalContainer.value.scrollTo({ top: 0, behavior: 'smooth' });
+            }
         },
     });
 };
@@ -117,6 +132,7 @@ const editingRt = ref(null);
 const editLogoInput = ref(null);
 const editLogoPreview = ref(null);
 const editCurrentLogo = ref(null);
+const editModalContainer = ref(null);
 
 const editForm = useForm({
     nama_rt: '',
@@ -180,8 +196,14 @@ const openEditModal = (rt) => {
 const saveEditRt = () => {
     if (!editingRt.value) return;
     editForm.post(route('admin.super.rts.update', editingRt.value.id), {
+        preserveScroll: true,
         onSuccess: () => {
             showEditModal.value = false;
+        },
+        onError: () => {
+            if (editModalContainer.value) {
+                editModalContainer.value.scrollTo({ top: 0, behavior: 'smooth' });
+            }
         },
     });
 };
@@ -490,6 +512,7 @@ const toggleStatusRt = (rt) => {
                 @mouseup="closeBackdropIfClean($event, () => showCreateModal = false)"
             >
                 <div
+                    ref="createModalContainer"
                     class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto"
                     @mousedown.stop
                     @click.stop
@@ -508,6 +531,24 @@ const toggleStatusRt = (rt) => {
                     >
                         ✕
                     </button>
+                </div>
+
+                <!-- Error Alert Box -->
+                <div
+                    v-if="createForm.hasErrors"
+                    class="mb-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs shadow-2xs space-y-1.5"
+                >
+                    <div class="font-bold flex items-center gap-2 text-rose-700">
+                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Gagal mendaftarkan RT baru. Silakan periksa kesalahan isian berikut:</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-0.5 text-rose-600 pl-1 font-medium">
+                        <li v-for="(errMsg, errKey) in createForm.errors" :key="errKey">
+                            {{ errMsg }}
+                        </li>
+                    </ul>
                 </div>
 
                 <form @submit.prevent="saveNewRt" class="space-y-4">
@@ -577,6 +618,7 @@ const toggleStatusRt = (rt) => {
                                     placeholder="Contoh: Pasir Angin"
                                     class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                                 />
+                                <p v-if="createForm.errors.kelurahan" class="mt-1 text-xs text-rose-600">{{ createForm.errors.kelurahan }}</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Kecamatan</label>
@@ -586,6 +628,7 @@ const toggleStatusRt = (rt) => {
                                     placeholder="Contoh: Cileungsi"
                                     class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                                 />
+                                <p v-if="createForm.errors.kecamatan" class="mt-1 text-xs text-rose-600">{{ createForm.errors.kecamatan }}</p>
                             </div>
                         </div>
 
@@ -598,6 +641,8 @@ const toggleStatusRt = (rt) => {
                                     placeholder="Contoh: Kab. Bogor"
                                     class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                                 />
+                                <p v-if="createForm.errors.kabupaten_kota" class="mt-1 text-xs text-rose-600">{{ createForm.errors.kabupaten_kota }}</p>
+                                <p v-else-if="createForm.errors.kota" class="mt-1 text-xs text-rose-600">{{ createForm.errors.kota }}</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Slug URL Portal Warga</label>
@@ -606,6 +651,7 @@ const toggleStatusRt = (rt) => {
                                     <input
                                         type="text"
                                         v-model="createForm.slug"
+                                        @input="handleSlugInput"
                                         placeholder="rt15"
                                         class="w-full px-3 py-2 rounded-r-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-mono"
                                     />
@@ -641,6 +687,7 @@ const toggleStatusRt = (rt) => {
                                     placeholder="081234567890"
                                     class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500"
                                 />
+                                <p v-if="createForm.errors.ketua_no_hp" class="mt-1 text-xs text-rose-600">{{ createForm.errors.ketua_no_hp }}</p>
                             </div>
                         </div>
 
@@ -688,6 +735,18 @@ const toggleStatusRt = (rt) => {
                                 <span>{{ mod.name }}</span>
                             </label>
                         </div>
+                        <p v-if="createForm.errors.modules" class="mt-1 text-xs text-rose-600">{{ createForm.errors.modules }}</p>
+                    </div>
+
+                    <!-- Error notification above submit button if user is scrolled to bottom -->
+                    <div
+                        v-if="createForm.hasErrors"
+                        class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center gap-2"
+                    >
+                        <svg class="w-4 h-4 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Terdapat kesalahan pada input form. Gulir ke atas untuk melihat detailnya.</span>
                     </div>
 
                     <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
@@ -720,6 +779,7 @@ const toggleStatusRt = (rt) => {
                 @mouseup="closeBackdropIfClean($event, () => showEditModal = false)"
             >
                 <div
+                    ref="editModalContainer"
                     class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto"
                     @mousedown.stop
                     @click.stop
@@ -736,6 +796,24 @@ const toggleStatusRt = (rt) => {
                     >
                         ✕
                     </button>
+                </div>
+
+                <!-- Error Alert Box Edit -->
+                <div
+                    v-if="editForm.hasErrors"
+                    class="mb-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs shadow-2xs space-y-1.5"
+                >
+                    <div class="font-bold flex items-center gap-2 text-rose-700">
+                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Gagal memperbarui data RT. Periksa kesalahan berikut:</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-0.5 text-rose-600 pl-1 font-medium">
+                        <li v-for="(errMsg, errKey) in editForm.errors" :key="errKey">
+                            {{ errMsg }}
+                        </li>
+                    </ul>
                 </div>
 
                 <form @submit.prevent="saveEditRt" class="space-y-4">
@@ -812,6 +890,7 @@ const toggleStatusRt = (rt) => {
                                 v-model="editForm.kelurahan"
                                 class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
+                            <p v-if="editForm.errors.kelurahan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kelurahan }}</p>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Kecamatan</label>
@@ -820,6 +899,7 @@ const toggleStatusRt = (rt) => {
                                 v-model="editForm.kecamatan"
                                 class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
+                            <p v-if="editForm.errors.kecamatan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kecamatan }}</p>
                         </div>
                     </div>
 
@@ -831,6 +911,8 @@ const toggleStatusRt = (rt) => {
                                 v-model="editForm.kabupaten_kota"
                                 class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                             />
+                            <p v-if="editForm.errors.kabupaten_kota" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kabupaten_kota }}</p>
+                            <p v-else-if="editForm.errors.kota" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kota }}</p>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Slug URL Portal</label>
@@ -841,6 +923,16 @@ const toggleStatusRt = (rt) => {
                             />
                             <p v-if="editForm.errors.slug" class="mt-1 text-xs text-rose-600">{{ editForm.errors.slug }}</p>
                         </div>
+                    </div>
+
+                    <div
+                        v-if="editForm.hasErrors"
+                        class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center gap-2"
+                    >
+                        <svg class="w-4 h-4 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Terdapat kesalahan pada input form. Gulir ke atas untuk melihat detailnya.</span>
                     </div>
 
                     <div class="pt-4 flex justify-end gap-2 border-t border-sky-100">
