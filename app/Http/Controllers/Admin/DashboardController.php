@@ -20,17 +20,34 @@ class DashboardController extends Controller
         if ($user?->isSuperAdmin()) {
             return redirect()->route('admin.super.rts.index');
         }
-        $totalPenduduk = Penduduk::count();
-        $totalLokal = Penduduk::where('status_warga', 'Lokal')->count();
-        $totalPendatang = Penduduk::where('status_warga', 'Pendatang')->count();
+        $pendudukStats = Penduduk::selectRaw("
+            COUNT(*) as total,
+            COUNT(CASE WHEN status_warga = 'Lokal' THEN 1 END) as lokal,
+            COUNT(CASE WHEN status_warga = 'Pendatang' THEN 1 END) as pendatang
+        ")->first();
 
-        $totalMasuk = (float) Keuangan::where('jenis_transaksi', 'Masuk')->sum('nominal');
-        $totalKeluar = (float) Keuangan::where('jenis_transaksi', 'Keluar')->sum('nominal');
+        $totalPenduduk = (int) ($pendudukStats->total ?? 0);
+        $totalLokal = (int) ($pendudukStats->lokal ?? 0);
+        $totalPendatang = (int) ($pendudukStats->pendatang ?? 0);
+
+        $keuanganStats = Keuangan::selectRaw("
+            COALESCE(SUM(CASE WHEN jenis_transaksi = 'Masuk' THEN nominal ELSE 0 END), 0) as total_masuk,
+            COALESCE(SUM(CASE WHEN jenis_transaksi = 'Keluar' THEN nominal ELSE 0 END), 0) as total_keluar
+        ")->first();
+
+        $totalMasuk = (float) ($keuanganStats->total_masuk ?? 0);
+        $totalKeluar = (float) ($keuanganStats->total_keluar ?? 0);
         $saldoKas = $totalMasuk - $totalKeluar;
 
-        $aduanMenunggu = Pengaduan::where('status', 'Menunggu')->count();
-        $aduanDiproses = Pengaduan::where('status', 'Diproses')->count();
-        $aduanSelesai = Pengaduan::where('status', 'Selesai')->count();
+        $pengaduanStats = Pengaduan::selectRaw("
+            COUNT(CASE WHEN status = 'Menunggu' THEN 1 END) as menunggu,
+            COUNT(CASE WHEN status = 'Diproses' THEN 1 END) as diproses,
+            COUNT(CASE WHEN status = 'Selesai' THEN 1 END) as selesai
+        ")->first();
+
+        $aduanMenunggu = (int) ($pengaduanStats->menunggu ?? 0);
+        $aduanDiproses = (int) ($pengaduanStats->diproses ?? 0);
+        $aduanSelesai = (int) ($pengaduanStats->selesai ?? 0);
 
         $recentPengaduan = Pengaduan::with('penduduk')->latest()->limit(5)->get();
         $recentKeuangan = Keuangan::latest('tanggal_transaksi')->limit(5)->get();

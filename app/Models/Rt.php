@@ -37,6 +37,27 @@ class Rt extends Model
         'modules' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(function (Rt $rt) {
+            \Illuminate\Support\Facades\Cache::forget("rt_profile_{$rt->id}");
+            \Illuminate\Support\Facades\Cache::forget("rt_modules_config_{$rt->id}");
+            if ($rt->slug) {
+                \Illuminate\Support\Facades\Cache::forget("rt_slug_{$rt->slug}");
+            }
+            app(\App\Services\ModuleManager::class)->clearCache($rt->id);
+        });
+
+        static::deleted(function (Rt $rt) {
+            \Illuminate\Support\Facades\Cache::forget("rt_profile_{$rt->id}");
+            \Illuminate\Support\Facades\Cache::forget("rt_modules_config_{$rt->id}");
+            if ($rt->slug) {
+                \Illuminate\Support\Facades\Cache::forget("rt_slug_{$rt->slug}");
+            }
+            app(\App\Services\ModuleManager::class)->clearCache($rt->id);
+        });
+    }
+
     /**
      * Accessor nomor_rt (diambil dinamis dari nama_rt untuk backward compatibility)
      */

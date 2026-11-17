@@ -18,12 +18,20 @@ class PengaduanController extends Controller
         $status = $request->input('status');
         $search = trim((string) $request->input('search', ''));
 
+        $rawCounts = Pengaduan::selectRaw("
+            COUNT(*) as semua,
+            COUNT(CASE WHEN status = 'Menunggu' THEN 1 END) as menunggu,
+            COUNT(CASE WHEN status = 'Diproses' THEN 1 END) as diproses,
+            COUNT(CASE WHEN status = 'Selesai' THEN 1 END) as selesai,
+            COUNT(CASE WHEN status = 'Ditolak' THEN 1 END) as ditolak
+        ")->first();
+
         $counts = [
-            'semua' => Pengaduan::count(),
-            'menunggu' => Pengaduan::where('status', 'Menunggu')->count(),
-            'diproses' => Pengaduan::where('status', 'Diproses')->count(),
-            'selesai' => Pengaduan::where('status', 'Selesai')->count(),
-            'ditolak' => Pengaduan::where('status', 'Ditolak')->count(),
+            'semua' => (int) ($rawCounts->semua ?? 0),
+            'menunggu' => (int) ($rawCounts->menunggu ?? 0),
+            'diproses' => (int) ($rawCounts->diproses ?? 0),
+            'selesai' => (int) ($rawCounts->selesai ?? 0),
+            'ditolak' => (int) ($rawCounts->ditolak ?? 0),
         ];
 
         $query = Pengaduan::with('penduduk')

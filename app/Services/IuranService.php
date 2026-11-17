@@ -81,8 +81,11 @@ class IuranService
                         'rt_id' => $penduduk->rt_id ?? $rtId,
                         'penduduk_id' => $penduduk->id,
                         'tarif_iuran_id' => $tarif->id,
+                        'tarif_id' => $tarif->id,
                         'bulan' => $bulan,
                         'tahun' => $tahun,
+                        'periode_bulan' => $bulan,
+                        'periode_tahun' => $tahun,
                         'nominal' => $tarif->nominal,
                         'status' => 'Belum Lunas',
                         'created_at' => $now,
@@ -167,16 +170,22 @@ class IuranService
             $residents = $residents->filter(fn ($r) => $r['total_bulan_lunas'] < 12)->values();
         }
 
-        // Kalkulasi Statistik Keseluruhan
+        // Kalkulasi Statistik Keseluruhan via SQL aggregate
         $allIuransQuery = IuranWarga::where('tahun', $tahun);
         if ($rtId) {
             $allIuransQuery->withoutGlobalScopes()->where('rt_id', $rtId);
         }
-        $allIurans = $allIuransQuery->get();
-        $totalTerkumpul = (float) $allIurans->where('status', 'Lunas')->sum('nominal');
-        $totalEstimasi = (float) $allIurans->sum('nominal');
-        $countLunas = $allIurans->where('status', 'Lunas')->count();
-        $totalSlots = $allIurans->count();
+        $statRow = $allIuransQuery->selectRaw("
+            COALESCE(SUM(nominal), 0) as total_estimasi,
+            COALESCE(SUM(CASE WHEN status = 'Lunas' THEN nominal ELSE 0 END), 0) as total_terkumpul,
+            COUNT(*) as total_slots,
+            COUNT(CASE WHEN status = 'Lunas' THEN 1 END) as count_lunas
+        ")->first();
+
+        $totalTerkumpul = (float) ($statRow->total_terkumpul ?? 0);
+        $totalEstimasi = (float) ($statRow->total_estimasi ?? 0);
+        $countLunas = (int) ($statRow->count_lunas ?? 0);
+        $totalSlots = (int) ($statRow->total_slots ?? 0);
 
         $persentase = $totalSlots > 0 ? round(($countLunas / $totalSlots) * 100, 1) : 0;
 

@@ -47,33 +47,39 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
 
-                $rt = null;
-                if ($user->rt_id) {
-                    $rt = \App\Models\Rt::find($user->rt_id);
-                } elseif (! empty($user->rt)) {
-                    $rt = \App\Models\Rt::where('nama_rt', 'like', "%{$user->rt}%")->first();
-                }
+                $rtId = $user->rt_id;
+                $rtName = $user->rt;
+                $cacheKey = $rtId ? "rt_profile_{$rtId}" : 'rt_profile_name_' . md5($rtName ?? '');
 
-                if (! $rt) {
-                    return null;
-                }
+                return \Illuminate\Support\Facades\Cache::remember($cacheKey, 3600, function () use ($rtId, $rtName) {
+                    $rt = null;
+                    if ($rtId) {
+                        $rt = \App\Models\Rt::find($rtId);
+                    } elseif (! empty($rtName)) {
+                        $rt = \App\Models\Rt::where('nama_rt', 'like', "%{$rtName}%")->first();
+                    }
 
-                return [
-                    'id' => $rt->id,
-                    'nama_rt' => $rt->nama_rt,
-                    'nama_rw' => $rt->nama_rw,
-                    'nomor_rt' => $rt->nomor_rt,
-                    'nomor_rw' => $rt->nomor_rw,
-                    'nama_lingkungan' => $rt->nama_lingkungan,
-                    'kelurahan' => $rt->kelurahan,
-                    'kecamatan' => $rt->kecamatan,
-                    'kota' => $rt->kota,
-                    'kabupaten_kota' => $rt->kota,
-                    'provinsi' => $rt->provinsi,
-                    'kode_pos' => $rt->kode_pos,
-                    'slug' => $rt->slug,
-                    'logo' => $rt->logo,
-                ];
+                    if (! $rt) {
+                        return null;
+                    }
+
+                    return [
+                        'id' => $rt->id,
+                        'nama_rt' => $rt->nama_rt,
+                        'nama_rw' => $rt->nama_rw,
+                        'nomor_rt' => $rt->nomor_rt,
+                        'nomor_rw' => $rt->nomor_rw,
+                        'nama_lingkungan' => $rt->nama_lingkungan,
+                        'kelurahan' => $rt->kelurahan,
+                        'kecamatan' => $rt->kecamatan,
+                        'kota' => $rt->kota,
+                        'kabupaten_kota' => $rt->kota,
+                        'provinsi' => $rt->provinsi,
+                        'kode_pos' => $rt->kode_pos,
+                        'slug' => $rt->slug,
+                        'logo' => $rt->logo,
+                    ];
+                });
             },
             'active_modules' => fn () => app(\App\Services\ModuleManager::class)->getActiveKeys(),
         ];

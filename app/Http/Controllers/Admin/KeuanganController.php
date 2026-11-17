@@ -18,8 +18,13 @@ class KeuanganController extends Controller
         $jenis = $request->input('jenis_transaksi');
         $search = trim((string) $request->input('search', ''));
 
-        $totalMasuk = (float) Keuangan::where('jenis_transaksi', 'Masuk')->sum('nominal');
-        $totalKeluar = (float) Keuangan::where('jenis_transaksi', 'Keluar')->sum('nominal');
+        $stats = Keuangan::selectRaw("
+            COALESCE(SUM(CASE WHEN jenis_transaksi = 'Masuk' THEN nominal ELSE 0 END), 0) as total_masuk,
+            COALESCE(SUM(CASE WHEN jenis_transaksi = 'Keluar' THEN nominal ELSE 0 END), 0) as total_keluar
+        ")->first();
+
+        $totalMasuk = (float) ($stats->total_masuk ?? 0);
+        $totalKeluar = (float) ($stats->total_keluar ?? 0);
         $saldo = $totalMasuk - $totalKeluar;
 
         $query = Keuangan::with('user')

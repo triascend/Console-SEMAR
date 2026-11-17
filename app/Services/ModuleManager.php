@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\SystemModule;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class ModuleManager
@@ -82,38 +83,9 @@ class ModuleManager
             }
         }
 
-        if (! Schema::hasTable('system_modules')) {
-            return true;
-        }
+        $activeKeys = $this->getActiveKeys($rt);
 
-        $module = SystemModule::where('key', $key)->first();
-
-        $globallyActive = true;
-        if (! $module) {
-            // Jika modul belum terdaftar di database tapi ada di default
-            $default = collect(self::DEFAULT_MODULES)->firstWhere('key', $key);
-            $globallyActive = $default ? (bool) $default['is_active'] : false;
-        } else {
-            $globallyActive = (bool) $module->is_active;
-        }
-
-        if (! $globallyActive) {
-            return false;
-        }
-
-        // Periksa batasan per RT jika bukan Super Admin
-        if (! $rt && auth()->check()) {
-            $user = auth()->user();
-            if (! (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) && ! empty($user->rt_id)) {
-                $rt = $user->relationLoaded('rt') ? $user->rt : \App\Models\Rt::find($user->rt_id);
-            }
-        }
-
-        if ($rt) {
-            return $rt->isModuleEnabled($key);
-        }
-
-        return true;
+        return ! empty($activeKeys[$key]);
     }
 
     /**
@@ -149,25 +121,33 @@ class ModuleManager
             }
         }
 
-        if (! Schema::hasTable('system_modules')) {
-            $keys = collect(self::DEFAULT_MODULES)->pluck('is_active', 'key')->toArray();
-        } else {
+        $keys = Cache::remember('system_modules_global_keys', 3600, function () {
+            if (! Schema::hasTable('system_modules')) {
+                return collect(self::DEFAULT_MODULES)->pluck('is_active', 'key')->toArray();
+            }
+
             $this->ensureDefaultsSeeded();
-            $keys = SystemModule::all()->pluck('is_active', 'key')->toArray();
-        }
+            return SystemModule::all()->pluck('is_active', 'key')->toArray();
+        });
 
         // Saring berdasarkan RT jika bukan Super Admin
+        $rtModules = null;
         if (! $rt && auth()->check()) {
             $user = auth()->user();
             if (! (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) && ! empty($user->rt_id)) {
-                $rt = $user->relationLoaded('rt') ? $user->rt : \App\Models\Rt::find($user->rt_id);
+                $rtModules = Cache::remember("rt_modules_config_{$user->rt_id}", 3600, function () use ($user) {
+                    $record = \App\Models\Rt::find($user->rt_id);
+                    return $record ? (array) $record->modules : [];
+                });
             }
+        } elseif ($rt) {
+            $rtModules = is_array($rt->modules) ? $rt->modules : [];
         }
 
-        if ($rt && ! empty($rt->modules) && is_array($rt->modules)) {
+        if (! empty($rtModules) && is_array($rtModules)) {
             foreach ($keys as $k => $val) {
-                if (isset($rt->modules[$k])) {
-                    $keys[$k] = $val && (bool) $rt->modules[$k];
+                if (isset($rtModules[$k])) {
+                    $keys[$k] = $val && (bool) $rtModules[$k];
                 }
             }
         }
@@ -192,8 +172,20 @@ class ModuleManager
         }
 
         $module->update(['is_active' => $status]);
+        $this->clearCache();
 
         return true;
+    }
+
+    /**
+     * Bersihkan cache modul agar perubahan langsung terlihat.
+     */
+    public function clearCache(?int $rtId = null): void
+    {
+        Cache::forget('system_modules_global_keys');
+        if ($rtId) {
+            Cache::forget("rt_modules_config_{$rtId}");
+        }
     }
 
     /**

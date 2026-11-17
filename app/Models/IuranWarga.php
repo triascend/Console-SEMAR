@@ -17,8 +17,14 @@ class IuranWarga extends Model
         'rt_id',
         'penduduk_id',
         'tarif_iuran_id',
+        'tarif_id',
+        'nomor_kk',
+        'blok_rumah',
+        'nama_warga',
         'bulan',
         'tahun',
+        'periode_bulan',
+        'periode_tahun',
         'nominal',
         'status',
         'metode_pembayaran',
@@ -28,6 +34,29 @@ class IuranWarga extends Model
         'user_id',
         'keuangan_id',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (IuranWarga $model) {
+            if ($model->bulan !== null && $model->periode_bulan === null) {
+                $model->periode_bulan = $model->bulan;
+            } elseif ($model->periode_bulan !== null && $model->bulan === null) {
+                $model->bulan = $model->periode_bulan;
+            }
+
+            if ($model->tahun !== null && $model->periode_tahun === null) {
+                $model->periode_tahun = $model->tahun;
+            } elseif ($model->periode_tahun !== null && $model->tahun === null) {
+                $model->tahun = $model->periode_tahun;
+            }
+
+            if ($model->tarif_iuran_id !== null && $model->tarif_id === null) {
+                $model->tarif_id = $model->tarif_iuran_id;
+            } elseif ($model->tarif_id !== null && $model->tarif_iuran_id === null) {
+                $model->tarif_iuran_id = $model->tarif_id;
+            }
+        });
+    }
 
     protected $casts = [
         'bulan' => 'integer',

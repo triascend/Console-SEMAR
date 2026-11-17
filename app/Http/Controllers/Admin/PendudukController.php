@@ -50,21 +50,21 @@ class PendudukController extends Controller
             ->orderByRaw("CASE WHEN status_aktif = 'Menunggu Validasi' THEN 0 ELSE 1 END")
             ->orderBy('nama_lengkap');
 
-        // Perhitungan Total KK (Unik No KK + Kepala Keluarga mandiri)
-        $totalKkWithNoKk = Penduduk::whereNotNull('no_kk')
-            ->where('no_kk', '!=', '')
-            ->where('status_aktif', '!=', 'Menunggu Validasi')
-            ->distinct('no_kk')
-            ->count('no_kk');
+        // Perhitungan Total KK & Statistik Penduduk dalam 1 query agregasi efisien
+        $statsRow = Penduduk::selectRaw("
+            COUNT(CASE WHEN status_aktif != 'Menunggu Validasi' THEN 1 END) as total_penduduk,
+            COUNT(CASE WHEN status_aktif != 'Menunggu Validasi' AND status_warga IN ('Tetap', 'Lokal') THEN 1 END) as total_tetap,
+            COUNT(CASE WHEN status_aktif != 'Menunggu Validasi' AND status_warga = 'Pendatang' THEN 1 END) as total_pendatang,
+            COUNT(CASE WHEN status_aktif = 'Menunggu Validasi' THEN 1 END) as total_menunggu_validasi,
+            COUNT(DISTINCT CASE WHEN status_aktif != 'Menunggu Validasi' AND no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN no_kk END) as kk_with_no,
+            COUNT(CASE WHEN status_aktif != 'Menunggu Validasi' AND (no_kk IS NULL OR TRIM(no_kk) = '') AND hubungan_keluarga = 'Kepala Keluarga' THEN 1 END) as kk_without_no,
+            COUNT(DISTINCT CASE WHEN no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN no_kk END) as total_kk_fallback
+        ")->first();
 
-        $totalKkWithoutNoKk = Penduduk::where(function ($q) {
-                $q->whereNull('no_kk')->orWhere('no_kk', '');
-            })
-            ->where('hubungan_keluarga', 'Kepala Keluarga')
-            ->where('status_aktif', '!=', 'Menunggu Validasi')
-            ->count();
-
+        $totalKkWithNoKk = (int) ($statsRow->kk_with_no ?? 0);
+        $totalKkWithoutNoKk = (int) ($statsRow->kk_without_no ?? 0);
         $totalKk = $totalKkWithNoKk + $totalKkWithoutNoKk;
+        $totalKkFallback = (int) ($statsRow->total_kk_fallback ?? 0);
 
         return Inertia::render('Admin/Penduduk/Index', [
             'penduduk' => $query->paginate(15)->withQueryString(),
@@ -73,11 +73,11 @@ class PendudukController extends Controller
                 'status' => $status,
             ],
             'stats' => [
-                'total_penduduk' => Penduduk::where('status_aktif', '!=', 'Menunggu Validasi')->count(),
-                'total_tetap' => Penduduk::whereIn('status_warga', ['Tetap', 'Lokal'])->where('status_aktif', '!=', 'Menunggu Validasi')->count(),
-                'total_pendatang' => Penduduk::where('status_warga', 'Pendatang')->where('status_aktif', '!=', 'Menunggu Validasi')->count(),
-                'total_kk' => $totalKk > 0 ? $totalKk : Penduduk::whereNotNull('no_kk')->distinct('no_kk')->count('no_kk'),
-                'total_menunggu_validasi' => Penduduk::where('status_aktif', 'Menunggu Validasi')->count(),
+                'total_penduduk' => (int) ($statsRow->total_penduduk ?? 0),
+                'total_tetap' => (int) ($statsRow->total_tetap ?? 0),
+                'total_pendatang' => (int) ($statsRow->total_pendatang ?? 0),
+                'total_kk' => $totalKk > 0 ? $totalKk : $totalKkFallback,
+                'total_menunggu_validasi' => (int) ($statsRow->total_menunggu_validasi ?? 0),
             ],
             'is_ketua_rt' => $isKetua,
         ]);
