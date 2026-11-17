@@ -1,4 +1,4 @@
-# Rukunin RT 02/03 - Sistem Informasi Warga
+# Gria by Triascend - Sistem Informasi Warga
 
 Aplikasi manajemen lingkungan skala RT/RW berbasis **Laravel 11**, **Inertia.js**, **Vue 3 (Composition API)**, dan **Tailwind CSS** dengan arsitektur **TailAdmin persistent layout** dan desain **Mobile-First Responsif**.
 
