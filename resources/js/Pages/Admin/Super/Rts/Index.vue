@@ -227,7 +227,9 @@ const saveModules = () => {
 const toggleStatusRt = (rt) => {
     const actionText = rt.status_aktif ? 'menonaktifkan' : 'mengaktifkan kembali';
     if (confirm(`Apakah Anda yakin ingin ${actionText} akses untuk ${rt.nama_rt}?`)) {
-        router.put(route('admin.super.rts.status', rt.id));
+        router.put(route('admin.super.rts.status', rt.id), {}, {
+            preserveScroll: true,
+        });
     }
 };
 </script>

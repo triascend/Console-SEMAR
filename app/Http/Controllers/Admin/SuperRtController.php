@@ -146,7 +146,7 @@ class SuperRtController extends Controller
             ]);
         });
 
-        return redirect()->back()->with('success', "Unit {$data['nama_rt']} dan akun Ketua RT berhasil didaftarkan.");
+        return redirect()->route('admin.super.rts.index')->with('success', "Unit {$data['nama_rt']} dan akun Ketua RT berhasil didaftarkan.");
     }
 
     public function update(UpdateRtRequest $request, Rt $rt): RedirectResponse
@@ -177,7 +177,7 @@ class SuperRtController extends Controller
 
         $rt->update($data);
 
-        return redirect()->back()->with('success', "Data {$rt->nama_rt} berhasil diperbarui.");
+        return redirect()->route('admin.super.rts.index')->with('success', "Data {$rt->nama_rt} berhasil diperbarui.");
     }
 
     public function updateModules(Request $request, Rt $rt): RedirectResponse
@@ -190,7 +190,7 @@ class SuperRtController extends Controller
             'modules' => $request->input('modules'),
         ]);
 
-        return redirect()->back()->with('success', "Konfigurasi modul untuk {$rt->nama_rt} berhasil diperbarui.");
+        return redirect()->route('admin.super.rts.index')->with('success', "Konfigurasi modul untuk {$rt->nama_rt} berhasil diperbarui.");
     }
 
     public function toggleStatus(Rt $rt): RedirectResponse
@@ -200,6 +200,6 @@ class SuperRtController extends Controller
 
         $statusText = $newStatus ? 'diaktifkan kembali' : 'dinonaktifkan sementara';
 
-        return redirect()->back()->with('success', "Status {$rt->nama_rt} berhasil {$statusText}.");
+        return redirect()->route('admin.super.rts.index')->with('success', "Status {$rt->nama_rt} berhasil {$statusText}.");
     }
 }
