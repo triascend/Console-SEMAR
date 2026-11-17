@@ -192,16 +192,31 @@ CREATE TABLE IF NOT EXISTS pengaduan (
     rt_id BIGINT REFERENCES rts(id) ON DELETE CASCADE,
     penduduk_id BIGINT REFERENCES penduduk(id) ON DELETE SET NULL,
     tracking_id VARCHAR(20) UNIQUE NOT NULL,
-    judul VARCHAR(150) NOT NULL,
-    isi_pengaduan TEXT NOT NULL,
-    kategori VARCHAR(50) NOT NULL,
+    judul VARCHAR(150),
+    judul_laporan VARCHAR(150),
+    isi_pengaduan TEXT,
+    deskripsi TEXT,
+    kategori VARCHAR(50) DEFAULT 'Lainnya',
     lokasi VARCHAR(150),
     status VARCHAR(20) DEFAULT 'Menunggu' CHECK (status IN ('Menunggu', 'Diproses', 'Selesai', 'Ditolak')),
     tanggapan TEXT,
-    lampiran VARCHAR(255),
+    tanggapan_admin TEXT,
+    lampiran TEXT,
+    foto_bukti TEXT,
+    foto_bukti_path TEXT,
     created_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Penyesuaian Kolom Tambahan Pengaduan untuk Web & Mobile Compatibility
+ALTER TABLE pengaduan ADD COLUMN IF NOT EXISTS judul_laporan VARCHAR(150);
+ALTER TABLE pengaduan ADD COLUMN IF NOT EXISTS deskripsi TEXT;
+ALTER TABLE pengaduan ADD COLUMN IF NOT EXISTS foto_bukti_path TEXT;
+ALTER TABLE pengaduan ADD COLUMN IF NOT EXISTS tanggapan_admin TEXT;
+ALTER TABLE pengaduan ALTER COLUMN judul DROP NOT NULL;
+ALTER TABLE pengaduan ALTER COLUMN isi_pengaduan DROP NOT NULL;
+ALTER TABLE pengaduan ALTER COLUMN kategori DROP NOT NULL;
+ALTER TABLE pengaduan ALTER COLUMN kategori SET DEFAULT 'Lainnya';
 
 CREATE INDEX IF NOT EXISTS idx_pengaduan_rt_id ON pengaduan(rt_id);
 CREATE INDEX IF NOT EXISTS idx_pengaduan_status ON pengaduan(status);

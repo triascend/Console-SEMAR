@@ -45,10 +45,16 @@ class PengaduanService
             'tracking_id' => $trackingId,
             'penduduk_id' => $data['penduduk_id'],
             'judul_laporan' => $data['judul_laporan'],
+            'judul' => $data['judul_laporan'],
             'deskripsi' => $data['deskripsi'],
+            'isi_pengaduan' => $data['deskripsi'],
             'foto_bukti_path' => $photoPath,
+            'foto_bukti' => $photoPath,
+            'lampiran' => $photoPath ? '/storage/' . $photoPath : null,
+            'kategori' => $data['kategori'] ?? 'Lainnya',
             'status' => 'Menunggu',
             'tanggapan_admin' => null,
+            'tanggapan' => null,
         ]);
     }
 }
