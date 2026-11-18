@@ -68,6 +68,63 @@ class PublicLaporController extends Controller
     }
 
     /**
+     * Endpoint API Verifikasi NIK Warga (Anti-Spam Pengaduan).
+     * Memastikan hanya warga yang NIK-nya terdaftar di unit RT terkait yang dapat melapor.
+     */
+    public function checkNik(Request $request, ?Rt $rt = null): JsonResponse
+    {
+        $request->validate([
+            'nik' => ['required', 'string', 'digits:16'],
+        ], [
+            'nik.required' => 'Nomor Induk Kependudukan (NIK) wajib diisi.',
+            'nik.digits' => 'NIK harus berjumlah 16 digit angka.',
+        ]);
+
+        $nik = trim((string) $request->input('nik'));
+        $rt = $rt ?? ($request->route('rt') instanceof Rt ? $request->route('rt') : (Rt::where('slug', 'rt14')->first() ?? Rt::first()));
+
+        $query = Penduduk::withoutGlobalScopes()->where('nik', $nik);
+
+        if ($request->route('rt') && $rt) {
+            $query->where('rt_id', $rt->id);
+        } elseif ($rt) {
+            $query->where(function ($sub) use ($rt) {
+                $sub->where('rt_id', $rt->id)->orWhereNull('rt_id');
+            });
+        }
+
+        $penduduk = $query->first();
+
+        if (! $penduduk) {
+            $rtName = $rt ? $rt->nama_rt : 'unit RT ini';
+            return response()->json([
+                'valid' => false,
+                'message' => "NIK ({$nik}) tidak terdaftar sebagai warga di {$rtName}. Pastikan NIK Anda sesuai data kependudukan RT.",
+            ], 404);
+        }
+
+        // Masked NIK untuk privasi tampilan publik (contoh: 347101******0001)
+        $maskedNik = strlen($nik) >= 10
+            ? substr($nik, 0, 6) . '******' . substr($nik, -4)
+            : '******';
+
+        $alamat = $penduduk->alamat_rumah ?? $penduduk->blok_rumah ?? '-';
+
+        return response()->json([
+            'valid' => true,
+            'message' => 'NIK warga berhasil diverifikasi.',
+            'penduduk' => [
+                'id' => $penduduk->id,
+                'nama_lengkap' => $penduduk->nama_lengkap,
+                'nik' => $nik,
+                'nik_masked' => $maskedNik,
+                'alamat_rumah' => $alamat,
+                'blok_rumah' => $alamat,
+            ],
+        ]);
+    }
+
+    /**
      * Endpoint API Autocomplete nama warga (Public).
      * Dibatasi hanya mengembalikan data nama & blok rumah (menjaga privasi nomor HP)
      * dan difilter khusus untuk RT yang bersangkutan.
@@ -105,11 +162,28 @@ class PublicLaporController extends Controller
      */
     public function store(LaporRequest $request, ?Rt $rt = null): RedirectResponse
     {
-        $rt = $rt ?? Rt::where('slug', 'rt14')->first() ?? Rt::first();
+        $rt = $rt ?? ($request->route('rt') instanceof Rt ? $request->route('rt') : (Rt::where('slug', 'rt14')->first() ?? Rt::first()));
 
         $data = $request->validated();
         if ($rt) {
             $data['rt_id'] = $rt->id;
+        }
+
+        // Resolusi penduduk berdasarkan NIK jika penduduk_id belum terisi
+        if (empty($data['penduduk_id']) && ! empty($data['nik'])) {
+            $pendudukQuery = Penduduk::withoutGlobalScopes()->where('nik', $data['nik']);
+            if ($rt) {
+                $pendudukQuery->where('rt_id', $rt->id);
+            }
+            $penduduk = $pendudukQuery->first();
+            if ($penduduk) {
+                $data['penduduk_id'] = $penduduk->id;
+            }
+        } elseif (! empty($data['penduduk_id']) && empty($data['nik'])) {
+            $nik = Penduduk::withoutGlobalScopes()->where('id', $data['penduduk_id'])->value('nik');
+            if ($nik) {
+                $data['nik'] = $nik;
+            }
         }
 
         $pengaduan = $this->pengaduanService->createComplaint(

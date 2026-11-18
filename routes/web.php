@@ -19,6 +19,10 @@ Route::prefix('{rt:slug}')
             ->middleware('throttle:30,1')
             ->name('lapor.store');
 
+        Route::post('/api/check-nik', [PublicLaporController::class, 'checkNik'])
+            ->middleware('throttle:60,1')
+            ->name('nik.check');
+
         Route::get('/api/search-penduduk', [PublicLaporController::class, 'searchPenduduk'])
             ->middleware('throttle:60,1')
             ->name('penduduk.search');
@@ -34,6 +38,10 @@ Route::get('/lapor', [PublicLaporController::class, 'index'])->name('public.lapo
 Route::post('/lapor', [PublicLaporController::class, 'store'])
     ->middleware('throttle:30,1')
     ->name('public.lapor.store');
+
+Route::post('/api/public/check-nik', [PublicLaporController::class, 'checkNik'])
+    ->middleware('throttle:60,1')
+    ->name('public.nik.check');
 
 Route::get('/api/public/search-penduduk', [PublicLaporController::class, 'searchPenduduk'])
     ->middleware('throttle:60,1')

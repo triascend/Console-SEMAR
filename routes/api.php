@@ -46,5 +46,17 @@ Route::prefix('v1/gr14')->name('api.gr14.')->group(function () {
     Route::post('/pengurus/pendatang/{id}/verifikasi', [Gr14ApiController::class, 'verifikasiPendatang'])->name('pengurus.pendatang.verifikasi');
     Route::post('/pengurus/keuangan', [Gr14ApiController::class, 'storeKeuanganPengurus'])->name('pengurus.keuangan.store');
     Route::post('/pengurus/pengumuman', [Gr14ApiController::class, 'storePengumumanPengurus'])->name('pengurus.pengumuman.store');
+
+    // 9. Pengaduan Warga Berbasis NIK (Integrasi Mobile App)
+    Route::post('/pengaduan/check-nik', [Gr14ApiController::class, 'checkNikPengaduan'])
+        ->middleware('throttle:60,1')
+        ->name('pengaduan.check-nik');
+    Route::post('/pengaduan', [Gr14ApiController::class, 'storePengaduan'])
+        ->middleware('throttle:30,1')
+        ->name('pengaduan.store');
+    Route::get('/pengaduan/status/{trackingId}', [Gr14ApiController::class, 'statusPengaduan'])
+        ->name('pengaduan.status');
+    Route::get('/pengaduan/riwayat/{nik}', [Gr14ApiController::class, 'riwayatPengaduan'])
+        ->name('pengaduan.riwayat');
 });
 

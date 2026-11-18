@@ -12,19 +12,18 @@ const props = defineProps({
 });
 
 const form = useForm({
+    nik: '',
     penduduk_id: null,
     judul_laporan: '',
     deskripsi: '',
     foto_bukti: null,
 });
 
-// Autocomplete State
-const searchQuery = ref('');
-const searchResults = ref([]);
-const isSearching = ref(false);
-const showDropdown = ref(false);
-const selectedPenduduk = ref(null);
-let debounceTimer = null;
+// NIK Verification State
+const nikInput = ref('');
+const isVerifying = ref(false);
+const verificationError = ref(null);
+const verifiedPenduduk = ref(null);
 
 // File Upload Preview
 const previewUrl = ref(null);
@@ -33,10 +32,10 @@ const galleryInput = ref(null);
 const fileError = ref(null);
 const fileSizeMb = ref(null);
 
-const searchUrl = computed(() => {
+const checkNikUrl = computed(() => {
     return props.rt?.slug
-        ? route('tenant.penduduk.search', props.rt.slug)
-        : route('public.penduduk.search');
+        ? route('tenant.nik.check', props.rt.slug)
+        : route('public.nik.check');
 });
 
 const submitUrl = computed(() => {
@@ -45,44 +44,57 @@ const submitUrl = computed(() => {
         : route('public.lapor.store');
 });
 
-const handleSearch = () => {
-    clearTimeout(debounceTimer);
-    const query = searchQuery.value.trim();
+const handleNikInput = (e) => {
+    // Hanya perbolehkan karakter angka & maksimal 16 digit
+    const clean = e.target.value.replace(/\D/g, '').slice(0, 16);
+    nikInput.value = clean;
+    verificationError.value = null;
 
-    if (query.length < 2) {
-        searchResults.value = [];
-        showDropdown.value = false;
+    // Otomatis verifikasi jika 16 digit telah lengkap diketik
+    if (clean.length === 16) {
+        verifyNik();
+    }
+};
+
+const verifyNik = async () => {
+    const nik = nikInput.value.trim();
+    if (nik.length !== 16) {
+        verificationError.value = 'NIK harus berjumlah 16 digit angka sesuai KTP.';
         return;
     }
 
-    isSearching.value = true;
-    debounceTimer = setTimeout(async () => {
-        try {
-            const res = await axios.get(searchUrl.value, {
-                params: { q: query },
-            });
-            searchResults.value = res.data;
-            showDropdown.value = true;
-        } catch (err) {
-            console.error('Failed to search penduduk', err);
-        } finally {
-            isSearching.value = false;
+    isVerifying.value = true;
+    verificationError.value = null;
+
+    try {
+        const res = await axios.post(checkNikUrl.value, { nik });
+        if (res.data.valid && res.data.penduduk) {
+            verifiedPenduduk.value = res.data.penduduk;
+            form.nik = nik;
+            form.penduduk_id = res.data.penduduk.id;
+        } else {
+            throw new Error(res.data.message || 'NIK tidak terdaftar');
         }
-    }, 300);
+    } catch (err) {
+        verifiedPenduduk.value = null;
+        form.nik = '';
+        form.penduduk_id = null;
+        if (err.response && err.response.data && err.response.data.message) {
+            verificationError.value = err.response.data.message;
+        } else {
+            verificationError.value = `NIK tidak terdaftar sebagai warga di ${props.rt?.nama_rt || 'unit RT ini'}. Pastikan NIK Anda sesuai KTP terdata di RT.`;
+        }
+    } finally {
+        isVerifying.value = false;
+    }
 };
 
-const selectPenduduk = (person) => {
-    selectedPenduduk.value = person;
-    form.penduduk_id = person.id;
-    searchQuery.value = person.nama_lengkap;
-    showDropdown.value = false;
-};
-
-const clearSelectedPenduduk = () => {
-    selectedPenduduk.value = null;
+const resetNik = () => {
+    verifiedPenduduk.value = null;
+    form.nik = '';
     form.penduduk_id = null;
-    searchQuery.value = '';
-    searchResults.value = [];
+    nikInput.value = '';
+    verificationError.value = null;
 };
 
 const processFile = (file) => {
@@ -121,6 +133,12 @@ const removeFile = () => {
 };
 
 const submit = () => {
+    if (!verifiedPenduduk.value || !form.nik) {
+        verificationError.value = 'Silakan verifikasi NIK Anda terlebih dahulu sebelum mengirim laporan.';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+
     form.post(submitUrl.value, {
         preserveScroll: true,
         onError: () => {
@@ -164,89 +182,108 @@ const submit = () => {
                     Sampaikan Pengaduan Warga
                 </h1>
                 <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Sampaikan kendala atau aspirasi lingkungan Anda langsung ke pengurus {{ rt?.nama_rt || 'RT' }}. Tidak perlu registrasi akun, cukup pilih nama Anda di bawah.
+                    Sampaikan kendala atau aspirasi lingkungan Anda langsung ke pengurus {{ rt?.nama_rt || 'RT' }}. Gunakan NIK Anda untuk verifikasi warga dan mencegah laporan spam.
                 </p>
             </div>
 
             <!-- Form Wrapper Card -->
             <form @submit.prevent="submit" class="space-y-4 sm:space-y-6">
-                <!-- LANGKAH 1: Identitas Warga -->
+                <!-- LANGKAH 1: Identitas Warga via NIK (Anti-Spam) -->
                 <div class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-100 shadow-xs">
-                    <div class="flex items-center gap-2 mb-3">
+                    <div class="flex items-center gap-2 mb-1">
                         <span class="w-6 h-6 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                        <h2 class="text-base font-bold text-slate-900">Nama Anda (Warga {{ rt?.nama_rt || 'RT' }})</h2>
+                        <h2 class="text-base font-bold text-slate-900">Verifikasi NIK Warga (Anti-Spam)</h2>
                     </div>
+                    <p class="text-xs text-slate-500 mb-4">
+                        Masukkan 16 digit NIK sesuai e-KTP Anda untuk memvalidasi bahwa Anda adalah warga resmi terdaftar di {{ rt?.nama_rt || 'RT ini' }}.
+                    </p>
 
-                    <!-- Selected Warga Card -->
-                    <div v-if="selectedPenduduk" class="p-3.5 bg-sky-50/80 border border-sky-200 rounded-xl flex items-center justify-between gap-3">
+                    <!-- Kartu Warga Terverifikasi -->
+                    <div v-if="verifiedPenduduk" class="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-9 h-9 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
-                                OK
+                            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                </svg>
                             </div>
                             <div class="min-w-0">
-                                <div class="font-bold text-slate-900 text-sm truncate">{{ selectedPenduduk.nama_lengkap }}</div>
-                                <div class="text-xs text-sky-700 font-semibold truncate">{{ selectedPenduduk.alamat_rumah || selectedPenduduk.blok_rumah }}</div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-slate-900 text-sm truncate">{{ verifiedPenduduk.nama_lengkap }}</span>
+                                    <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 rounded-full shrink-0">Warga Terverifikasi</span>
+                                </div>
+                                <div class="text-xs text-slate-600 mt-0.5 truncate">
+                                    <span class="font-mono text-slate-700">NIK: {{ verifiedPenduduk.nik_masked }}</span>
+                                    <span class="mx-1 text-slate-300">&bull;</span>
+                                    <span>{{ verifiedPenduduk.alamat_rumah || verifiedPenduduk.blok_rumah }}</span>
+                                </div>
                             </div>
                         </div>
                         <button
                             type="button"
-                            @click="clearSelectedPenduduk"
-                            class="px-3 py-1.5 text-xs font-bold text-rose-600 hover:text-rose-800 bg-white border border-rose-200 rounded-lg shrink-0 shadow-2xs transition"
+                            @click="resetNik"
+                            class="px-3 py-1.5 text-xs font-bold text-slate-600 hover:text-slate-800 bg-white border border-slate-200 rounded-lg shrink-0 shadow-2xs transition"
                         >
-                            Ubah
+                            Ubah NIK
                         </button>
                     </div>
 
-                    <!-- Search Input -->
-                    <div v-else class="relative">
-                        <input
-                            type="text"
-                            v-model="searchQuery"
-                            @input="handleSearch"
-                            placeholder="Ketik minimal 2 huruf nama Anda..."
-                            class="w-full px-4 py-3.5 rounded-xl border border-sky-200 text-base sm:text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition shadow-2xs"
-                            :class="{ 'border-rose-500': form.errors.penduduk_id }"
-                        />
+                    <!-- Input NIK -->
+                    <div v-else class="space-y-3">
+                        <div class="relative">
+                            <input
+                                type="tel"
+                                inputmode="numeric"
+                                maxlength="16"
+                                :value="nikInput"
+                                @input="handleNikInput"
+                                @keyup.enter="verifyNik"
+                                placeholder="Masukkan 16 digit NIK Anda (Contoh: 3471xxxxxxxxxxxx)"
+                                class="w-full px-4 py-3.5 pr-28 rounded-xl border border-sky-200 text-base sm:text-sm font-mono tracking-wider focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition shadow-2xs"
+                                :class="{ 'border-rose-500 ring-rose-200': verificationError || form.errors.nik }"
+                            />
 
-                        <!-- Loading Spinner -->
-                        <div v-if="isSearching" class="absolute right-3.5 top-3.5">
-                            <div class="w-5 h-5 border-2 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+                            <!-- Tombol Verifikasi di dalam Input -->
+                            <div class="absolute right-2 top-2 bottom-2 flex items-center">
+                                <button
+                                    type="button"
+                                    @click="verifyNik"
+                                    :disabled="isVerifying || nikInput.length < 16"
+                                    class="h-full px-3.5 rounded-lg bg-sky-500 hover:bg-sky-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+                                >
+                                    <div v-if="isVerifying" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    <span>{{ isVerifying ? 'Cek...' : 'Verifikasi' }}</span>
+                                </button>
+                            </div>
                         </div>
 
-                        <!-- Dropdown Autocomplete -->
-                        <div
-                            v-if="showDropdown && searchResults.length > 0"
-                            class="absolute left-0 right-0 mt-1.5 bg-white border border-sky-100 rounded-2xl shadow-xl z-30 max-h-64 overflow-y-auto divide-y divide-sky-50"
-                        >
-                            <button
-                                type="button"
-                                v-for="person in searchResults"
-                                :key="person.id"
-                                @click="selectPenduduk(person)"
-                                class="w-full text-left p-3.5 hover:bg-sky-50 transition flex items-center justify-between gap-2"
-                            >
-                                <div class="min-w-0">
-                                    <div class="font-bold text-slate-900 text-sm truncate">{{ person.nama_lengkap }}</div>
-                                    <div class="text-xs text-slate-500 truncate">{{ person.alamat_rumah || person.blok_rumah }}</div>
-                                </div>
-                                <span class="px-2.5 py-1 text-xs font-bold text-sky-700 bg-sky-100 rounded-lg shrink-0">
-                                    Pilih
-                                </span>
-                            </button>
+                        <!-- Info Keamanan & Penghitung Digit -->
+                        <div class="flex items-center justify-between text-[11px] text-slate-500">
+                            <span class="flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5 text-sky-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                                Kerahasiaan NIK dijamin & hanya dicocokkan dengan basis data RT.
+                            </span>
+                            <span :class="nikInput.length === 16 ? 'text-emerald-600 font-bold' : 'text-slate-400 font-mono'">
+                                {{ nikInput.length }}/16 digit
+                            </span>
                         </div>
 
-                        <!-- Not found hint -->
-                        <div
-                            v-if="showDropdown && searchResults.length === 0 && !isSearching && searchQuery.length >= 2"
-                            class="absolute left-0 right-0 mt-1.5 bg-white border border-sky-100 rounded-2xl p-4 shadow-xl z-30 text-center text-xs text-slate-500"
-                        >
-                            Nama tidak terdaftar di {{ rt?.nama_rt || 'RT ini' }}. Pastikan Anda membuka portal RT yang sesuai.
+                        <!-- Pesan Error Verifikasi -->
+                        <div v-if="verificationError" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div>
+                                <div class="font-bold text-rose-800">Verifikasi NIK Gagal</div>
+                                <div class="mt-0.5 leading-relaxed">{{ verificationError }}</div>
+                            </div>
                         </div>
+
+                        <p v-if="form.errors.nik" class="text-xs text-rose-600 font-semibold">
+                            {{ form.errors.nik }}
+                        </p>
                     </div>
-
-                    <p v-if="form.errors.penduduk_id" class="mt-2 text-xs text-rose-600 font-semibold">
-                        {{ form.errors.penduduk_id }}
-                    </p>
                 </div>
 
                 <!-- LANGKAH 2: Rincian Aduan -->
@@ -359,11 +396,11 @@ const submit = () => {
                 <div class="hidden sm:block">
                     <button
                         type="submit"
-                        :disabled="form.processing || !form.penduduk_id"
-                        class="w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white font-extrabold text-base shadow-md transition flex items-center justify-center gap-2"
+                        :disabled="form.processing || !verifiedPenduduk || !form.nik"
+                        class="w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-base shadow-md transition flex items-center justify-center gap-2"
                     >
                         <div v-if="form.processing" class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                        <span>{{ form.processing ? 'Sedang Mengirim Laporan...' : 'Kirim Laporan Pengaduan' }}</span>
+                        <span>{{ form.processing ? 'Sedang Mengirim Laporan...' : (verifiedPenduduk ? 'Kirim Laporan Pengaduan' : 'Verifikasi NIK Anda Terlebih Dahulu') }}</span>
                     </button>
                 </div>
 
@@ -371,11 +408,11 @@ const submit = () => {
                 <div class="sm:hidden fixed bottom-0 left-0 right-0 p-3 bg-white/95 backdrop-blur-md border-t border-sky-100 z-30 shadow-lg">
                     <button
                         type="submit"
-                        :disabled="form.processing || !form.penduduk_id"
-                        class="w-full py-3.5 rounded-xl bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
+                        :disabled="form.processing || !verifiedPenduduk || !form.nik"
+                        class="w-full py-3.5 rounded-xl bg-sky-500 hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
                     >
                         <div v-if="form.processing" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                        <span>{{ form.processing ? 'Mengirim...' : (form.penduduk_id ? 'Kirim Laporan Pengaduan' : 'Pilih Nama Anda Dulu') }}</span>
+                        <span>{{ form.processing ? 'Mengirim...' : (verifiedPenduduk ? 'Kirim Laporan Pengaduan' : 'Verifikasi NIK Anda Terlebih Dahulu') }}</span>
                     </button>
                 </div>
             </form>

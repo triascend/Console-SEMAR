@@ -8,11 +8,14 @@ use App\Models\BankSampahKatalog;
 use App\Models\IuranWarga;
 use App\Models\Keuangan;
 use App\Models\PendaftaranPendatang;
+use App\Models\Penduduk;
+use App\Models\Pengaduan;
 use App\Models\Pengumuman;
 use App\Models\Rt;
 use App\Models\TarifIuran;
 use App\Models\User;
 use App\Services\IuranService;
+use App\Services\PengaduanService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -671,6 +674,222 @@ class Gr14ApiController extends Controller
             'message' => 'Pengumuman warga berhasil diterbitkan.',
             'data' => $pengumuman,
         ], 201);
+    }
+
+    /**
+     * 13. Verifikasi NIK Warga untuk Pengaduan Mobile (Anti-Spam)
+     */
+    public function checkNikPengaduan(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'nik' => 'required|string|digits:16',
+        ], [
+            'nik.required' => 'Nomor Induk Kependudukan (NIK) wajib diisi.',
+            'nik.digits' => 'NIK harus berjumlah 16 digit angka.',
+        ]);
+
+        $rt = $this->getRt14();
+        $rtId = $rt?->id;
+
+        $query = Penduduk::withoutGlobalScopes()->where('nik', $validated['nik']);
+        if ($rtId) {
+            $query->where('rt_id', $rtId);
+        }
+
+        $penduduk = $query->first();
+
+        if (! $penduduk) {
+            return response()->json([
+                'status' => 'error',
+                'valid' => false,
+                'message' => 'NIK tidak terdaftar sebagai warga di ' . ($rt ? $rt->nama_rt : 'RT 14') . '. Pastikan NIK Anda sesuai KTP yang terdata.',
+            ], 404);
+        }
+
+        $maskedNik = strlen($validated['nik']) >= 10
+            ? substr($validated['nik'], 0, 6) . '******' . substr($validated['nik'], -4)
+            : '******';
+
+        $alamat = $penduduk->alamat_rumah ?? $penduduk->blok_rumah ?? '-';
+
+        return response()->json([
+            'status' => 'success',
+            'valid' => true,
+            'message' => 'NIK warga berhasil diverifikasi.',
+            'data' => [
+                'id' => $penduduk->id,
+                'nama_lengkap' => $penduduk->nama_lengkap,
+                'nik_masked' => $maskedNik,
+                'alamat_rumah' => $alamat,
+                'blok_rumah' => $alamat,
+            ],
+        ]);
+    }
+
+    /**
+     * 14. Kirim Laporan Pengaduan Warga dari Mobile App
+     */
+    public function storePengaduan(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'nik' => 'required|string|digits:16',
+            'judul' => 'nullable|string|max:150',
+            'judul_laporan' => 'nullable|string|max:150',
+            'deskripsi' => 'nullable|string|max:5000',
+            'isi_pengaduan' => 'nullable|string|max:5000',
+            'kategori' => 'nullable|string|max:50',
+            'lokasi' => 'nullable|string|max:150',
+            'foto_bukti' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'foto_bukti_base64' => 'nullable|string',
+        ]);
+
+        $judul = $validated['judul_laporan'] ?? $validated['judul'] ?? null;
+        $deskripsi = $validated['deskripsi'] ?? $validated['isi_pengaduan'] ?? null;
+
+        if (empty($judul)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Judul laporan tidak boleh kosong.',
+            ], 422);
+        }
+
+        if (empty($deskripsi)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Deskripsi laporan tidak boleh kosong.',
+            ], 422);
+        }
+
+        $rt = $this->getRt14();
+        $rtId = $rt?->id;
+
+        $penduduk = Penduduk::withoutGlobalScopes()
+            ->where('nik', $validated['nik'])
+            ->when($rtId, fn($q) => $q->where('rt_id', $rtId))
+            ->first();
+
+        if (! $penduduk) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'NIK tidak terdaftar sebagai warga di unit RT ini. Pengaduan ditolak untuk mencegah spam.',
+            ], 403);
+        }
+
+        $photoPath = '';
+        if ($request->hasFile('foto_bukti')) {
+            $photoPath = $request->file('foto_bukti')->store('complaints', 'public');
+        } elseif (! empty($validated['foto_bukti_base64'])) {
+            $imageContent = base64_decode(preg_replace('#^data:image/\w+;base64,#i', '', $validated['foto_bukti_base64']));
+            if ($imageContent) {
+                $filename = 'complaints/mobile_' . Str::random(20) . '.jpg';
+                \Illuminate\Support\Facades\Storage::disk('public')->put($filename, $imageContent);
+                $photoPath = $filename;
+            }
+        }
+
+        $service = app(PengaduanService::class);
+        $trackingId = $service->generateTrackingId();
+
+        $pengaduan = Pengaduan::create([
+            'rt_id' => $rtId,
+            'tracking_id' => $trackingId,
+            'penduduk_id' => $penduduk->id,
+            'nik_pelapor' => $validated['nik'],
+            'nama_pelapor' => $penduduk->nama_lengkap,
+            'no_hp_pelapor' => $penduduk->no_hp ?? null,
+            'lokasi' => $validated['lokasi'] ?? ($penduduk->alamat_rumah ?? $penduduk->blok_rumah),
+            'judul_laporan' => $judul,
+            'judul' => $judul,
+            'deskripsi' => $deskripsi,
+            'isi_pengaduan' => $deskripsi,
+            'kategori' => $validated['kategori'] ?? 'Lainnya',
+            'foto_bukti_path' => $photoPath,
+            'foto_bukti' => $photoPath,
+            'lampiran' => $photoPath ? '/storage/' . $photoPath : null,
+            'status' => 'Menunggu',
+            'tanggapan_admin' => null,
+            'tanggapan' => null,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Laporan pengaduan berhasil dikirim.',
+            'data' => [
+                'id' => $pengaduan->id,
+                'tracking_id' => $pengaduan->tracking_id,
+                'status' => $pengaduan->status,
+                'judul' => $pengaduan->judul_laporan,
+                'pelapor' => $this->maskName($penduduk->nama_lengkap),
+                'created_at' => $pengaduan->created_at->toIso8601String(),
+            ],
+        ], 201);
+    }
+
+    /**
+     * 15. Cek Status Pengaduan Berdasarkan Tracking ID
+     */
+    public function statusPengaduan(string $trackingId): JsonResponse
+    {
+        $pengaduan = Pengaduan::withoutGlobalScopes()
+            ->with(['penduduk', 'rt'])
+            ->where('tracking_id', strtoupper(trim($trackingId)))
+            ->first();
+
+        if (! $pengaduan) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data pengaduan dengan nomor tracking tersebut tidak ditemukan.',
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'id' => $pengaduan->id,
+                'tracking_id' => $pengaduan->tracking_id,
+                'judul' => $pengaduan->judul_laporan,
+                'deskripsi' => $pengaduan->deskripsi,
+                'status' => $pengaduan->status,
+                'kategori' => $pengaduan->kategori,
+                'lokasi' => $pengaduan->lokasi,
+                'foto_bukti_url' => $pengaduan->foto_bukti_path ? asset('storage/' . $pengaduan->foto_bukti_path) : null,
+                'tanggapan_admin' => $pengaduan->tanggapan_admin ?? $pengaduan->tanggapan,
+                'petugas_penindak' => $pengaduan->petugas_penindak,
+                'tanggal_tindak_lanjut' => $pengaduan->tanggal_tindak_lanjut,
+                'created_at' => $pengaduan->created_at->toIso8601String(),
+                'updated_at' => $pengaduan->updated_at->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /**
+     * 16. Riwayat Pengaduan Milik Warga Tertentu Berdasarkan NIK
+     */
+    public function riwayatPengaduan(string $nik): JsonResponse
+    {
+        $cleanNik = trim($nik);
+
+        $pengaduans = Pengaduan::withoutGlobalScopes()
+            ->where(function ($q) use ($cleanNik) {
+                $q->where('nik_pelapor', $cleanNik)
+                    ->orWhereHas('penduduk', fn ($sq) => $sq->where('nik', $cleanNik));
+            })
+            ->orderByDesc('created_at')
+            ->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $pengaduans->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'tracking_id' => $item->tracking_id,
+                    'judul' => $item->judul_laporan,
+                    'status' => $item->status,
+                    'kategori' => $item->kategori,
+                    'created_at' => $item->created_at->toIso8601String(),
+                ];
+            }),
+        ]);
     }
 }
 

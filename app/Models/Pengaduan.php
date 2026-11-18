@@ -78,13 +78,25 @@ class Pengaduan extends Model
                 $p->kategori = 'Lainnya';
             }
 
-            // Isi nama_pelapor & no_hp_pelapor jika belum ada
+            // Isi nama_pelapor, nik_pelapor & no_hp_pelapor jika belum ada
             if ($p->penduduk_id && empty($p->nama_pelapor)) {
                 $penduduk = Penduduk::withoutGlobalScopes()->find($p->penduduk_id);
                 if ($penduduk) {
                     $p->nama_pelapor = $penduduk->nama_lengkap;
                     $p->nik_pelapor = $p->nik_pelapor ?: $penduduk->nik;
-                    $p->no_hp_pelapor = $p->no_hp_pelapor ?: $penduduk->no_telepon;
+                    $p->no_hp_pelapor = $p->no_hp_pelapor ?: ($penduduk->no_hp ?? $penduduk->no_telepon ?? null);
+                    $p->lokasi = $p->lokasi ?: ($penduduk->alamat_rumah ?? $penduduk->blok_rumah);
+                }
+            } elseif (!empty($p->nik_pelapor) && empty($p->nama_pelapor)) {
+                $pendudukQuery = Penduduk::withoutGlobalScopes()->where('nik', $p->nik_pelapor);
+                if ($p->rt_id) {
+                    $pendudukQuery->where('rt_id', $p->rt_id);
+                }
+                $penduduk = $pendudukQuery->first();
+                if ($penduduk) {
+                    $p->penduduk_id = $p->penduduk_id ?: $penduduk->id;
+                    $p->nama_pelapor = $penduduk->nama_lengkap;
+                    $p->no_hp_pelapor = $p->no_hp_pelapor ?: ($penduduk->no_hp ?? $penduduk->no_telepon ?? null);
                     $p->lokasi = $p->lokasi ?: ($penduduk->alamat_rumah ?? $penduduk->blok_rumah);
                 }
             }

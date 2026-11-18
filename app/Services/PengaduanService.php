@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Penduduk;
 use App\Models\Pengaduan;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -37,13 +38,19 @@ class PengaduanService
 
         $rtId = $data['rt_id'] ?? null;
         if (! $rtId && ! empty($data['penduduk_id'])) {
-            $rtId = \App\Models\Penduduk::withoutGlobalScopes()->where('id', $data['penduduk_id'])->value('rt_id');
+            $rtId = Penduduk::withoutGlobalScopes()->where('id', $data['penduduk_id'])->value('rt_id');
+        }
+
+        $nikPelapor = $data['nik'] ?? $data['nik_pelapor'] ?? null;
+        if (! $nikPelapor && ! empty($data['penduduk_id'])) {
+            $nikPelapor = Penduduk::withoutGlobalScopes()->where('id', $data['penduduk_id'])->value('nik');
         }
 
         return Pengaduan::create([
             'rt_id' => $rtId,
             'tracking_id' => $trackingId,
-            'penduduk_id' => $data['penduduk_id'],
+            'penduduk_id' => $data['penduduk_id'] ?? null,
+            'nik_pelapor' => $nikPelapor,
             'judul_laporan' => $data['judul_laporan'],
             'judul' => $data['judul_laporan'],
             'deskripsi' => $data['deskripsi'],
