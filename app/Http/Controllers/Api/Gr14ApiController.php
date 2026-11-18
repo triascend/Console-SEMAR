@@ -25,8 +25,27 @@ use Illuminate\Support\Str;
 
 class Gr14ApiController extends Controller
 {
-    protected function getRt14(): ?Rt
+    /**
+     * Resolusi unit RT berdasarkan Header 'X-RT-Slug' atau query param 'rt'.
+     * Default mundur ke RT 14 atau RT pertama jika tidak dispesifikasikan.
+     */
+    protected function getRt14(?Request $request = null): ?Rt
     {
+        if ($request) {
+            $slug = $request->header('X-RT-Slug')
+                ?? $request->query('rt_slug')
+                ?? $request->query('rt')
+                ?? $request->input('rt_slug')
+                ?? $request->input('rt');
+
+            if ($slug) {
+                $rt = Rt::where('slug', $slug)->first();
+                if ($rt) {
+                    return $rt;
+                }
+            }
+        }
+
         return Rt::where('slug', 'rt14')->first() ?? Rt::first();
     }
 
@@ -51,11 +70,53 @@ class Gr14ApiController extends Controller
     }
 
     /**
+     * Sensor NIK untuk Tampilan Publik (Contoh: "3471011505750001" -> "347101******0001")
+     */
+    protected function maskNik(?string $nik): string
+    {
+        if (! $nik) {
+            return '-';
+        }
+        $len = strlen($nik);
+        if ($len <= 6) {
+            return '******';
+        }
+
+        return substr($nik, 0, 6) . '******' . substr($nik, -4);
+    }
+
+    /**
+     * 0. Daftar Unit RT Mitra Terdaftar (Pilihan Wilayah di Mobile App)
+     */
+    public function listRts(): JsonResponse
+    {
+        $rts = Rt::where('status_aktif', true)->get()->map(function ($rt) {
+            return [
+                'id' => $rt->id,
+                'nama_rt' => $rt->nama_rt,
+                'nama_rw' => $rt->nama_rw,
+                'kelurahan' => $rt->kelurahan,
+                'kecamatan' => $rt->kecamatan,
+                'kota' => $rt->kota ?? $rt->kabupaten_kota,
+                'provinsi' => $rt->provinsi,
+                'slug' => $rt->slug,
+                'logo' => $rt->logo,
+                'status_aktif' => (bool) $rt->status_aktif,
+            ];
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $rts,
+        ]);
+    }
+
+    /**
      * 1. Overview & Ringkasan Beranda Aplikasi GR14
      */
-    public function overview(): JsonResponse
+    public function overview(Request $request): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         // Saldo Kas
@@ -100,18 +161,22 @@ class Gr14ApiController extends Controller
             'status' => 'success',
             'data' => [
                 'rt_info' => [
+                    'id' => $rt?->id,
                     'nama_aplikasi' => 'GR14 Mobile',
                     'nama_rt' => $rt->nama_rt ?? 'RT 14',
-                    'nomor_rw' => $rt->nomor_rw ?? '08',
+                    'nama_rw' => $rt->nama_rw ?? 'RW 08',
+                    'nomor_rw' => $rt->nama_rw ?? '08',
                     'kelurahan' => $rt->kelurahan ?? 'Pasir Angin',
                     'kecamatan' => $rt->kecamatan ?? 'Cileungsi',
-                    'kabupaten_kota' => $rt->kabupaten_kota ?? 'Kabupaten Bogor',
+                    'kabupaten_kota' => $rt->kota ?? $rt->kabupaten_kota ?? 'Kabupaten Bogor',
+                    'kota' => $rt->kota ?? $rt->kabupaten_kota ?? 'Kabupaten Bogor',
                     'provinsi' => $rt->provinsi ?? 'Jawa Barat',
-                    'hotline_darurat' => '0812-9988-1414',
+                    'slug' => $rt->slug ?? 'rt14',
+                    'hotline_darurat' => $rt->no_hp_ketua_rt ?? '0812-9988-1414',
                     'rekening_resmi' => [
                         'bank' => 'Bank Mandiri',
                         'nomor_rekening' => '133-00-141426-0',
-                        'atas_nama' => 'KAS RT 14 RW 08',
+                        'atas_nama' => 'KAS ' . ($rt->nama_rt ?? 'RT 14') . ' ' . ($rt->nama_rw ?? 'RW 08'),
                         'qris_tersedia' => true,
                     ],
                 ],
@@ -148,7 +213,7 @@ class Gr14ApiController extends Controller
      */
     public function keuangan(Request $request): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $bulan = $request->query('bulan'); // 1-12
@@ -223,9 +288,9 @@ class Gr14ApiController extends Controller
     /**
      * 3. Bank Sampah RT 14 (Katalog Harga & Jadwal Penimbangan)
      */
-    public function bankSampah(): JsonResponse
+    public function bankSampah(Request $request): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $katalog = BankSampahKatalog::when($rtId, fn($q) => $q->where('rt_id', $rtId))
@@ -286,7 +351,7 @@ class Gr14ApiController extends Controller
      */
     public function iuran(Request $request): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $tahun = (int) $request->query('tahun', date('Y'));
@@ -322,11 +387,68 @@ class Gr14ApiController extends Controller
                 'rekening_pembayaran' => [
                     'bank' => 'Bank Mandiri',
                     'no_rekening' => '133-00-141426-0',
-                    'atas_nama' => 'KAS RT 14 RW 08',
+                    'atas_nama' => 'KAS ' . ($rt->nama_rt ?? 'RT 14') . ' ' . ($rt->nama_rw ?? 'RW 08'),
                     'instruksi' => 'Harap cantumkan keterangan: Iuran-[Nama/Blok]-[Bulan], atau kirimkan bukti transfer ke Bendahara RT.',
-                    'kontak_bendahara' => '0812-3344-1414 (Bendahara RT 14)',
+                    'kontak_bendahara' => $rt->no_hp_ketua_rt ?? '0812-3344-1414',
                 ],
                 'daftar_warga' => $maskedResidents,
+                'nama_bulan' => IuranService::NAMA_BULAN,
+            ],
+        ]);
+    }
+
+    /**
+     * 4b. Cek Iuran Mandiri Warga Berdasarkan NIK (Detail Pembayaran Pribadi)
+     */
+    public function cekIuranNik(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'nik' => 'required|string|digits:16',
+            'tahun' => 'nullable|integer',
+        ], [
+            'nik.required' => 'Nomor Induk Kependudukan (NIK) wajib diisi.',
+            'nik.digits' => 'NIK harus berjumlah 16 digit angka.',
+        ]);
+
+        $rt = $this->getRt14($request);
+        $rtId = $rt?->id;
+        $tahun = (int) ($validated['tahun'] ?? date('Y'));
+
+        $penduduk = Penduduk::withoutGlobalScopes()
+            ->where('nik', $validated['nik'])
+            ->when($rtId, fn($q) => $q->where('rt_id', $rtId))
+            ->first();
+
+        if (! $penduduk) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'NIK tidak terdaftar sebagai warga di ' . ($rt ? $rt->nama_rt : 'RT ini') . '.',
+            ], 404);
+        }
+
+        $iuranService = app(IuranService::class);
+        $matrix = $iuranService->getMatrixData($tahun, $penduduk->nama_lengkap, null, $rtId);
+        $residentData = collect($matrix['residents'])->firstWhere('id', $penduduk->id);
+
+        $tarifList = TarifIuran::when($rtId, fn($q) => $q->where('rt_id', $rtId))
+            ->where('is_active', true)
+            ->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'penduduk' => [
+                    'id' => $penduduk->id,
+                    'nama_lengkap' => $penduduk->nama_lengkap,
+                    'nik_masked' => $this->maskNik($penduduk->nik),
+                    'alamat_rumah' => $penduduk->alamat_rumah ?? $penduduk->blok_rumah ?? '-',
+                    'status_warga' => $penduduk->status_warga,
+                ],
+                'tahun' => $tahun,
+                'detail_iuran' => $residentData ? $residentData['iuran_bulanan'] : [],
+                'total_bulan_lunas' => $residentData ? $residentData['total_bulan_lunas'] : 0,
+                'total_nominal_lunas' => $residentData ? $residentData['total_nominal_lunas'] : 0,
+                'tarif_resmi' => $tarifList,
                 'nama_bulan' => IuranService::NAMA_BULAN,
             ],
         ]);
@@ -337,7 +459,7 @@ class Gr14ApiController extends Controller
      */
     public function pengumuman(Request $request): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $kategori = $request->query('kategori');
@@ -362,7 +484,7 @@ class Gr14ApiController extends Controller
      */
     public function daftarPendatang(Request $request): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $validated = $request->validate([
@@ -530,7 +652,7 @@ class Gr14ApiController extends Controller
         }
 
         // Cek database users bila ada
-        $user = User::where('email', $identifier)
+        $user = User::with('rt')->where('email', $identifier)
             ->orWhere('email', $identifier . '@rt.local')
             ->first();
 
@@ -543,10 +665,17 @@ class Gr14ApiController extends Controller
                         'id' => $user->id,
                         'name' => $user->name,
                         'email' => $user->email,
-                        'jabatan' => $user->jabatan ?? 'Pengurus RT 14',
+                        'jabatan' => $user->jabatan ?? 'Pengurus RT',
                         'role' => $user->role ?? 'admin',
                         'permissions' => $user->permissions ?? ['penduduk', 'keuangan', 'iuran', 'pengumuman'],
                         'no_hp' => $user->no_hp,
+                        'rt_id' => $user->rt_id,
+                        'rt' => $user->rt ? [
+                            'id' => $user->rt->id,
+                            'nama_rt' => $user->rt->nama_rt,
+                            'nama_rw' => $user->rt->nama_rw,
+                            'slug' => $user->rt->slug,
+                        ] : null,
                     ],
                     'token' => 'GR14-AUTH-' . base64_encode($user->id . ':' . now()->timestamp),
                 ],
