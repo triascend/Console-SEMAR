@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Gria RT 14') }}</title>
+        <title inertia>{{ config('app.name', 'SEMAR') }} - by Triascend</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">

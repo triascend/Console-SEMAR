@@ -6,8 +6,10 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-// Root Directory Pengenalan & Pencarian RT Mitra: Gria by Triascend
-Route::get('/', [\App\Http\Controllers\PublicDirectoryController::class, 'index'])->name('public.directory');
+// Root URL: Redirect langsung ke halaman Login Konsol SEMAR (interaksi warga dipusatkan via Mobile Android)
+Route::get('/', function () {
+    return redirect()->route('login');
+})->name('home');
 
 // Tenant Public Portal Scoped by Slug (/{rt:slug}/lapor, /{rt:slug}/tracking, /{rt:slug}/cek-iuran)
 Route::prefix('{rt:slug}')

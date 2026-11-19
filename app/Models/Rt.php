@@ -17,6 +17,7 @@ class Rt extends Model
 
     protected $fillable = [
         'nama_rt',
+        'singkatan',
         'nama_rw',
         'kelurahan',
         'kecamatan',

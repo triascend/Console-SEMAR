@@ -1,5 +1,5 @@
 <script setup>
-import { usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 
 defineProps({
     mobileOpen: Boolean,
@@ -35,12 +35,12 @@ const page = usePage();
             <div class="min-w-0 py-1">
                 <span
                     class="text-[11px] sm:text-xs font-bold tracking-wider uppercase block leading-none mb-1"
-                    :class="$page.props.auth?.user?.is_super_admin ? 'text-purple-600' : 'text-sky-600'"
+                    :class="$page.props.auth?.user?.is_super_admin ? 'text-indigo-600' : 'text-sky-600'"
                 >
-                    {{ $page.props.auth?.user?.is_super_admin ? 'GRIA PLATFORM' : ($page.props.current_rt?.nama_rt ? 'GRIA ' + $page.props.current_rt.nama_rt.toUpperCase() + ' ADMIN' : 'GRIA RT ADMIN') }}
+                    {{ $page.props.auth?.user?.is_super_admin ? 'SEMAR PLATFORM' : ($page.props.current_rt?.singkatan ? $page.props.current_rt.singkatan + ' PORTAL' : ($page.props.current_rt?.nama_rt ? $page.props.current_rt.nama_rt.toUpperCase() + ' PORTAL' : 'SEMAR PORTAL')) }}
                 </span>
                 <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate leading-tight">
-                    {{ $page.props.auth?.user?.is_super_admin ? 'Manajemen Multi-RT' : ([$page.props.current_rt?.nama_rt, $page.props.current_rt?.nama_rw, $page.props.current_rt?.kelurahan].filter(Boolean).join(' ') || 'Portal RT') }}
+                    {{ $page.props.auth?.user?.is_super_admin ? 'SEMAR by Triascend' : ([$page.props.current_rt?.nama_rt, $page.props.current_rt?.nama_rw, $page.props.current_rt?.kelurahan].filter(Boolean).join(' ') || 'Portal RT') }}
                 </div>
             </div>
         </div>
@@ -70,6 +70,20 @@ const page = usePage();
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span class="hidden sm:inline">Sistem Aktif</span>
             </span>
+
+            <!-- Tombol Logout / Keluar -->
+            <Link
+                :href="route('logout')"
+                method="post"
+                as="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition shadow-2xs cursor-pointer"
+                title="Keluar dari akun"
+            >
+                <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                <span>Keluar</span>
+            </Link>
         </div>
     </header>
 </template>

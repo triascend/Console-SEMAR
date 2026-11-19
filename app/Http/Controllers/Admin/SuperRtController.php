@@ -59,6 +59,7 @@ class SuperRtController extends Controller
                 return [
                     'id' => $rt->id,
                     'nama_rt' => $rt->nama_rt,
+                    'singkatan' => $rt->singkatan,
                     'nama_rw' => $rt->nama_rw,
                     'nomor_rt' => $rt->nomor_rt,
                     'nomor_rw' => $rt->nomor_rw,
@@ -118,6 +119,7 @@ class SuperRtController extends Controller
 
             $rt = Rt::create([
                 'nama_rt' => $data['nama_rt'],
+                'singkatan' => $data['singkatan'] ?? null,
                 'nama_rw' => $data['nama_rw'],
                 'kelurahan' => !empty($data['kelurahan']) ? $data['kelurahan'] : 'Terban',
                 'kecamatan' => !empty($data['kecamatan']) ? $data['kecamatan'] : 'Gondokusuman',
@@ -164,7 +166,7 @@ class SuperRtController extends Controller
             }
             $path = $request->file('logo')->store('rt-logos', 'public');
             $data['logo'] = '/storage/' . $path;
-        } elseif ($request->boolean('remove_logo')) {
+        } elseif ($request->boolean('remove_logo') || $request->boolean('hapus_logo')) {
             if ($rt->logo && str_starts_with($rt->logo, '/storage/')) {
                 $oldPath = str_replace('/storage/', '', $rt->logo);
                 Storage::disk('public')->delete($oldPath);
@@ -172,14 +174,72 @@ class SuperRtController extends Controller
             $data['logo'] = null;
         }
 
+        // Update akun pengurus / Ketua RT jika ada perubahan
+        $ketuaName = $data['ketua_name'] ?? null;
+        $ketuaEmail = $data['ketua_email'] ?? null;
+        $ketuaNoHp = $data['ketua_no_hp'] ?? null;
+        $ketuaPassword = $data['ketua_password'] ?? null;
+
+        if ($ketuaName || $ketuaEmail || $ketuaNoHp || $ketuaPassword) {
+            $ketua = $rt->ketuaRt ?? User::where('rt_id', $rt->id)->where('jabatan', 'Ketua RT')->first();
+
+            if (! $ketua && $ketuaEmail) {
+                User::create([
+                    'name' => $ketuaName ?? ($data['nama_rt'] . ' Admin'),
+                    'email' => $ketuaEmail,
+                    'no_hp' => $ketuaNoHp,
+                    'password' => Hash::make($ketuaPassword ?: 'password'),
+                    'role' => 'admin',
+                    'jabatan' => 'Ketua RT',
+                    'rt_id' => $rt->id,
+                    'rt' => $rt->nomor_rt,
+                    'permissions' => ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan', 'pengurus'],
+                    'email_verified_at' => now(),
+                ]);
+            } elseif ($ketua) {
+                if (! empty($ketuaName)) {
+                    $ketua->name = $ketuaName;
+                }
+                if (! empty($ketuaEmail)) {
+                    $ketua->email = $ketuaEmail;
+                }
+                if ($request->has('ketua_no_hp')) {
+                    $ketua->no_hp = $ketuaNoHp;
+                }
+                if (! empty($ketuaPassword)) {
+                    $ketua->password = Hash::make($ketuaPassword);
+                }
+                $ketua->save();
+            }
+
+            if (! empty($ketuaName)) {
+                $data['nama_ketua_rt'] = $ketuaName;
+            }
+            if ($request->has('ketua_no_hp')) {
+                $data['no_hp_ketua_rt'] = $ketuaNoHp;
+            }
+        }
+
         if (isset($data['kabupaten_kota']) && !isset($data['kota'])) {
             $data['kota'] = $data['kabupaten_kota'];
         }
-        unset($data['kabupaten_kota'], $data['nomor_rt'], $data['nomor_rw'], $data['nama_lingkungan']);
+
+        unset(
+            $data['kabupaten_kota'],
+            $data['nomor_rt'],
+            $data['nomor_rw'],
+            $data['nama_lingkungan'],
+            $data['ketua_name'],
+            $data['ketua_email'],
+            $data['ketua_no_hp'],
+            $data['ketua_password'],
+            $data['remove_logo'],
+            $data['hapus_logo']
+        );
 
         $rt->update($data);
 
-        return redirect()->route('admin.super.rts.index')->with('success', "Data {$rt->nama_rt} berhasil diperbarui.");
+        return redirect()->route('admin.super.rts.index')->with('success', "Data {$rt->nama_rt} dan kredensial pengurus berhasil diperbarui.");
     }
 
     public function updateModules(Request $request, Rt $rt): RedirectResponse

@@ -15,6 +15,7 @@ class StoreRtRequest extends FormRequest
     {
         return [
             'nama_rt' => ['required', 'string', 'max:50'],
+            'singkatan' => ['nullable', 'string', 'max:20'],
             'nama_rw' => ['required', 'string', 'max:50'],
             'kelurahan' => ['nullable', 'string', 'max:100'],
             'kecamatan' => ['nullable', 'string', 'max:100'],

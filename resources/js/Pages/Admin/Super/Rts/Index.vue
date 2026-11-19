@@ -41,6 +41,7 @@ const isSlugManuallyEdited = ref(false);
 
 const createForm = useForm({
     nama_rt: '',
+    singkatan: '',
     nama_rw: 'RW 03',
     kelurahan: '',
     kecamatan: '',
@@ -133,9 +134,11 @@ const editLogoInput = ref(null);
 const editLogoPreview = ref(null);
 const editCurrentLogo = ref(null);
 const editModalContainer = ref(null);
+const showEditPassword = ref(false);
 
 const editForm = useForm({
     nama_rt: '',
+    singkatan: '',
     nama_rw: '',
     kelurahan: '',
     kecamatan: '',
@@ -148,6 +151,10 @@ const editForm = useForm({
     remove_logo: false,
     status_aktif: true,
     keterangan: '',
+    ketua_name: '',
+    ketua_email: '',
+    ketua_no_hp: '',
+    ketua_password: '',
 });
 
 const handleEditLogoChange = (e) => {
@@ -173,6 +180,7 @@ const openEditModal = (rt) => {
     editingRt.value = rt;
     editForm.clearErrors();
     editForm.nama_rt = rt.nama_rt;
+    editForm.singkatan = rt.singkatan || '';
     editForm.nama_rw = rt.nama_rw || '';
     editForm.kelurahan = rt.kelurahan || '';
     editForm.kecamatan = rt.kecamatan || '';
@@ -185,6 +193,11 @@ const openEditModal = (rt) => {
     editForm.keterangan = rt.keterangan || '';
     editForm.logo = null;
     editForm.remove_logo = false;
+    editForm.ketua_name = rt.ketua_rt?.name || '';
+    editForm.ketua_email = rt.ketua_rt?.email || '';
+    editForm.ketua_no_hp = rt.ketua_rt?.no_hp || '';
+    editForm.ketua_password = '';
+    showEditPassword.value = false;
     editCurrentLogo.value = rt.logo || null;
     editLogoPreview.value = null;
     if (editLogoInput.value) {
@@ -266,7 +279,7 @@ const toggleStatusRt = (rt) => {
                 <span class="text-xs font-bold text-sky-600 uppercase tracking-wider block">Panel Platform Owner</span>
                 <h1 class="text-2xl font-bold text-slate-900">Kelola RT Mitra (Multi-RT)</h1>
                 <p class="text-sm text-slate-500">
-                    Daftar seluruh unit RT yang menggunakan platform Gria by Triascend, manajemen akun Ketua RT, dan kustomisasi lisensi modul.
+                    Daftar seluruh unit RT yang menggunakan platform SEMAR by Triascend, manajemen kustomisasi nama RT, logo, akun pengurus, dan lisensi modul.
                 </p>
             </div>
             <button
@@ -341,13 +354,16 @@ const toggleStatusRt = (rt) => {
                                     />
                                     <div
                                         v-else
-                                        class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-sky-200 shadow-2xs"
+                                        class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-sky-200 shadow-2xs font-mono uppercase"
                                     >
-                                        {{ rt.nama_rt ? rt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'RT' }}
+                                        {{ rt.singkatan || (rt.nama_rt ? rt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'RT') }}
                                     </div>
                                     <div class="min-w-0">
                                         <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                             <span>{{ rt.nama_rt }}</span>
+                                            <span v-if="rt.singkatan" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase font-mono">
+                                                {{ rt.singkatan }}
+                                            </span>
                                             <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
                                                 /{{ rt.slug }}
                                             </span>
@@ -441,13 +457,16 @@ const toggleStatusRt = (rt) => {
                         />
                         <div
                             v-else
-                            class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-sky-200"
+                            class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-sky-200 font-mono uppercase"
                         >
-                            {{ rt.nama_rt ? rt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'RT' }}
+                            {{ rt.singkatan || (rt.nama_rt ? rt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'RT') }}
                         </div>
                         <div class="min-w-0">
-                            <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                            <div class="font-bold text-slate-900 text-sm flex items-center gap-1.5 flex-wrap">
                                 <span class="truncate">{{ rt.nama_rt }}</span>
+                                <span v-if="rt.singkatan" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase font-mono shrink-0">
+                                    {{ rt.singkatan }}
+                                </span>
                                 <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 shrink-0">
                                     /{{ rt.slug }}
                                 </span>
@@ -558,17 +577,28 @@ const toggleStatusRt = (rt) => {
                             1. Identitas Wilayah RT
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RT</label>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RT / Wilayah</label>
                                 <input
                                     type="text"
                                     v-model="createForm.nama_rt"
                                     @input="handleNamaRtChange"
-                                    placeholder="Contoh: RT 15"
+                                    placeholder="Contoh: Griya 15 atau RT 15"
                                     class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                                 />
                                 <p v-if="createForm.errors.nama_rt" class="mt-1 text-xs text-rose-600">{{ createForm.errors.nama_rt }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Singkatan / Kode</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.singkatan"
+                                    placeholder="Contoh: GR15"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-mono uppercase"
+                                />
+                                <p v-if="createForm.errors.singkatan" class="mt-1 text-xs text-rose-600">{{ createForm.errors.singkatan }}</p>
                             </div>
 
                             <div>
@@ -780,14 +810,14 @@ const toggleStatusRt = (rt) => {
             >
                 <div
                     ref="editModalContainer"
-                    class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto"
+                    class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl my-8 border border-sky-100 max-h-[90vh] overflow-y-auto"
                     @mousedown.stop
                     @click.stop
                 >
                 <div class="flex items-start justify-between gap-4 mb-4">
                     <div>
-                        <h3 class="text-lg font-bold text-slate-900">Edit Identitas RT</h3>
-                        <p class="text-xs text-slate-500">Perbarui data nama wilayah dan slug URL portal RT.</p>
+                        <h3 class="text-lg font-bold text-slate-900">Edit Identitas & Pengurus RT</h3>
+                        <p class="text-xs text-slate-500">Perbarui nama wilayah, singkatan kode, custom logo, dan kredensial login akun pengurus.</p>
                     </div>
                     <button
                         type="button"
@@ -817,111 +847,194 @@ const toggleStatusRt = (rt) => {
                 </div>
 
                 <form @submit.prevent="saveEditRt" class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RT</label>
-                            <input
-                                type="text"
-                                v-model="editForm.nama_rt"
-                                placeholder="Contoh: RT 14"
-                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                            />
-                            <p v-if="editForm.errors.nama_rt" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_rt }}</p>
+                    <!-- Bagian 1: Identitas & Nama Wilayah RT -->
+                    <div class="p-4 bg-sky-50/50 rounded-xl border border-sky-100 space-y-3">
+                        <div class="text-xs font-bold text-sky-800 uppercase tracking-wider flex items-center justify-between">
+                            <span>1. Kustomisasi Nama & Wilayah RT</span>
+                            <span class="text-[11px] font-normal text-slate-500 normal-case">Contoh: Griya 14 disingkat GR14</span>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RW</label>
-                            <input
-                                type="text"
-                                v-model="editForm.nama_rw"
-                                placeholder="Contoh: RW 03"
-                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                            />
-                            <p v-if="editForm.errors.nama_rw" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_rw }}</p>
-                        </div>
-                    </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Logo RT</label>
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 rounded-xl border border-sky-200 bg-sky-50 flex items-center justify-center overflow-hidden shrink-0">
-                                <img
-                                    v-if="editLogoPreview"
-                                    :src="editLogoPreview"
-                                    alt="Preview"
-                                    class="w-full h-full object-contain p-1"
-                                />
-                                <img
-                                    v-else-if="editCurrentLogo"
-                                    :src="editCurrentLogo"
-                                    alt="Logo Saat Ini"
-                                    class="w-full h-full object-contain p-1"
-                                />
-                                <span v-else class="text-[10px] text-slate-400 font-bold uppercase">No Logo</span>
-                            </div>
-                            <div class="flex-1 min-w-0">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RT / Wilayah</label>
                                 <input
-                                    ref="editLogoInput"
-                                    type="file"
-                                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                                    @change="handleEditLogoChange"
-                                    class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 cursor-pointer"
+                                    type="text"
+                                    v-model="editForm.nama_rt"
+                                    placeholder="Contoh: Griya 14 atau RT 14"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
                                 />
-                                <div class="flex items-center justify-between mt-1">
-                                    <span class="text-[11px] text-slate-400">Format: PNG, JPG, WEBP, SVG</span>
-                                    <button
-                                        v-if="editCurrentLogo || editLogoPreview"
-                                        type="button"
-                                        @click="removeEditLogo"
-                                        class="text-[11px] text-rose-600 hover:underline font-semibold"
-                                    >
-                                        Hapus Logo
-                                    </button>
+                                <p v-if="editForm.errors.nama_rt" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_rt }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Singkatan / Kode</label>
+                                <input
+                                    type="text"
+                                    v-model="editForm.singkatan"
+                                    placeholder="Contoh: GR14"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-mono uppercase"
+                                />
+                                <p v-if="editForm.errors.singkatan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.singkatan }}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama RW</label>
+                                <input
+                                    type="text"
+                                    v-model="editForm.nama_rw"
+                                    placeholder="Contoh: RW 03"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="editForm.errors.nama_rw" class="mt-1 text-xs text-rose-600">{{ editForm.errors.nama_rw }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Slug URL Portal Warga</label>
+                                <input
+                                    type="text"
+                                    v-model="editForm.slug"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-mono"
+                                />
+                                <p v-if="editForm.errors.slug" class="mt-1 text-xs text-rose-600">{{ editForm.errors.slug }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Custom Logo RT -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Custom Logo RT</label>
+                            <div class="flex items-center gap-3">
+                                <div class="w-14 h-14 rounded-xl border border-sky-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
+                                    <img
+                                        v-if="editLogoPreview"
+                                        :src="editLogoPreview"
+                                        alt="Preview Logo"
+                                        class="w-full h-full object-contain p-1"
+                                    />
+                                    <img
+                                        v-else-if="editCurrentLogo"
+                                        :src="editCurrentLogo"
+                                        alt="Logo Saat Ini"
+                                        class="w-full h-full object-contain p-1"
+                                    />
+                                    <span v-else class="text-[10px] text-slate-400 font-bold uppercase">No Logo</span>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <input
+                                        ref="editLogoInput"
+                                        type="file"
+                                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                        @change="handleEditLogoChange"
+                                        class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 cursor-pointer"
+                                    />
+                                    <div class="flex items-center justify-between mt-1">
+                                        <span class="text-[11px] text-slate-400">Format: PNG, JPG, WEBP, SVG (Maks. 2MB)</span>
+                                        <button
+                                            v-if="editCurrentLogo || editLogoPreview"
+                                            type="button"
+                                            @click="removeEditLogo"
+                                            class="text-[11px] text-rose-600 hover:underline font-semibold"
+                                        >
+                                            Hapus Logo
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
+                            <p v-if="editForm.errors.logo" class="mt-1 text-xs text-rose-600">{{ editForm.errors.logo }}</p>
                         </div>
-                        <p v-if="editForm.errors.logo" class="mt-1 text-xs text-rose-600">{{ editForm.errors.logo }}</p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kelurahan / Desa</label>
+                                <input
+                                    type="text"
+                                    v-model="editForm.kelurahan"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="editForm.errors.kelurahan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kelurahan }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kecamatan</label>
+                                <input
+                                    type="text"
+                                    v-model="editForm.kecamatan"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="editForm.errors.kecamatan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kecamatan }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota</label>
+                                <input
+                                    type="text"
+                                    v-model="editForm.kabupaten_kota"
+                                    class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
+                                />
+                                <p v-if="editForm.errors.kabupaten_kota" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kabupaten_kota }}</p>
+                                <p v-else-if="editForm.errors.kota" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kota }}</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kelurahan / Desa</label>
-                            <input
-                                type="text"
-                                v-model="editForm.kelurahan"
-                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                            />
-                            <p v-if="editForm.errors.kelurahan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kelurahan }}</p>
+                    <!-- Bagian 2: Kredensial Login Pengurus RT (Ketua RT / Admin RT) -->
+                    <div class="p-4 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-3">
+                        <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center justify-between">
+                            <span>2. Kredensial Login Pengurus / Ketua RT</span>
+                            <span class="text-[11px] font-normal text-emerald-600 normal-case">Ubah email/username & sandi login</span>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kecamatan</label>
-                            <input
-                                type="text"
-                                v-model="editForm.kecamatan"
-                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                            />
-                            <p v-if="editForm.errors.kecamatan" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kecamatan }}</p>
-                        </div>
-                    </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota</label>
-                            <input
-                                type="text"
-                                v-model="editForm.kabupaten_kota"
-                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500"
-                            />
-                            <p v-if="editForm.errors.kabupaten_kota" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kabupaten_kota }}</p>
-                            <p v-else-if="editForm.errors.kota" class="mt-1 text-xs text-rose-600">{{ editForm.errors.kota }}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Pengurus</label>
+                                <input
+                                    type="text"
+                                    v-model="editForm.ketua_name"
+                                    placeholder="Contoh: Budi Santoso"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500"
+                                />
+                                <p v-if="editForm.errors.ketua_name" class="mt-1 text-xs text-rose-600">{{ editForm.errors.ketua_name }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp / HP</label>
+                                <input
+                                    type="text"
+                                    v-model="editForm.ketua_no_hp"
+                                    placeholder="081234567890"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500"
+                                />
+                                <p v-if="editForm.errors.ketua_no_hp" class="mt-1 text-xs text-rose-600">{{ editForm.errors.ketua_no_hp }}</p>
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Slug URL Portal</label>
-                            <input
-                                type="text"
-                                v-model="editForm.slug"
-                                class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-sky-500 font-mono"
-                            />
-                            <p v-if="editForm.errors.slug" class="mt-1 text-xs text-rose-600">{{ editForm.errors.slug }}</p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Email / Username Login</label>
+                                <input
+                                    type="email"
+                                    v-model="editForm.ketua_email"
+                                    placeholder="admin@rt.local"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500 font-mono"
+                                />
+                                <p v-if="editForm.errors.ketua_email" class="mt-1 text-xs text-rose-600">{{ editForm.errors.ketua_email }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi Baru</label>
+                                <div class="relative">
+                                    <input
+                                        :type="showEditPassword ? 'text' : 'password'"
+                                        v-model="editForm.ketua_password"
+                                        placeholder="Kosongkan jika tidak diubah"
+                                        class="w-full px-3 py-2 pr-16 rounded-xl border border-emerald-200 text-sm focus:ring-2 focus:ring-emerald-500"
+                                    />
+                                    <button
+                                        type="button"
+                                        @click="showEditPassword = !showEditPassword"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-medium"
+                                    >
+                                        {{ showEditPassword ? 'Sembunyi' : 'Lihat' }}
+                                    </button>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1">Kosongkan jika tidak ingin mengubah sandi (min. 6 karakter)</p>
+                                <p v-if="editForm.errors.ketua_password" class="mt-1 text-xs text-rose-600">{{ editForm.errors.ketua_password }}</p>
+                            </div>
                         </div>
                     </div>
 

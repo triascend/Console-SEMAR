@@ -20,24 +20,27 @@ const isSuper = computed(() => !!page.props.auth?.user?.is_super_admin);
 const currentRt = computed(() => page.props.current_rt);
 
 const rtDisplayName = computed(() => {
-    if (isSuper.value) return 'Gria Platform';
-    if (currentRt.value?.nama_rt) return 'Gria ' + currentRt.value.nama_rt;
-    if (currentRt.value?.nomor_rt) return 'Gria RT ' + currentRt.value.nomor_rt;
-    return 'Gria RT';
+    if (isSuper.value) return 'SEMAR';
+    if (currentRt.value?.singkatan) return currentRt.value.singkatan;
+    if (currentRt.value?.nama_rt) return currentRt.value.nama_rt;
+    if (currentRt.value?.nomor_rt) return 'RT ' + currentRt.value.nomor_rt;
+    return 'SEMAR';
 });
 
 const rtSubtitle = computed(() => {
-    if (isSuper.value) return 'Super Admin';
+    if (isSuper.value) return 'by Triascend';
+    if (currentRt.value?.nama_rt && currentRt.value?.singkatan) return currentRt.value.nama_rt;
     if (currentRt.value?.nama_rt) return 'Admin ' + currentRt.value.nama_rt;
     if (currentRt.value?.nomor_rt) return 'Admin RT ' + currentRt.value.nomor_rt;
     return 'Admin RT';
 });
 
 const rtInitialBadge = computed(() => {
-    if (isSuper.value) return 'GP';
+    if (isSuper.value) return 'SM';
+    if (currentRt.value?.singkatan) return currentRt.value.singkatan.substring(0, 4).toUpperCase();
     if (currentRt.value?.nomor_rt) return 'RT' + currentRt.value.nomor_rt;
     if (currentRt.value?.nama_rt) return currentRt.value.nama_rt.substring(0, 3).toUpperCase();
-    return 'RT';
+    return 'SM';
 });
 
 // Super Admin Navigation (Platform Level Only)
@@ -273,6 +276,19 @@ const handleNavClick = () => {
                         <span>{{ item.name }}</span>
                     </Link>
 
+                    <!-- Tombol Logout Khusus Super Admin di Menu -->
+                    <Link
+                        :href="route('logout')"
+                        method="post"
+                        as="button"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer"
+                    >
+                        <svg class="w-5 h-5 shrink-0 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>Keluar (Logout)</span>
+                    </Link>
+
                     <div class="pt-6 mt-6 border-t border-sky-100">
                         <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wider px-3 mb-2">
                             Akses Cepat
@@ -311,6 +327,19 @@ const handleNavClick = () => {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
                         </svg>
                         <span>{{ item.name }}</span>
+                    </Link>
+
+                    <!-- Tombol Logout di Menu Pengurus RT -->
+                    <Link
+                        :href="route('logout')"
+                        method="post"
+                        as="button"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer"
+                    >
+                        <svg class="w-5 h-5 shrink-0 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>Keluar (Logout)</span>
                     </Link>
 
                     <div class="pt-6 mt-6 border-t border-sky-100">

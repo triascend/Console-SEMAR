@@ -14,10 +14,14 @@ class UpdateRtRequest extends FormRequest
 
     public function rules(): array
     {
-        $rtId = $this->route('rt')?->id ?? $this->route('rt');
+        $rt = $this->route('rt');
+        $rtModel = $rt instanceof \App\Models\Rt ? $rt : \App\Models\Rt::find($rt);
+        $rtId = $rtModel?->id ?? $rt;
+        $ketuaId = $rtModel?->ketuaRt?->id;
 
         return [
             'nama_rt' => ['required', 'string', 'max:50'],
+            'singkatan' => ['nullable', 'string', 'max:20'],
             'nama_rw' => ['required', 'string', 'max:50'],
             'kelurahan' => ['nullable', 'string', 'max:100'],
             'kecamatan' => ['nullable', 'string', 'max:100'],
@@ -33,8 +37,21 @@ class UpdateRtRequest extends FormRequest
                 Rule::unique('rts', 'slug')->ignore($rtId),
             ],
             'logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
+            'remove_logo' => ['nullable', 'boolean'],
+            'hapus_logo' => ['nullable', 'boolean'],
             'status_aktif' => ['nullable', 'boolean'],
             'keterangan' => ['nullable', 'string', 'max:500'],
+
+            // Kredensial Ketua RT / Admin RT
+            'ketua_name' => ['nullable', 'string', 'max:100'],
+            'ketua_email' => [
+                'nullable',
+                'email',
+                'max:150',
+                $ketuaId ? Rule::unique('users', 'email')->ignore($ketuaId) : 'unique:users,email',
+            ],
+            'ketua_no_hp' => ['nullable', 'string', 'max:30'],
+            'ketua_password' => ['nullable', 'string', 'min:6'],
         ];
     }
 
