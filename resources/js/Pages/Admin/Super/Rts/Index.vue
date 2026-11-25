@@ -1,6 +1,9 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import SkeletonTable from '@/Components/UI/SkeletonTable.vue';
+import UploadProgressBar from '@/Components/UI/UploadProgressBar.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 
 const props = defineProps({
     rts: Array,
@@ -9,12 +12,20 @@ const props = defineProps({
 });
 
 const search = ref(props.filters?.search || '');
+const isSearching = ref(false);
 
 const handleFilter = () => {
+    isSearching.value = true;
     router.get(
         route('admin.super.rts.index'),
         { search: search.value },
-        { preserveState: true, replace: true }
+        {
+            preserveState: true,
+            replace: true,
+            onFinish: () => {
+                isSearching.value = false;
+            },
+        }
     );
 };
 
@@ -317,12 +328,21 @@ const toggleStatusRt = (rt) => {
             </div>
             <button
                 @click="handleFilter"
-                class="px-5 py-2.5 bg-sky-500 text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition shadow-xs"
+                :disabled="isSearching"
+                class="px-5 py-2.5 bg-sky-500 text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-60"
             >
-                Cari
+                <svg v-if="isSearching" class="w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+                <span>{{ isSearching ? 'Mencari...' : 'Cari' }}</span>
             </button>
         </div>
 
+        <!-- Skeleton Loading saat pencarian / filtering -->
+        <SkeletonTable v-if="isSearching" :rows="4" :cols="6" />
+
+        <template v-else>
         <!-- Desktop Table View -->
         <div class="hidden md:block bg-white rounded-2xl border border-sky-100 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
@@ -521,6 +541,7 @@ const toggleStatusRt = (rt) => {
                 </div>
             </div>
         </div>
+        </template>
 
         <!-- Modal Daftarkan RT Baru -->
         <Teleport to="body">
@@ -636,6 +657,7 @@ const toggleStatusRt = (rt) => {
                                     <p class="text-[11px] text-slate-400 mt-1">Format: PNG, JPG, WEBP, atau SVG (Maks. 2MB)</p>
                                 </div>
                             </div>
+                            <UploadProgressBar :progress="createForm.progress" label="Mengunggah file logo..." />
                             <p v-if="createForm.errors.logo" class="mt-1 text-xs text-rose-600">{{ createForm.errors.logo }}</p>
                         </div>
 
@@ -787,13 +809,13 @@ const toggleStatusRt = (rt) => {
                         >
                             Batal
                         </button>
-                        <button
+                        <PrimaryButton
                             type="submit"
-                            :disabled="createForm.processing"
-                            class="px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                            :loading="createForm.processing"
+                            loading-text="Mendaftarkan RT & Akun..."
                         >
-                            {{ createForm.processing ? 'Mendaftarkan...' : 'Daftarkan RT & Buat Akun' }}
-                        </button>
+                            Daftarkan RT & Buat Akun
+                        </PrimaryButton>
                     </div>
                 </form>
             </div>
@@ -939,6 +961,7 @@ const toggleStatusRt = (rt) => {
                                     </div>
                                 </div>
                             </div>
+                            <UploadProgressBar :progress="editForm.progress" label="Mengunggah file logo..." />
                             <p v-if="editForm.errors.logo" class="mt-1 text-xs text-rose-600">{{ editForm.errors.logo }}</p>
                         </div>
 
@@ -1056,13 +1079,13 @@ const toggleStatusRt = (rt) => {
                         >
                             Batal
                         </button>
-                        <button
+                        <PrimaryButton
                             type="submit"
-                            :disabled="editForm.processing"
-                            class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                            :loading="editForm.processing"
+                            loading-text="Menyimpan Perubahan..."
                         >
-                            {{ editForm.processing ? 'Menyimpan...' : 'Simpan Perubahan' }}
-                        </button>
+                            Simpan Perubahan
+                        </PrimaryButton>
                     </div>
                 </form>
             </div>

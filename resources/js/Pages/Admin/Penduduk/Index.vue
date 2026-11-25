@@ -1,6 +1,10 @@
 <script setup>
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, onUnmounted } from 'vue';
+import axios from 'axios';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import SkeletonTable from '@/Components/UI/SkeletonTable.vue';
+import UploadProgressBar from '@/Components/UI/UploadProgressBar.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 
 const props = defineProps({
     penduduk: Object,
@@ -14,14 +18,24 @@ const isKetuaRt = computed(() => {
     return props.is_ketua_rt || page.props.auth?.user?.is_super_admin || false;
 });
 
+const isPending = (status) => status === 'Menunggu Validasi' || status === 'Menunggu Verifikasi';
+
 const search = ref(props.filters?.search || '');
 const statusFilter = ref(props.filters?.status || '');
+const isFiltering = ref(false);
 
 const handleFilter = () => {
+    isFiltering.value = true;
     router.get(
         route('admin.penduduk.index'),
         { search: search.value, status: statusFilter.value },
-        { preserveState: true, replace: true }
+        {
+            preserveState: true,
+            replace: true,
+            onFinish: () => {
+                isFiltering.value = false;
+            },
+        }
     );
 };
 
@@ -49,6 +63,17 @@ const validasiAction = ref('setujui');
 const validasiCatatan = ref('');
 const validasiProcessing = ref(false);
 
+// Modal Mutasi (Aktif / Pindah Keluar / Meninggal Dunia)
+const showMutasiModal = ref(false);
+const targetMutasi = ref(null);
+const mutasiForm = useForm({
+    status_aktif: 'Aktif',
+    tanggal_pindah: '',
+    alamat_pindah: '',
+    tanggal_kematian: '',
+    catatan_mutasi: '',
+});
+
 const calculateAge = (dateString) => {
     if (!dateString) return null;
     const birthDate = new Date(dateString);
@@ -61,6 +86,57 @@ const calculateAge = (dateString) => {
     }
     return age >= 0 ? age : null;
 };
+
+// Data Masking State (Privasi NIK & No KK Sensus)
+const unmaskedItems = ref(new Set());
+const unmaskTimers = {};
+
+const maskNumber = (value) => {
+    if (!value) return '-';
+    const str = String(value).trim();
+    if (str.length < 10) return '******';
+    return `${str.slice(0, 6)}******${str.slice(-4)}`;
+};
+
+const isUnmasked = (key) => unmaskedItems.value.has(key);
+
+const toggleMask = (key) => {
+    const next = new Set(unmaskedItems.value);
+    if (next.has(key)) {
+        next.delete(key);
+        if (unmaskTimers[key]) {
+            clearTimeout(unmaskTimers[key]);
+            delete unmaskTimers[key];
+        }
+    } else {
+        next.add(key);
+        // Sensor otomatis ditutup kembali setelah 15 detik demi keamanan privasi
+        if (unmaskTimers[key]) clearTimeout(unmaskTimers[key]);
+        unmaskTimers[key] = setTimeout(() => {
+            const current = new Set(unmaskedItems.value);
+            current.delete(key);
+            unmaskedItems.value = current;
+            delete unmaskTimers[key];
+        }, 15000);
+
+        // Rekam log audit pembukaan sensor data sensitif (asynchronous & non-blocking)
+        try {
+            const parts = String(key).split('_');
+            const type = parts.includes('kk') ? 'kk' : 'nik';
+            const id = parts[parts.length - 1];
+            if (id && !isNaN(Number(id))) {
+                axios.post(route('admin.penduduk.log-unmask', id), { type }).catch(() => {});
+            }
+        } catch (e) {
+            // Non-blocking catch
+        }
+    }
+    unmaskedItems.value = next;
+};
+
+onUnmounted(() => {
+    Object.values(unmaskTimers).forEach((timer) => clearTimeout(timer));
+});
 
 const form = useForm({
     _method: 'POST',
@@ -87,6 +163,9 @@ const form = useForm({
     alasan_menetap: 'Bekerja',
     nama_pemilik_hunian: '',
     no_hp_pemilik: '',
+    kontak_darurat_nama: '',
+    kontak_darurat_hubungan: '',
+    kontak_darurat_hp: '',
     tanggal_mulai_menetap: '',
     catatan: '',
 });
@@ -148,6 +227,11 @@ const openCreateModal = () => {
     form.status_perkawinan = 'Kawin';
     form.hubungan_keluarga = 'Kepala Keluarga';
     form.alasan_menetap = 'Bekerja';
+    form.nama_pemilik_hunian = '';
+    form.no_hp_pemilik = '';
+    form.kontak_darurat_nama = '';
+    form.kontak_darurat_hubungan = '';
+    form.kontak_darurat_hp = '';
     sameAddress.value = true;
     previewKtp.value = null;
     previewKk.value = null;
@@ -180,6 +264,9 @@ const openEditModal = (item) => {
     form.alasan_menetap = item.alasan_menetap || 'Bekerja';
     form.nama_pemilik_hunian = item.nama_pemilik_hunian || '';
     form.no_hp_pemilik = item.no_hp_pemilik || '';
+    form.kontak_darurat_nama = item.kontak_darurat_nama || '';
+    form.kontak_darurat_hubungan = item.kontak_darurat_hubungan || '';
+    form.kontak_darurat_hp = item.kontak_darurat_hp || '';
     form.tanggal_mulai_menetap = item.tanggal_mulai_menetap ? item.tanggal_mulai_menetap.substring(0, 10) : '';
     form.catatan = item.catatan || '';
     form.foto_ktp = null;
@@ -264,6 +351,35 @@ const submitValidasi = () => {
     );
 };
 
+const openMutasiModal = (item) => {
+    targetMutasi.value = item;
+    mutasiForm.clearErrors();
+    mutasiForm.status_aktif = ['Aktif', 'Pindah Keluar', 'Meninggal Dunia'].includes(item.status_aktif)
+        ? item.status_aktif
+        : 'Aktif';
+    mutasiForm.tanggal_pindah = item.tanggal_pindah ? item.tanggal_pindah.substring(0, 10) : '';
+    mutasiForm.alamat_pindah = item.alamat_pindah || '';
+    mutasiForm.tanggal_kematian = item.tanggal_kematian ? item.tanggal_kematian.substring(0, 10) : '';
+    mutasiForm.catatan_mutasi = item.catatan_mutasi || '';
+    showMutasiModal.value = true;
+};
+
+const submitMutasi = () => {
+    if (!targetMutasi.value) return;
+    mutasiForm.put(route('admin.penduduk.mutasi', targetMutasi.value.id), {
+        onSuccess: () => {
+            showMutasiModal.value = false;
+            if (showDetailModal.value && activeDetail.value?.id === targetMutasi.value.id) {
+                activeDetail.value.status_aktif = mutasiForm.status_aktif;
+                activeDetail.value.tanggal_pindah = mutasiForm.tanggal_pindah;
+                activeDetail.value.alamat_pindah = mutasiForm.alamat_pindah;
+                activeDetail.value.tanggal_kematian = mutasiForm.tanggal_kematian;
+                activeDetail.value.catatan_mutasi = mutasiForm.catatan_mutasi;
+            }
+        },
+    });
+};
+
 const formatWaPhone = (phone) => {
     if (!phone) return '';
     return phone.replace(/^0/, '62').replace(/[^0-9]/g, '');
@@ -281,8 +397,6 @@ const formatWaPhone = (phone) => {
                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 uppercase tracking-wider">
                         Buku Induk Kependudukan
                     </span>
-                    <span class="text-xs text-slate-400">•</span>
-                    <span class="text-xs font-semibold text-slate-500">Standar KTP & KK Terpadu</span>
                 </div>
                 <h1 class="text-2xl font-bold text-slate-900">Data Warga Lingkungan</h1>
             </div>
@@ -298,8 +412,12 @@ const formatWaPhone = (phone) => {
         </div>
 
         <!-- KPI Summary Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
+            <div
+                @click="statusFilter = ''; handleFilter()"
+                class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs cursor-pointer hover:border-sky-300 transition"
+                title="Klik untuk melihat semua warga aktif"
+            >
                 <span class="text-xs font-semibold uppercase tracking-wider text-sky-700 block mb-1">Total Penduduk</span>
                 <div class="text-2xl font-black text-slate-900">
                     {{ stats?.total_penduduk || 0 }} <span class="text-xs font-normal text-slate-400">Jiwa</span>
@@ -307,7 +425,11 @@ const formatWaPhone = (phone) => {
                 <div class="mt-1 text-xs text-slate-400">Warga aktif terdaftar</div>
             </div>
 
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs">
+            <div
+                @click="statusFilter = 'Tetap'; handleFilter()"
+                class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs cursor-pointer hover:border-emerald-300 transition"
+                title="Klik untuk memfilter warga tetap"
+            >
                 <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 block mb-1">Warga Tetap</span>
                 <div class="text-2xl font-black text-emerald-600">
                     {{ stats?.total_tetap || 0 }} <span class="text-xs font-normal text-slate-400">Orang</span>
@@ -315,7 +437,11 @@ const formatWaPhone = (phone) => {
                 <div class="mt-1 text-xs text-slate-400">Domisili & KTP RT setempat</div>
             </div>
 
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs">
+            <div
+                @click="statusFilter = 'Pendatang'; handleFilter()"
+                class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs cursor-pointer hover:border-amber-300 transition"
+                title="Klik untuk memfilter warga pendatang"
+            >
                 <span class="text-xs font-semibold uppercase tracking-wider text-amber-600 block mb-1">Warga Pendatang</span>
                 <div class="text-2xl font-black text-amber-600">
                     {{ stats?.total_pendatang || 0 }} <span class="text-xs font-normal text-slate-400">Orang</span>
@@ -329,6 +455,22 @@ const formatWaPhone = (phone) => {
                     {{ stats?.total_kk || 0 }} <span class="text-xs font-normal text-slate-400">KK</span>
                 </div>
                 <div class="mt-1 text-xs text-slate-400">Nomor KK terdata unik</div>
+            </div>
+
+            <div
+                @click="statusFilter = 'Arsip'; handleFilter()"
+                class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs cursor-pointer hover:border-purple-300 transition col-span-2 sm:col-span-1"
+                title="Klik untuk melihat arsip warga pindah & meninggal"
+            >
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block mb-1">Pindah / Meninggal</span>
+                <div class="text-2xl font-black text-slate-800">
+                    {{ (stats?.total_pindah || 0) + (stats?.total_meninggal || 0) }} <span class="text-xs font-normal text-slate-400">Jiwa</span>
+                </div>
+                <div class="mt-1 text-xs text-slate-400 flex items-center gap-1.5 flex-wrap">
+                    <span class="text-purple-700 font-semibold">{{ stats?.total_pindah || 0 }} Pindah</span>
+                    <span>•</span>
+                    <span class="text-slate-600 font-semibold">{{ stats?.total_meninggal || 0 }} Wafat</span>
+                </div>
             </div>
         </div>
 
@@ -382,12 +524,22 @@ const formatWaPhone = (phone) => {
                     @change="handleFilter"
                     class="px-3.5 py-2.5 rounded-xl border border-sky-200 text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 bg-white"
                 >
-                    <option value="">Semua Status Warga</option>
-                    <option value="Tetap">Warga Tetap</option>
-                    <option value="Pendatang">Warga Pendatang</option>
+                    <option value="">Semua Warga Aktif</option>
+                    <option value="Tetap">Warga Tetap (Aktif)</option>
+                    <option value="Pendatang">Warga Pendatang (Aktif)</option>
                     <option value="Menunggu Validasi">
                         Perlu Validasi {{ stats?.total_menunggu_validasi ? `(${stats.total_menunggu_validasi})` : '' }}
                     </option>
+                    <option value="Pindah Keluar">
+                        Arsip: Pindah Keluar {{ stats?.total_pindah ? `(${stats.total_pindah})` : '' }}
+                    </option>
+                    <option value="Meninggal Dunia">
+                        Arsip: Meninggal Dunia {{ stats?.total_meninggal ? `(${stats.total_meninggal})` : '' }}
+                    </option>
+                    <option value="Arsip">
+                        Semua Arsip (Pindah & Meninggal)
+                    </option>
+                    <option value="Semua">Semua Data (Termasuk Arsip)</option>
                 </select>
 
                 <button
@@ -409,7 +561,10 @@ const formatWaPhone = (phone) => {
                 <span class="text-xs text-slate-400">Halaman {{ penduduk.current_page }} dari {{ penduduk.last_page }}</span>
             </div>
 
-            <div class="overflow-x-auto">
+            <!-- Skeleton Table saat Search / Filter -->
+            <SkeletonTable v-if="isFiltering" :rows="8" :cols="6" />
+
+            <div v-else class="overflow-x-auto">
                 <table class="w-full text-left text-xs whitespace-nowrap">
                     <thead class="bg-sky-50/70 border-b border-sky-100 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
                         <tr>
@@ -434,7 +589,7 @@ const formatWaPhone = (phone) => {
                             v-for="(item, index) in penduduk.data"
                             :key="item.id"
                             class="hover:bg-sky-50/40 transition group"
-                            :class="item.status_aktif === 'Menunggu Validasi' ? 'bg-amber-50/30' : ''"
+                            :class="isPending(item.status_aktif) ? 'bg-amber-50/30' : ''"
                         >
                             <!-- No -->
                             <td class="py-3 px-3 text-center font-mono text-[11px] text-slate-400">
@@ -453,14 +608,29 @@ const formatWaPhone = (phone) => {
                                         {{ item.nama_lengkap }}
                                     </button>
                                     <span
-                                        v-if="item.status_aktif === 'Menunggu Validasi'"
+                                        v-if="isPending(item.status_aktif)"
                                         class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 shrink-0"
                                     >
                                         Pending
                                     </span>
                                 </div>
-                                <div class="font-mono text-[11px] text-slate-500 mt-0.5">
-                                    NIK: {{ item.nik ? item.nik : 'Belum diisi' }}
+                                <div class="font-mono text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5">
+                                    <span>NIK: {{ !item.nik ? 'Belum diisi' : (isUnmasked('nik_' + item.id) ? item.nik : maskNumber(item.nik)) }}</span>
+                                    <button
+                                        v-if="item.nik"
+                                        type="button"
+                                        @click.stop="toggleMask('nik_' + item.id)"
+                                        class="text-slate-400 hover:text-sky-600 transition p-0.5 rounded hover:bg-slate-100 inline-flex items-center"
+                                        :title="isUnmasked('nik_' + item.id) ? 'Sembunyikan NIK' : 'Tampilkan NIK (15 detik)'"
+                                    >
+                                        <svg v-if="!isUnmasked('nik_' + item.id)" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <svg v-else class="w-3.5 h-3.5 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                                        </svg>
+                                    </button>
                                 </div>
                                 <div class="flex items-center gap-1.5 mt-1">
                                     <span
@@ -487,8 +657,23 @@ const formatWaPhone = (phone) => {
                                 >
                                     {{ item.hubungan_keluarga || 'Kepala Keluarga' }}
                                 </span>
-                                <div class="font-mono text-[10px] text-slate-400 mt-1">
-                                    KK: {{ item.no_kk || '-' }}
+                                <div class="font-mono text-[10px] text-slate-400 mt-1 flex items-center gap-1.5">
+                                    <span>KK: {{ !item.no_kk ? '-' : (isUnmasked('kk_' + item.id) ? item.no_kk : maskNumber(item.no_kk)) }}</span>
+                                    <button
+                                        v-if="item.no_kk"
+                                        type="button"
+                                        @click.stop="toggleMask('kk_' + item.id)"
+                                        class="text-slate-400 hover:text-purple-600 transition p-0.5 rounded hover:bg-slate-100 inline-flex items-center"
+                                        :title="isUnmasked('kk_' + item.id) ? 'Sembunyikan No. KK' : 'Tampilkan No. KK (15 detik)'"
+                                    >
+                                        <svg v-if="!isUnmasked('kk_' + item.id)" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <svg v-else class="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                                        </svg>
+                                    </button>
                                 </div>
                             </td>
 
@@ -506,43 +691,87 @@ const formatWaPhone = (phone) => {
 
                             <!-- Status Warga & Alamat -->
                             <td class="py-3 px-4">
-                                <div class="flex items-center gap-1.5 mb-1">
-                                    <span
-                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
-                                        :class="item.status_warga === 'Tetap' || item.status_warga === 'Lokal' ? 'bg-sky-100 text-sky-800 border border-sky-200' : 'bg-amber-100 text-amber-800 border border-amber-200'"
-                                    >
-                                        {{ item.status_warga === 'Lokal' ? 'Warga Tetap' : `Warga ${item.status_warga}` }}
-                                    </span>
-                                    <span
-                                        v-if="item.status_warga === 'Pendatang' && item.alasan_menetap"
-                                        class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200"
-                                    >
-                                        {{ item.alasan_menetap }}
-                                    </span>
+                                <div v-if="item.status_aktif === 'Pindah Keluar'">
+                                    <div class="flex items-center gap-1.5 mb-1">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                                            📦 Pindah Keluar
+                                        </span>
+                                        <span v-if="item.tanggal_pindah" class="text-[10px] text-purple-700 font-medium">
+                                            {{ new Date(item.tanggal_pindah).toLocaleDateString('id-ID') }}
+                                        </span>
+                                    </div>
+                                    <div class="text-xs font-semibold text-slate-800 truncate max-w-[220px]" :title="item.alamat_pindah">
+                                        Tujuan: {{ item.alamat_pindah || '-' }}
+                                    </div>
+                                    <div class="text-[10px] text-slate-400 truncate max-w-[220px]">
+                                        Asal: {{ item.alamat_domisili || item.alamat_rumah || '-' }}
+                                    </div>
                                 </div>
-                                <div class="text-xs font-semibold text-slate-900 truncate max-w-[220px]" :title="item.alamat_domisili || item.alamat_rumah">
-                                    🏠 {{ item.alamat_domisili || item.alamat_rumah || '-' }}
+                                <div v-else-if="item.status_aktif === 'Meninggal Dunia'">
+                                    <div class="flex items-center gap-1.5 mb-1">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800 border border-slate-300">
+                                            🕊️ Meninggal Dunia
+                                        </span>
+                                        <span v-if="item.tanggal_kematian" class="text-[10px] text-slate-600 font-medium">
+                                            Wafat: {{ new Date(item.tanggal_kematian).toLocaleDateString('id-ID') }}
+                                        </span>
+                                    </div>
+                                    <div class="text-xs text-slate-600 truncate max-w-[220px]" :title="item.alamat_domisili || item.alamat_rumah">
+                                        Rumah duka: {{ item.alamat_domisili || item.alamat_rumah || '-' }}
+                                    </div>
                                 </div>
-                                <div v-if="item.status_warga === 'Pendatang' && item.nama_pemilik_hunian" class="text-[10px] text-amber-700 font-medium truncate max-w-[220px]">
-                                    Kost/Milik: {{ item.nama_pemilik_hunian }}
+                                <div v-else>
+                                    <div class="flex items-center gap-1.5 mb-1">
+                                        <span
+                                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+                                            :class="item.status_warga === 'Tetap' || item.status_warga === 'Lokal' ? 'bg-sky-100 text-sky-800 border border-sky-200' : 'bg-amber-100 text-amber-800 border border-amber-200'"
+                                        >
+                                            {{ item.status_warga === 'Lokal' ? 'Warga Tetap' : `Warga ${item.status_warga}` }}
+                                        </span>
+                                        <span
+                                            v-if="item.status_warga === 'Pendatang' && item.alasan_menetap"
+                                            class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200"
+                                        >
+                                            {{ item.alasan_menetap }}
+                                        </span>
+                                    </div>
+                                    <div class="text-xs font-semibold text-slate-900 truncate max-w-[220px]" :title="item.alamat_domisili || item.alamat_rumah">
+                                        🏠 {{ item.alamat_domisili || item.alamat_rumah || '-' }}
+                                    </div>
+                                    <div v-if="item.status_warga === 'Pendatang' && item.nama_pemilik_hunian" class="text-[10px] text-amber-700 font-medium truncate max-w-[220px]">
+                                        Kost/Milik: {{ item.nama_pemilik_hunian }}
+                                    </div>
                                 </div>
                             </td>
 
                             <!-- Kontak WA -->
                             <td class="py-3 px-4 font-mono text-xs">
-                                <a
-                                    v-if="item.no_hp"
-                                    :href="`https://wa.me/${formatWaPhone(item.no_hp)}`"
-                                    target="_blank"
-                                    class="text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold inline-flex items-center gap-1.5 transition"
-                                    title="Buka Chat WhatsApp"
-                                >
-                                    <svg class="w-3 h-3 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
-                                    </svg>
-                                    <span>{{ item.no_hp }}</span>
-                                </a>
-                                <span v-else class="text-slate-400 text-xs">-</span>
+                                <div>
+                                    <a
+                                        v-if="item.no_hp"
+                                        :href="`https://wa.me/${formatWaPhone(item.no_hp)}`"
+                                        target="_blank"
+                                        class="text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold inline-flex items-center gap-1.5 transition"
+                                        title="Buka Chat WhatsApp"
+                                    >
+                                        <svg class="w-3 h-3 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
+                                        </svg>
+                                        <span>{{ item.no_hp }}</span>
+                                    </a>
+                                    <span v-else class="text-slate-400 text-xs">-</span>
+                                </div>
+                                <div v-if="item.status_warga === 'Pendatang' && item.kontak_darurat_hp" class="mt-1">
+                                    <a
+                                        :href="`https://wa.me/${formatWaPhone(item.kontak_darurat_hp)}`"
+                                        target="_blank"
+                                        class="text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold inline-flex items-center gap-1 transition shadow-2xs"
+                                        :title="`Kontak Darurat: ${item.kontak_darurat_nama || 'Keluarga'} (${item.kontak_darurat_hubungan || 'Darurat'})`"
+                                    >
+                                        <span class="text-rose-600 font-bold">SOS:</span>
+                                        <span>{{ item.kontak_darurat_hp }}</span>
+                                    </a>
+                                </div>
                             </td>
 
                             <!-- Dokumen KTP & KK -->
@@ -576,7 +805,7 @@ const formatWaPhone = (phone) => {
                             <td class="py-3 px-4 text-center">
                                 <div class="flex items-center justify-center gap-1">
                                     <!-- Tombol Khusus Validasi Ketua RT -->
-                                    <template v-if="item.status_aktif === 'Menunggu Validasi' && isKetuaRt">
+                                    <template v-if="isPending(item.status_aktif) && isKetuaRt">
                                         <button
                                             type="button"
                                             @click="openValidasiModal(item, 'setujui')"
@@ -598,6 +827,17 @@ const formatWaPhone = (phone) => {
                                             </svg>
                                         </button>
                                     </template>
+
+                                    <button
+                                        type="button"
+                                        @click="openMutasiModal(item)"
+                                        class="p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition"
+                                        title="Ubah Status Mutasi (Aktif / Pindah / Wafat)"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                        </svg>
+                                    </button>
 
                                     <button
                                         type="button"
@@ -641,7 +881,7 @@ const formatWaPhone = (phone) => {
 
             <!-- Pagination Links -->
             <div
-                v-if="penduduk.links && penduduk.links.length > 3"
+                v-if="!isFiltering && penduduk.links && penduduk.links.length > 3"
                 class="p-4 border-t border-sky-100 flex items-center justify-between"
             >
                 <div class="text-xs text-slate-500">
@@ -1000,7 +1240,7 @@ const formatWaPhone = (phone) => {
 
                             <div>
                                 <label class="block text-xs font-semibold text-slate-800 mb-1">
-                                    No. HP Pemilik Hunian (Darurat)
+                                    No. HP Pemilik Hunian
                                 </label>
                                 <input
                                     type="text"
@@ -1008,6 +1248,60 @@ const formatWaPhone = (phone) => {
                                     placeholder="Contoh: 081299887766"
                                     class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-xs font-mono focus:ring-2 focus:ring-amber-500 bg-white"
                                 />
+                            </div>
+                        </div>
+
+                        <!-- Kontak Darurat Warga Pendatang -->
+                        <div class="pt-3 border-t border-amber-200/70">
+                            <div class="mb-2 flex items-center justify-between">
+                                <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                                    <span>Kontak Darurat (Keluarga / Kerabat)</span>
+                                </span>
+                                <span class="text-[10px] text-amber-700">Dihubungi saat kondisi darurat / sakit</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-800 mb-1">
+                                        Nama Kontak
+                                    </label>
+                                    <input
+                                        type="text"
+                                        v-model="form.kontak_darurat_nama"
+                                        placeholder="Contoh: Bpk. Haryanto"
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-xs focus:ring-2 focus:ring-amber-500 bg-white"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-800 mb-1">
+                                        Hubungan
+                                    </label>
+                                    <select
+                                        v-model="form.kontak_darurat_hubungan"
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-xs focus:ring-2 focus:ring-amber-500 bg-white"
+                                    >
+                                        <option value="">Pilih Hubungan</option>
+                                        <option value="Orang Tua">Orang Tua</option>
+                                        <option value="Suami / Istri">Suami / Istri</option>
+                                        <option value="Saudara Kandung">Saudara Kandung</option>
+                                        <option value="Keluarga / Kerabat">Keluarga / Kerabat</option>
+                                        <option value="Wali / Teman">Wali / Teman</option>
+                                        <option value="Lainnya">Lainnya</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-800 mb-1">
+                                        No. HP Darurat
+                                    </label>
+                                    <input
+                                        type="text"
+                                        v-model="form.kontak_darurat_hp"
+                                        placeholder="Contoh: 081234567890"
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-xs font-mono focus:ring-2 focus:ring-amber-500 bg-white"
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1092,6 +1386,22 @@ const formatWaPhone = (phone) => {
                         </div>
                     </div>
 
+                    <!-- Upload Progress Bar -->
+                    <div v-if="form.progress" class="px-1 pt-2">
+                        <UploadProgressBar :progress="form.progress" message="Mengunggah berkas foto dokumen warga..." />
+                    </div>
+
+                    <!-- Pernyataan Kepatuhan UU PDP (No. 27/2022) -->
+                    <div class="p-3 bg-sky-50/70 rounded-xl border border-sky-100 flex items-start gap-2.5 text-slate-600 text-[11px] leading-relaxed">
+                        <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                        <span>
+                            <strong class="font-semibold text-sky-900">Kepatuhan UU Perlindungan Data Pribadi (UU PDP No. 27/2022):</strong>
+                            Seluruh data identitas kependudukan ini dicatat secara sah untuk tertib administrasi lingkungan RT dan berkas dokumen identitas dilindungi kerahasiaannya.
+                        </span>
+                    </div>
+
                     <!-- Footer Action -->
                     <div class="pt-4 flex justify-end gap-2.5 border-t border-sky-100 shrink-0">
                         <button
@@ -1101,13 +1411,13 @@ const formatWaPhone = (phone) => {
                         >
                             Batal
                         </button>
-                        <button
+                        <PrimaryButton
                             type="submit"
-                            :disabled="form.processing"
-                            class="px-6 py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl shadow-xs transition disabled:opacity-50 flex items-center gap-2"
+                            :loading="form.processing"
+                            :loading-text="editingPenduduk ? 'Menyimpan Perubahan...' : (isKetuaRt ? 'Menyimpan Warga...' : 'Mengajukan...')"
                         >
-                            <span>{{ form.processing ? 'Menyimpan...' : (editingPenduduk ? 'Simpan Perubahan' : (isKetuaRt ? 'Simpan Warga' : 'Ajukan ke Ketua RT')) }}</span>
-                        </button>
+                            {{ editingPenduduk ? 'Simpan Perubahan' : (isKetuaRt ? 'Simpan Warga' : 'Ajukan ke Ketua RT') }}
+                        </PrimaryButton>
                     </div>
                 </form>
             </div>
@@ -1133,14 +1443,50 @@ const formatWaPhone = (phone) => {
                                 {{ activeDetail.status_warga === 'Lokal' ? 'Warga Tetap' : `Warga ${activeDetail.status_warga}` }}
                             </span>
                             <span
-                                v-if="activeDetail.status_aktif === 'Menunggu Validasi'"
+                                v-if="isPending(activeDetail.status_aktif)"
                                 class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300"
                             >
                                 ⏳ Menunggu Validasi
                             </span>
                         </div>
-                        <p class="font-mono text-xs text-sky-700 mt-1">
-                            NIK: {{ activeDetail.nik || '-' }} • No KK: {{ activeDetail.no_kk || '-' }}
+                        <p class="font-mono text-xs text-sky-700 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span class="inline-flex items-center gap-1">
+                                <span>NIK: {{ !activeDetail.nik ? '-' : (isUnmasked('detail_nik_' + activeDetail.id) ? activeDetail.nik : maskNumber(activeDetail.nik)) }}</span>
+                                <button
+                                    v-if="activeDetail.nik"
+                                    type="button"
+                                    @click="toggleMask('detail_nik_' + activeDetail.id)"
+                                    class="text-sky-600 hover:text-sky-800 p-0.5 rounded transition"
+                                    :title="isUnmasked('detail_nik_' + activeDetail.id) ? 'Sembunyikan' : 'Buka Sensor'"
+                                >
+                                    <svg v-if="!isUnmasked('detail_nik_' + activeDetail.id)" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg v-else class="w-3.5 h-3.5 text-sky-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                                    </svg>
+                                </button>
+                            </span>
+                            <span class="text-slate-300">•</span>
+                            <span class="inline-flex items-center gap-1">
+                                <span>No KK: {{ !activeDetail.no_kk ? '-' : (isUnmasked('detail_kk_' + activeDetail.id) ? activeDetail.no_kk : maskNumber(activeDetail.no_kk)) }}</span>
+                                <button
+                                    v-if="activeDetail.no_kk"
+                                    type="button"
+                                    @click="toggleMask('detail_kk_' + activeDetail.id)"
+                                    class="text-sky-600 hover:text-sky-800 p-0.5 rounded transition"
+                                    :title="isUnmasked('detail_kk_' + activeDetail.id) ? 'Sembunyikan' : 'Buka Sensor'"
+                                >
+                                    <svg v-if="!isUnmasked('detail_kk_' + activeDetail.id)" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg v-else class="w-3.5 h-3.5 text-sky-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                                    </svg>
+                                </button>
+                            </span>
                         </p>
                     </div>
                     <button
@@ -1158,7 +1504,7 @@ const formatWaPhone = (phone) => {
                 <div class="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
                     <!-- Banner Jika Menunggu Validasi -->
                     <div
-                        v-if="activeDetail.status_aktif === 'Menunggu Validasi' && isKetuaRt"
+                        v-if="isPending(activeDetail.status_aktif) && isKetuaRt"
                         class="p-3 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-3 text-xs"
                     >
                         <div class="text-amber-900">
@@ -1179,6 +1525,68 @@ const formatWaPhone = (phone) => {
                             >
                                 Tolak
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- Banner Status Mutasi: Pindah Keluar -->
+                    <div
+                        v-else-if="activeDetail.status_aktif === 'Pindah Keluar'"
+                        class="p-3.5 bg-purple-50 border border-purple-200 rounded-2xl text-xs space-y-1.5"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-purple-900 uppercase text-[10px] flex items-center gap-1">
+                                <span>📦 Status Mutasi: Pindah Keluar (Arsip)</span>
+                            </span>
+                            <button
+                                type="button"
+                                @click="openMutasiModal(activeDetail)"
+                                class="text-[11px] font-bold text-purple-700 hover:underline"
+                            >
+                                Ubah Mutasi
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-slate-700 pt-0.5">
+                            <div>
+                                <span class="text-slate-400 text-[10px] block">Tanggal Pindah:</span>
+                                <strong>{{ activeDetail.tanggal_pindah ? new Date(activeDetail.tanggal_pindah).toLocaleDateString('id-ID') : '-' }}</strong>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 text-[10px] block">Alamat Tujuan Baru:</span>
+                                <strong>{{ activeDetail.alamat_pindah || '-' }}</strong>
+                            </div>
+                            <div v-if="activeDetail.catatan_mutasi" class="col-span-2">
+                                <span class="text-slate-400 text-[10px] block">Catatan:</span>
+                                <span>{{ activeDetail.catatan_mutasi }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Banner Status Mutasi: Meninggal Dunia -->
+                    <div
+                        v-else-if="activeDetail.status_aktif === 'Meninggal Dunia'"
+                        class="p-3.5 bg-slate-100 border border-slate-300 rounded-2xl text-xs space-y-1.5"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800 uppercase text-[10px] flex items-center gap-1">
+                                <span>🕊️ Status Mutasi: Meninggal Dunia (Arsip)</span>
+                            </span>
+                            <button
+                                type="button"
+                                @click="openMutasiModal(activeDetail)"
+                                class="text-[11px] font-bold text-slate-700 hover:underline"
+                            >
+                                Ubah Mutasi
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-slate-700 pt-0.5">
+                            <div>
+                                <span class="text-slate-400 text-[10px] block">Tanggal Wafat:</span>
+                                <strong>{{ activeDetail.tanggal_kematian ? new Date(activeDetail.tanggal_kematian).toLocaleDateString('id-ID') : '-' }}</strong>
+                            </div>
+                            <div v-if="activeDetail.catatan_mutasi">
+                                <span class="text-slate-400 text-[10px] block">Catatan:</span>
+                                <span>{{ activeDetail.catatan_mutasi }}</span>
+                            </div>
                         </div>
                     </div>
 
@@ -1260,7 +1668,7 @@ const formatWaPhone = (phone) => {
                     </div>
 
                     <!-- Khusus Data Pendatang Jika Ada -->
-                    <div v-if="activeDetail.status_warga === 'Pendatang'" class="p-4 bg-amber-50/60 rounded-2xl border border-amber-200 text-xs space-y-2">
+                    <div v-if="activeDetail.status_warga === 'Pendatang'" class="p-4 bg-amber-50/60 rounded-2xl border border-amber-200 text-xs space-y-2.5">
                         <span class="text-[10px] font-bold uppercase text-amber-900 block">Informasi Warga Pendatang</span>
                         <div class="grid grid-cols-2 gap-2 text-slate-800">
                             <div>
@@ -1278,6 +1686,36 @@ const formatWaPhone = (phone) => {
                             <div>
                                 <span class="text-slate-400 text-[10px] block">Kontak Pemilik:</span>
                                 <strong class="font-mono">{{ activeDetail.no_hp_pemilik || '-' }}</strong>
+                            </div>
+                        </div>
+
+                        <!-- Kontak Darurat Pendatang -->
+                        <div class="pt-2 border-t border-amber-200/70 mt-2">
+                            <span class="text-[10px] font-bold uppercase text-rose-800 block mb-1.5 flex items-center gap-1">
+                                <span>🆘 Kontak Darurat (Keluarga / Kerabat)</span>
+                            </span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-800">
+                                <div>
+                                    <span class="text-slate-400 text-[10px] block">Nama & Hubungan:</span>
+                                    <strong>
+                                        {{ activeDetail.kontak_darurat_nama || '-' }}
+                                        <span v-if="activeDetail.kontak_darurat_hubungan" class="text-slate-500 font-normal">
+                                            ({{ activeDetail.kontak_darurat_hubungan }})
+                                        </span>
+                                    </strong>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 text-[10px] block">No. HP Darurat:</span>
+                                    <a
+                                        v-if="activeDetail.kontak_darurat_hp"
+                                        :href="`https://wa.me/${formatWaPhone(activeDetail.kontak_darurat_hp)}`"
+                                        target="_blank"
+                                        class="text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold inline-flex items-center gap-1.5 transition"
+                                    >
+                                        <span>📞 {{ activeDetail.kontak_darurat_hp }}</span>
+                                    </a>
+                                    <span v-else class="text-slate-400">-</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1312,13 +1750,22 @@ const formatWaPhone = (phone) => {
                     </a>
                     <span v-else></span>
 
-                    <button
-                        type="button"
-                        @click="showDetailModal = false"
-                        class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition"
-                    >
-                        Tutup
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            @click="openMutasiModal(activeDetail)"
+                            class="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold rounded-xl transition flex items-center gap-1.5"
+                        >
+                            <span>Ubah Status Mutasi</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="showDetailModal = false"
+                            class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition"
+                        >
+                            Tutup
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1346,7 +1793,7 @@ const formatWaPhone = (phone) => {
                             <span class="text-xs font-semibold text-slate-600">{{ activeDoc.nama }}</span>
                         </div>
                         <p class="font-mono text-xs text-sky-700 mt-1">
-                            {{ activeDoc.type === 'KTP' ? `NIK: ${activeDoc.nik || '-'}` : `No. KK: ${activeDoc.no_kk || '-'}` }}
+                            {{ activeDoc.type === 'KTP' ? `NIK: ${maskNumber(activeDoc.nik)}` : `No. KK: ${maskNumber(activeDoc.no_kk)}` }}
                         </p>
                     </div>
                     <button
@@ -1423,7 +1870,7 @@ const formatWaPhone = (phone) => {
                             {{ validasiAction === 'setujui' ? 'Setujui Pendaftaran Warga' : 'Tolak Pendaftaran Warga' }}
                         </h3>
                         <p class="text-xs text-slate-500 mt-0.5">
-                            {{ targetValidasi.nama_lengkap }} (NIK: {{ targetValidasi.nik || '-' }})
+                            {{ targetValidasi.nama_lengkap }} (NIK: {{ maskNumber(targetValidasi.nik) }})
                         </p>
                     </div>
                 </div>
@@ -1467,6 +1914,158 @@ const formatWaPhone = (phone) => {
                         {{ validasiProcessing ? 'Memproses...' : (validasiAction === 'setujui' ? 'Ya, Setujui Warga' : 'Ya, Tolak') }}
                     </button>
                 </div>
+            </div>
+        </div>
+    </Teleport>
+
+    <!-- ==================== TELEPORT: MODAL MUTASI STATUS WARGA ==================== -->
+    <Teleport to="body">
+        <div
+            v-if="showMutasiModal && targetMutasi"
+            class="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 transition-all"
+            @click.self="showMutasiModal = false"
+        >
+            <div class="relative bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-sky-100 flex flex-col my-auto">
+                <div class="flex items-center justify-between pb-3 border-b border-sky-100">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 leading-tight">
+                            Mutasi Status Kependudukan
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            {{ targetMutasi.nama_lengkap }} (NIK: {{ maskNumber(targetMutasi.nik) }})
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="showMutasiModal = false"
+                        class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl transition"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <form @submit.prevent="submitMutasi" class="py-4 space-y-4 text-xs">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Pilih Status Mutasi:</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button
+                                type="button"
+                                @click="mutasiForm.status_aktif = 'Aktif'"
+                                class="p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1"
+                                :class="mutasiForm.status_aktif === 'Aktif' ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-200' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                            >
+                                <span class="text-base">🟢</span>
+                                <span class="font-bold text-[11px]">Aktif</span>
+                            </button>
+                            <button
+                                type="button"
+                                @click="mutasiForm.status_aktif = 'Pindah Keluar'"
+                                class="p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1"
+                                :class="mutasiForm.status_aktif === 'Pindah Keluar' ? 'border-purple-500 bg-purple-50 text-purple-800 ring-2 ring-purple-200' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                            >
+                                <span class="text-base">📦</span>
+                                <span class="font-bold text-[11px]">Pindah Keluar</span>
+                            </button>
+                            <button
+                                type="button"
+                                @click="mutasiForm.status_aktif = 'Meninggal Dunia'"
+                                class="p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1"
+                                :class="mutasiForm.status_aktif === 'Meninggal Dunia' ? 'border-slate-600 bg-slate-100 text-slate-800 ring-2 ring-slate-300' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                            >
+                                <span class="text-base">🕊️</span>
+                                <span class="font-bold text-[11px]">Meninggal</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Input Khusus Pindah Keluar -->
+                    <div v-if="mutasiForm.status_aktif === 'Pindah Keluar'" class="space-y-3 p-3.5 bg-purple-50/70 rounded-2xl border border-purple-200">
+                        <div>
+                            <label class="block text-[11px] font-bold text-purple-900 mb-1">
+                                Tanggal Pindah <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                type="date"
+                                v-model="mutasiForm.tanggal_pindah"
+                                required
+                                class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs bg-white focus:ring-2 focus:ring-purple-500"
+                            />
+                            <div v-if="mutasiForm.errors.tanggal_pindah" class="text-rose-600 text-[10px] mt-0.5">
+                                {{ mutasiForm.errors.tanggal_pindah }}
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-purple-900 mb-1">
+                                Alamat Tujuan Baru <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                v-model="mutasiForm.alamat_pindah"
+                                placeholder="Contoh: Jl. Merpati No. 10, RT 02/05"
+                                required
+                                class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs bg-white focus:ring-2 focus:ring-purple-500"
+                            />
+                            <div v-if="mutasiForm.errors.alamat_pindah" class="text-rose-600 text-[10px] mt-0.5">
+                                {{ mutasiForm.errors.alamat_pindah }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Input Khusus Meninggal Dunia -->
+                    <div v-if="mutasiForm.status_aktif === 'Meninggal Dunia'" class="space-y-3 p-3.5 bg-slate-100 rounded-2xl border border-slate-300">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-800 mb-1">
+                                Tanggal Wafat <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                type="date"
+                                v-model="mutasiForm.tanggal_kematian"
+                                required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-slate-500"
+                            />
+                            <div v-if="mutasiForm.errors.tanggal_kematian" class="text-rose-600 text-[10px] mt-0.5">
+                                {{ mutasiForm.errors.tanggal_kematian }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Info Penonaktifan Tagihan Iuran -->
+                    <div v-if="mutasiForm.status_aktif !== 'Aktif'" class="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900">
+                        💡 Data akan diarsipkan rapi dan seluruh tagihan iuran yang belum lunas otomatis dihentikan.
+                    </div>
+
+                    <!-- Catatan Tambahan -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Catatan Mutasi (Opsional):
+                        </label>
+                        <textarea
+                            v-model="mutasiForm.catatan_mutasi"
+                            rows="2"
+                            placeholder="Keterangan tambahan mutasi..."
+                            class="w-full px-3 py-2 rounded-xl border border-sky-200 text-xs focus:ring-2 focus:ring-sky-500"
+                        ></textarea>
+                    </div>
+
+                    <div class="pt-3 flex justify-end gap-2 border-t border-sky-100">
+                        <button
+                            type="button"
+                            @click="showMutasiModal = false"
+                            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-sky-50 rounded-xl transition"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="mutasiForm.processing"
+                            class="px-5 py-2 text-xs font-bold text-white bg-sky-500 hover:bg-sky-600 rounded-xl shadow-xs transition disabled:opacity-50"
+                        >
+                            {{ mutasiForm.processing ? 'Menyimpan...' : 'Simpan Status Mutasi' }}
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </Teleport>

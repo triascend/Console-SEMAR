@@ -12,6 +12,7 @@ use App\Services\PengaduanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,11 +69,26 @@ class PublicLaporController extends Controller
     }
 
     /**
-     * Endpoint API Verifikasi NIK Warga (Anti-Spam Pengaduan).
+     * Endpoint API Verifikasi NIK Warga (Anti-Spam Pengaduan & Proteksi Anti-Scraping).
      * Memastikan hanya warga yang NIK-nya terdaftar di unit RT terkait yang dapat melapor.
+     * Dilengkapi proteksi anti-brute-force/scraping via IP lockout dan sanitasi NIK mentah.
      */
     public function checkNik(Request $request, ?Rt $rt = null): JsonResponse
     {
+        $ip = $request->ip();
+
+        // 1. Cek apakah IP sedang dalam masa penalti lockout (3x NIK salah)
+        if (Cache::has("nik_lockout_{$ip}")) {
+            $lockoutUntil = (int) Cache::get("nik_lockout_time_{$ip}", now()->timestamp + 600);
+            $secondsRemaining = max(1, $lockoutUntil - now()->timestamp);
+            $minutesRemaining = (int) ceil($secondsRemaining / 60);
+
+            return response()->json([
+                'valid' => false,
+                'message' => "Terlalu banyak percobaan NIK tidak valid. Akses verifikasi dibatasi sementara demi keamanan data warga. Silakan coba kembali dalam {$minutesRemaining} menit.",
+            ], 429);
+        }
+
         $request->validate([
             'nik' => ['required', 'string', 'digits:16'],
         ], [
@@ -96,11 +112,58 @@ class PublicLaporController extends Controller
         $penduduk = $query->first();
 
         if (! $penduduk) {
-            $rtName = $rt ? $rt->nama_rt : 'unit RT ini';
+            // Catat kegagalan per IP untuk mencegah enumerasi/scraping data warga
+            $fails = (int) Cache::get("nik_fails_{$ip}", 0) + 1;
+            Cache::put("nik_fails_{$ip}", $fails, now()->addMinutes(15));
+
+            if ($fails >= 3) {
+                // Kunci IP selama 10 menit jika gagal 3 kali berturut-turut
+                Cache::put("nik_lockout_{$ip}", true, now()->addMinutes(10));
+                Cache::put("nik_lockout_time_{$ip}", now()->addMinutes(10)->timestamp, now()->addMinutes(10));
+                Cache::forget("nik_fails_{$ip}");
+
+                return response()->json([
+                    'valid' => false,
+                    'message' => 'Terlalu banyak percobaan NIK tidak valid. Akses verifikasi dibatasi sementara selama 10 menit.',
+                ], 429);
+            }
+
             return response()->json([
                 'valid' => false,
-                'message' => "NIK ({$nik}) tidak terdaftar sebagai warga di {$rtName}. Pastikan NIK Anda sesuai data kependudukan RT.",
+                'message' => 'Data warga dengan NIK tersebut tidak ditemukan di sistem. Pastikan NIK Anda sesuai data kependudukan RT.',
             ], 404);
+        }
+
+        // Reset fail counter jika verifikasi berhasil
+        Cache::forget("nik_fails_{$ip}");
+
+        // Cek status validasi warga oleh Ketua RT
+        if (in_array($penduduk->status_aktif, ['Menunggu Validasi', 'Menunggu Verifikasi'])) {
+            return response()->json([
+                'valid' => false,
+                'message' => 'Data kependudukan dengan NIK ini saat ini masih dalam proses peninjauan/validasi oleh Ketua RT. Pengaduan baru dapat diajukan setelah disetujui.',
+            ], 403);
+        }
+
+        if ($penduduk->status_aktif === 'Ditolak') {
+            return response()->json([
+                'valid' => false,
+                'message' => 'Pendaftaran data warga dengan NIK ini belum disetujui oleh Ketua RT. Silakan hubungi pengurus RT setempat.',
+            ], 403);
+        }
+
+        if ($penduduk->status_aktif === 'Pindah Keluar') {
+            return response()->json([
+                'valid' => false,
+                'message' => 'Data warga dengan NIK ini tercatat telah pindah keluar dari lingkungan RT.',
+            ], 403);
+        }
+
+        if ($penduduk->status_aktif === 'Meninggal Dunia') {
+            return response()->json([
+                'valid' => false,
+                'message' => 'Data warga dengan NIK ini tercatat telah meninggal dunia.',
+            ], 403);
         }
 
         // Masked NIK untuk privasi tampilan publik (contoh: 347101******0001)
@@ -116,7 +179,6 @@ class PublicLaporController extends Controller
             'penduduk' => [
                 'id' => $penduduk->id,
                 'nama_lengkap' => $penduduk->nama_lengkap,
-                'nik' => $nik,
                 'nik_masked' => $maskedNik,
                 'alamat_rumah' => $alamat,
                 'blok_rumah' => $alamat,
@@ -177,6 +239,9 @@ class PublicLaporController extends Controller
             }
             $penduduk = $pendudukQuery->first();
             if ($penduduk) {
+                if (in_array($penduduk->status_aktif, ['Menunggu Validasi', 'Menunggu Verifikasi', 'Ditolak', 'Pindah Keluar', 'Meninggal Dunia'])) {
+                    return redirect()->back()->withErrors(['nik' => 'Data kependudukan tidak aktif atau telah diarsipkan.']);
+                }
                 $data['penduduk_id'] = $penduduk->id;
             }
         } elseif (! empty($data['penduduk_id']) && empty($data['nik'])) {

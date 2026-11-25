@@ -1,6 +1,8 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import SkeletonTable from '@/Components/UI/SkeletonTable.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 
 const props = defineProps({
     transaksi: Object,
@@ -10,12 +12,20 @@ const props = defineProps({
 
 const search = ref(props.filters?.search || '');
 const jenisFilter = ref(props.filters?.jenis_transaksi || '');
+const isFiltering = ref(false);
 
 const handleFilter = () => {
+    isFiltering.value = true;
     router.get(
         route('admin.keuangan.index'),
         { search: search.value, jenis_transaksi: jenisFilter.value },
-        { preserveState: true, replace: true }
+        {
+            preserveState: true,
+            replace: true,
+            onFinish: () => {
+                isFiltering.value = false;
+            },
+        }
     );
 };
 
@@ -149,130 +159,135 @@ const deleteTransaksi = (item) => {
             </div>
         </div>
 
-        <!-- Desktop Table View (Hidden on mobile) -->
-        <div class="hidden md:block bg-white rounded-2xl border border-sky-100 shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-sky-50/60 border-b border-sky-100 text-xs font-semibold text-sky-800 uppercase tracking-wider">
-                        <tr>
-                            <th class="py-3.5 px-6">Tanggal</th>
-                            <th class="py-3.5 px-6">Jenis</th>
-                            <th class="py-3.5 px-6">Kategori</th>
-                            <th class="py-3.5 px-6">Nominal</th>
-                            <th class="py-3.5 px-6">Keterangan</th>
-                            <th class="py-3.5 px-6">Pencatat</th>
-                            <th class="py-3.5 px-6 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-sky-50">
-                        <tr v-if="transaksi.data.length === 0">
-                            <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
-                                Belum ada catatan transaksi kas.
-                            </td>
-                        </tr>
-                        <tr v-for="item in transaksi.data" :key="item.id" class="hover:bg-sky-50/40 transition">
-                            <td class="py-4 px-6 text-slate-600 font-medium whitespace-nowrap">
-                                {{ item.tanggal_transaksi_formatted }}
-                            </td>
-                            <td class="py-4 px-6">
-                                <span
-                                    class="px-2.5 py-1 rounded-full text-xs font-bold"
-                                    :class="item.jenis_transaksi === 'Masuk' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
-                                >
-                                    {{ item.jenis_transaksi }}
-                                </span>
-                            </td>
-                            <td class="py-4 px-6 font-semibold text-slate-900">
-                                {{ item.kategori }}
-                            </td>
-                            <td
-                                class="py-4 px-6 font-mono font-bold whitespace-nowrap"
-                                :class="item.jenis_transaksi === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'"
-                            >
-                                {{ item.jenis_transaksi === 'Masuk' ? '+' : '-' }} {{ item.nominal_formatted }}
-                            </td>
-                            <td class="py-4 px-6 text-slate-500 max-w-xs truncate">
-                                {{ item.keterangan || '-' }}
-                            </td>
-                            <td class="py-4 px-6 text-xs text-slate-400">
-                                {{ item.pencatat }}
-                            </td>
-                            <td class="py-4 px-6 text-right">
-                                <button
-                                    @click="deleteTransaksi(item)"
-                                    class="px-2.5 py-1 text-xs text-rose-600 hover:text-rose-800 border border-rose-200 rounded-lg hover:bg-rose-50 transition"
-                                >
-                                    Hapus
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <!-- Skeleton Loading saat Filter / Cari Kas -->
+        <SkeletonTable v-if="isFiltering" :rows="6" :cols="7" />
 
-        <!-- Mobile Card View (Visible on mobile/small screen) -->
-        <div class="md:hidden space-y-3">
-            <div v-if="transaksi.data.length === 0" class="bg-white p-6 rounded-2xl border border-sky-100 text-center text-slate-400 text-xs">
-                Belum ada catatan transaksi kas.
+        <template v-else>
+            <!-- Desktop Table View (Hidden on mobile) -->
+            <div class="hidden md:block bg-white rounded-2xl border border-sky-100 shadow-xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-sky-50/60 border-b border-sky-100 text-xs font-semibold text-sky-800 uppercase tracking-wider">
+                            <tr>
+                                <th class="py-3.5 px-6">Tanggal</th>
+                                <th class="py-3.5 px-6">Jenis</th>
+                                <th class="py-3.5 px-6">Kategori</th>
+                                <th class="py-3.5 px-6">Nominal</th>
+                                <th class="py-3.5 px-6">Keterangan</th>
+                                <th class="py-3.5 px-6">Pencatat</th>
+                                <th class="py-3.5 px-6 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-sky-50">
+                            <tr v-if="transaksi.data.length === 0">
+                                <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
+                                    Belum ada catatan transaksi kas.
+                                </td>
+                            </tr>
+                            <tr v-for="item in transaksi.data" :key="item.id" class="hover:bg-sky-50/40 transition">
+                                <td class="py-4 px-6 text-slate-600 font-medium whitespace-nowrap">
+                                    {{ item.tanggal_transaksi_formatted }}
+                                </td>
+                                <td class="py-4 px-6">
+                                    <span
+                                        class="px-2.5 py-1 rounded-full text-xs font-bold"
+                                        :class="item.jenis_transaksi === 'Masuk' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                                    >
+                                        {{ item.jenis_transaksi }}
+                                    </span>
+                                </td>
+                                <td class="py-4 px-6 font-semibold text-slate-900">
+                                    {{ item.kategori }}
+                                </td>
+                                <td
+                                    class="py-4 px-6 font-mono font-bold whitespace-nowrap"
+                                    :class="item.jenis_transaksi === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'"
+                                >
+                                    {{ item.jenis_transaksi === 'Masuk' ? '+' : '-' }} {{ item.nominal_formatted }}
+                                </td>
+                                <td class="py-4 px-6 text-slate-500 max-w-xs truncate">
+                                    {{ item.keterangan || '-' }}
+                                </td>
+                                <td class="py-4 px-6 text-xs text-slate-400">
+                                    {{ item.pencatat }}
+                                </td>
+                                <td class="py-4 px-6 text-right">
+                                    <button
+                                        @click="deleteTransaksi(item)"
+                                        class="px-2.5 py-1 text-xs text-rose-600 hover:text-rose-800 border border-rose-200 rounded-lg hover:bg-rose-50 transition"
+                                    >
+                                        Hapus
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
-            <div
-                v-for="item in transaksi.data"
-                :key="item.id"
-                class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs space-y-3"
-            >
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <div class="text-xs text-slate-500 font-medium">{{ item.tanggal_transaksi_formatted }}</div>
-                        <div class="font-bold text-slate-900 text-sm mt-0.5">{{ item.kategori }}</div>
-                    </div>
-                    <span
-                        class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
-                        :class="item.jenis_transaksi === 'Masuk' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
-                    >
-                        {{ item.jenis_transaksi }}
-                    </span>
+            <!-- Mobile Card View (Visible on mobile/small screen) -->
+            <div class="md:hidden space-y-3">
+                <div v-if="transaksi.data.length === 0" class="bg-white p-6 rounded-2xl border border-sky-100 text-center text-slate-400 text-xs">
+                    Belum ada catatan transaksi kas.
                 </div>
 
                 <div
-                    class="font-mono text-lg font-black tracking-tight"
-                    :class="item.jenis_transaksi === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'"
+                    v-for="item in transaksi.data"
+                    :key="item.id"
+                    class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs space-y-3"
                 >
-                    {{ item.jenis_transaksi === 'Masuk' ? '+' : '-' }} {{ item.nominal_formatted }}
-                </div>
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-xs text-slate-500 font-medium">{{ item.tanggal_transaksi_formatted }}</div>
+                            <div class="font-bold text-slate-900 text-sm mt-0.5">{{ item.kategori }}</div>
+                        </div>
+                        <span
+                            class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
+                            :class="item.jenis_transaksi === 'Masuk' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                        >
+                            {{ item.jenis_transaksi }}
+                        </span>
+                    </div>
 
-                <div v-if="item.keterangan" class="text-xs text-slate-600 bg-sky-50/50 border border-sky-100 p-2.5 rounded-xl">
-                    {{ item.keterangan }}
-                </div>
-
-                <div class="pt-2 border-t border-sky-50 flex items-center justify-between text-xs text-slate-400">
-                    <span>Oleh: {{ item.pencatat }}</span>
-                    <button
-                        @click="deleteTransaksi(item)"
-                        class="py-1 px-3 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition border border-rose-100"
+                    <div
+                        class="font-mono text-lg font-black tracking-tight"
+                        :class="item.jenis_transaksi === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'"
                     >
-                        Hapus
-                    </button>
+                        {{ item.jenis_transaksi === 'Masuk' ? '+' : '-' }} {{ item.nominal_formatted }}
+                    </div>
+
+                    <div v-if="item.keterangan" class="text-xs text-slate-600 bg-sky-50/50 border border-sky-100 p-2.5 rounded-xl">
+                        {{ item.keterangan }}
+                    </div>
+
+                    <div class="pt-2 border-t border-sky-50 flex items-center justify-between text-xs text-slate-400">
+                        <span>Oleh: {{ item.pencatat }}</span>
+                        <button
+                            @click="deleteTransaksi(item)"
+                            class="py-1 px-3 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition border border-rose-100"
+                        >
+                            Hapus
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Pagination -->
-        <div v-if="transaksi.meta?.links && transaksi.meta.links.length > 3" class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-            <div>Menampilkan {{ transaksi.meta.from }} - {{ transaksi.meta.to }} dari {{ transaksi.meta.total }} transaksi</div>
-            <div class="flex gap-1 overflow-x-auto max-w-full pb-1 sm:pb-0">
-                <button
-                    v-for="(link, i) in transaksi.meta.links"
-                    :key="i"
-                    :disabled="!link.url || link.active"
-                    @click="router.visit(link.url)"
-                    v-html="link.label"
-                    class="px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap"
-                    :class="link.active ? 'bg-sky-500 text-white border-sky-500 font-bold' : 'border-sky-200 text-slate-700 hover:bg-sky-50 disabled:opacity-40'"
-                ></button>
+            <!-- Pagination -->
+            <div v-if="transaksi.meta?.links && transaksi.meta.links.length > 3" class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+                <div>Menampilkan {{ transaksi.meta.from }} - {{ transaksi.meta.to }} dari {{ transaksi.meta.total }} transaksi</div>
+                <div class="flex gap-1 overflow-x-auto max-w-full pb-1 sm:pb-0">
+                    <button
+                        v-for="(link, i) in transaksi.meta.links"
+                        :key="i"
+                        :disabled="!link.url || link.active"
+                        @click="router.visit(link.url)"
+                        v-html="link.label"
+                        class="px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap"
+                        :class="link.active ? 'bg-sky-500 text-white border-sky-500 font-bold' : 'border-sky-200 text-slate-700 hover:bg-sky-50 disabled:opacity-40'"
+                    ></button>
+                </div>
             </div>
-        </div>
+        </template>
 
         <!-- Modal Record Transaksi -->
         <Teleport to="body">
@@ -360,13 +375,14 @@ const deleteTransaksi = (item) => {
                             >
                                 Batal
                             </button>
-                            <button
+                            <PrimaryButton
                                 type="submit"
-                                :disabled="form.processing"
-                                class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                                :loading="form.processing"
+                                loading-text="Menyimpan..."
+                                class="!bg-emerald-600 hover:!bg-emerald-700"
                             >
-                                {{ form.processing ? 'Menyimpan...' : 'Simpan Transaksi' }}
-                            </button>
+                                Simpan Transaksi
+                            </PrimaryButton>
                         </div>
                     </form>
                 </div>

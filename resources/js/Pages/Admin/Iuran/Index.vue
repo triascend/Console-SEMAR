@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import BayarModal from '@/Components/Admin/Iuran/BayarModal.vue';
 import TarifModal from '@/Components/Admin/Iuran/TarifModal.vue';
+import SkeletonTable from '@/Components/UI/SkeletonTable.vue';
 
 const props = defineProps({
     matrix: Object,
@@ -16,6 +17,7 @@ const page = usePage();
 const selectedTahun = ref(props.filters?.tahun || new Date().getFullYear());
 const search = ref(props.filters?.search || '');
 const statusFilter = ref(props.filters?.status || '');
+const isFiltering = ref(false);
 
 // Modals
 const showBayarModal = ref(false);
@@ -30,6 +32,7 @@ const flashKwitansi = computed(() => {
 });
 
 const handleFilter = () => {
+    isFiltering.value = true;
     router.get(
         route('admin.iuran.index'),
         {
@@ -37,7 +40,13 @@ const handleFilter = () => {
             search: search.value,
             status: statusFilter.value,
         },
-        { preserveState: true, replace: true }
+        {
+            preserveState: true,
+            replace: true,
+            onFinish: () => {
+                isFiltering.value = false;
+            },
+        }
     );
 };
 
@@ -310,8 +319,11 @@ const namaBulanSingkat = [
                 </div>
             </div>
 
+            <!-- Skeleton Table saat Search / Filter Tahun -->
+            <SkeletonTable v-if="isFiltering" :rows="8" :cols="8" />
+
             <!-- Horizontally scrollable table -->
-            <div class="overflow-x-auto">
+            <div v-else class="overflow-x-auto">
                 <table class="w-full text-left text-xs whitespace-nowrap">
                     <thead class="bg-sky-50/70 border-b border-sky-100 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
                         <tr>

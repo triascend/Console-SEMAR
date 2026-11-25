@@ -84,7 +84,7 @@ const whatsappShareUrl = computed(() => {
     if (!props.pengaduan) return '#';
 
     const p = props.pengaduan;
-    const rtName = props.rt?.nama_rt || 'GRIA';
+    const rtName = props.rt?.nama_rt || 'SEMAR';
     const trackingPath = props.rt?.slug ? `/${props.rt.slug}/tracking/${p.tracking_id}` : `/tracking/${p.tracking_id}`;
     const text = encodeURIComponent(
         `*RESI ADUAN ${rtName}*\n\n` +
@@ -100,7 +100,7 @@ const whatsappShareUrl = computed(() => {
 </script>
 
 <template>
-    <Head :title="`Pelacakan Resi - ${rt?.nama_rt || 'Gria'}`" />
+    <Head :title="`Pelacakan Resi - ${rt?.nama_rt || 'SEMAR'}`" />
 
     <div class="min-h-screen bg-sky-50/40 flex flex-col pb-16">
         <PublicNavbar :rt="rt" />

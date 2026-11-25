@@ -30,22 +30,29 @@ class LaporRequest extends FormRequest
             'foto_bukti' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
         ];
 
-        // Validasi NIK Pelapor (Anti-Spam)
+        // Validasi NIK Pelapor (Anti-Spam & Status Aktif Warga)
+        $activeCheck = function ($query) {
+            $query->where(function ($q) {
+                $q->whereNull('status_aktif')
+                    ->orWhereNotIn('status_aktif', ['Menunggu Validasi', 'Menunggu Verifikasi', 'Ditolak', 'Pindah Keluar', 'Meninggal Dunia']);
+            });
+        };
+
         if ($this->filled('nik') || ! $this->filled('penduduk_id')) {
             $nikRule = ['required', 'string', 'digits:16'];
             if ($rtId) {
-                $nikRule[] = Rule::exists('penduduk', 'nik')->where('rt_id', $rtId);
+                $nikRule[] = Rule::exists('penduduk', 'nik')->where('rt_id', $rtId)->where($activeCheck);
             } else {
-                $nikRule[] = 'exists:penduduk,nik';
+                $nikRule[] = Rule::exists('penduduk', 'nik')->where($activeCheck);
             }
             $rules['nik'] = $nikRule;
             $rules['penduduk_id'] = ['nullable', 'integer', 'exists:penduduk,id'];
         } else {
             $pendudukRule = ['required', 'integer'];
             if ($rtId) {
-                $pendudukRule[] = Rule::exists('penduduk', 'id')->where('rt_id', $rtId);
+                $pendudukRule[] = Rule::exists('penduduk', 'id')->where('rt_id', $rtId)->where($activeCheck);
             } else {
-                $pendudukRule[] = 'exists:penduduk,id';
+                $pendudukRule[] = Rule::exists('penduduk', 'id')->where($activeCheck);
             }
             $rules['penduduk_id'] = $pendudukRule;
             $rules['nik'] = ['nullable', 'string', 'digits:16'];

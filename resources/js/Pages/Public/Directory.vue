@@ -26,7 +26,7 @@ const handleSearch = () => {
 </script>
 
 <template>
-    <Head title="Direktori Portal Layanan Warga RT - Gria by Triascend" />
+    <Head title="Direktori Portal Layanan Warga RT - SEMAR by Triascend" />
 
     <div class="min-h-screen bg-sky-50/40 text-slate-800 flex flex-col pb-16">
         <!-- Top Navbar -->
@@ -37,7 +37,7 @@ const handleSearch = () => {
             <!-- Hero Header -->
             <div class="text-center space-y-3">
                 <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-200/60">
-                    Gria by Triascend
+                    SEMAR by Triascend
                 </span>
                 <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
                     Portal Layanan & Pengaduan Warga RT
@@ -98,13 +98,13 @@ const handleSearch = () => {
                                 <div v-if="rt.logo" class="w-10 h-10 rounded-xl border border-sky-100 bg-white p-0.5 shrink-0 shadow-2xs">
                                     <img :src="rt.logo" :alt="rt.nama_rt" class="w-full h-full object-contain" />
                                 </div>
-                                <div v-else class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-xs">
-                                    {{ rt.nama_rt ? rt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'RT' }}
+                                <div v-else class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-xs uppercase font-mono">
+                                    {{ rt.singkatan || (rt.nama_rt ? rt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'RT') }}
                                 </div>
                             </div>
 
                             <p class="text-xs text-slate-500 leading-relaxed">
-                                {{ rt.kelurahan ? `Kel. ${rt.kelurahan}, Kec. ${rt.kecamatan}, ${rt.kota || rt.kabupaten_kota || ''}` : 'Wilayah Terintegrasi Gria' }}
+                                {{ rt.kelurahan ? `Kel. ${rt.kelurahan}, Kec. ${rt.kecamatan}, ${rt.kota || rt.kabupaten_kota || ''}` : 'Wilayah Terintegrasi SEMAR' }}
                             </p>
 
                             <!-- Feature Badges -->

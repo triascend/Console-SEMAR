@@ -149,7 +149,7 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="`Lapor Aduan - ${rt?.nama_rt || 'Gria'}`" />
+    <Head :title="`Lapor Aduan - ${rt?.nama_rt || 'SEMAR'}`" />
 
     <div class="min-h-screen bg-sky-50/40 flex flex-col pb-24 sm:pb-12">
         <PublicNavbar :rt="rt" />

@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 
 const props = defineProps({
     show: Boolean,
@@ -189,13 +190,13 @@ const deleteTarif = (tarif) => {
                                 <span>Tarif Aktif Digunakan</span>
                             </label>
 
-                            <button
+                            <PrimaryButton
                                 type="submit"
-                                :disabled="form.processing"
-                                class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl shadow-xs transition"
+                                :loading="form.processing"
+                                loading-text="Menyimpan..."
                             >
-                                {{ form.processing ? 'Menyimpan...' : (isEditing ? 'Perbarui Tarif' : 'Simpan Tarif') }}
-                            </button>
+                                {{ isEditing ? 'Perbarui Tarif' : 'Simpan Tarif' }}
+                            </PrimaryButton>
                         </div>
                     </form>
                 </div>

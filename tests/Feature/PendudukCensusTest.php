@@ -21,6 +21,7 @@ class PendudukCensusTest extends TestCase
         parent::setUp();
         $this->admin = User::factory()->create();
         app(ModuleManager::class)->ensureDefaultsSeeded();
+        Storage::fake('local');
         Storage::fake('public');
     }
 
@@ -57,7 +58,7 @@ class PendudukCensusTest extends TestCase
 
         $penduduk = Penduduk::where('nik', '3201021234560001')->first();
         $this->assertNotNull($penduduk->foto_ktp);
-        Storage::disk('public')->assertExists($penduduk->foto_ktp);
+        Storage::disk('local')->assertExists($penduduk->foto_ktp);
     }
 
     public function test_nik_must_be_16_digits_and_unique(): void
@@ -116,8 +117,8 @@ class PendudukCensusTest extends TestCase
         $penduduk->refresh();
 
         $this->assertEquals('Siti Nurjanah S.Pd', $penduduk->nama_lengkap);
-        Storage::disk('public')->assertMissing($oldPath);
-        Storage::disk('public')->assertExists($penduduk->foto_ktp);
+        Storage::disk('local')->assertMissing($oldPath);
+        Storage::disk('local')->assertExists($penduduk->foto_ktp);
     }
 
     public function test_admin_can_search_by_nik_and_no_kk(): void

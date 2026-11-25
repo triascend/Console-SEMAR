@@ -33,7 +33,13 @@ class IuranService
      */
     public function ensureBillingGenerated(int $tahun, ?int $rtId = null): void
     {
-        $penduduks = $rtId ? Penduduk::withoutGlobalScopes()->where('rt_id', $rtId)->get() : Penduduk::all();
+        $penduduks = Penduduk::withoutGlobalScopes()
+            ->when($rtId, fn ($q) => $q->where('rt_id', $rtId))
+            ->where(function ($q) {
+                $q->whereNull('status_aktif')->orWhere('status_aktif', 'Aktif');
+            })
+            ->get();
+
         if ($penduduks->isEmpty()) {
             return;
         }
@@ -81,11 +87,8 @@ class IuranService
                         'rt_id' => $penduduk->rt_id ?? $rtId,
                         'penduduk_id' => $penduduk->id,
                         'tarif_iuran_id' => $tarif->id,
-                        'tarif_id' => $tarif->id,
                         'bulan' => $bulan,
                         'tahun' => $tahun,
-                        'periode_bulan' => $bulan,
-                        'periode_tahun' => $tahun,
                         'nominal' => $tarif->nominal,
                         'status' => 'Belum Lunas',
                         'created_at' => $now,
@@ -106,13 +109,16 @@ class IuranService
     /**
      * Ambil data matriks iuran per warga lengkap dengan statistik tahunan.
      */
-    public function getMatrixData(int $tahun, ?string $search = null, ?string $statusFilter = null, ?int $rtId = null): array
+    public function getMatrixData(int $tahun, ?string $search = null, ?string $statusFilter = null, ?int $rtId = null, bool $isPublic = false): array
     {
         $this->ensureBillingGenerated($tahun, $rtId);
 
         $query = Penduduk::query()
             ->when($rtId, function ($q) use ($rtId) {
                 $q->withoutGlobalScopes()->where('rt_id', $rtId);
+            })
+            ->where(function ($q) {
+                $q->whereNull('status_aktif')->orWhere('status_aktif', 'Aktif');
             })
             ->with(['iurans' => function ($q) use ($tahun, $rtId) {
                 if ($rtId) {
@@ -128,7 +134,7 @@ class IuranService
             })
             ->orderBy('nama_lengkap');
 
-        $residents = $query->get()->map(function ($p) {
+        $residents = $query->get()->map(function ($p) use ($isPublic) {
             $iuranMap = [];
             $totalLunas = 0;
             $totalNominal = 0;
@@ -151,16 +157,22 @@ class IuranService
                 }
             }
 
-            return [
+            $residentData = [
                 'id' => $p->id,
                 'nama_lengkap' => $p->nama_lengkap,
                 'status_warga' => $p->status_warga,
                 'alamat_rumah' => $p->alamat_rumah,
-                'no_hp' => $p->no_hp,
                 'iuran_bulanan' => $iuranMap,
                 'total_bulan_lunas' => $totalLunas,
                 'total_nominal_lunas' => $totalNominal,
             ];
+
+            // Sensitif: No HP hanya disertakan untuk keperluan internal pengurus RT, tidak pernah dikirim ke publik
+            if (! $isPublic) {
+                $residentData['no_hp'] = $p->no_hp;
+            }
+
+            return $residentData;
         });
 
         // Filter status jika diminta (misal: 'semua_lunas' / 'ada_tunggakan')
@@ -170,8 +182,11 @@ class IuranService
             $residents = $residents->filter(fn ($r) => $r['total_bulan_lunas'] < 12)->values();
         }
 
-        // Kalkulasi Statistik Keseluruhan via SQL aggregate
-        $allIuransQuery = IuranWarga::where('tahun', $tahun);
+        // Kalkulasi Statistik Keseluruhan via SQL aggregate (hanya warga aktif)
+        $allIuransQuery = IuranWarga::where('tahun', $tahun)
+            ->whereHas('penduduk', function ($q) {
+                $q->whereNull('status_aktif')->orWhere('status_aktif', 'Aktif');
+            });
         if ($rtId) {
             $allIuransQuery->withoutGlobalScopes()->where('rt_id', $rtId);
         }

@@ -1,6 +1,8 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import SkeletonTable from '@/Components/UI/SkeletonTable.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 
 const props = defineProps({
     pengaduan: Object,
@@ -10,13 +12,21 @@ const props = defineProps({
 
 const search = ref(props.filters?.search || '');
 const currentStatus = ref(props.filters?.status || '');
+const isFiltering = ref(false);
 
 const handleFilter = (status = currentStatus.value) => {
     currentStatus.value = status;
+    isFiltering.value = true;
     router.get(
         route('admin.pengaduan.index'),
         { status: status, search: search.value },
-        { preserveState: true, replace: true }
+        {
+            preserveState: true,
+            replace: true,
+            onFinish: () => {
+                isFiltering.value = false;
+            },
+        }
     );
 };
 
@@ -178,153 +188,158 @@ const getStatusBadge = (status) => {
             </div>
         </div>
 
-        <!-- Desktop Table View (Hidden on mobile) -->
-        <div class="hidden md:block bg-white rounded-2xl border border-sky-100 shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-sky-50/60 border-b border-sky-100 text-xs font-semibold text-sky-800 uppercase tracking-wider">
-                        <tr>
-                            <th class="py-3.5 px-6">Tracking ID</th>
-                            <th class="py-3.5 px-6">Warga Pelapor</th>
-                            <th class="py-3.5 px-6">Judul Laporan</th>
-                            <th class="py-3.5 px-6">Foto Bukti</th>
-                            <th class="py-3.5 px-6">Status</th>
-                            <th class="py-3.5 px-6">Tanggal</th>
-                            <th class="py-3.5 px-6 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-sky-50">
-                        <tr v-if="pengaduan.data.length === 0">
-                            <td colspan="7" class="py-10 text-center text-slate-400 text-xs">
-                                Tidak ada data pengaduan yang sesuai.
-                            </td>
-                        </tr>
-                        <tr v-for="item in pengaduan.data" :key="item.id" class="hover:bg-sky-50/40 transition">
-                            <td class="py-4 px-6 font-mono font-bold text-slate-900 whitespace-nowrap">
+        <!-- Skeleton Loading saat Filter / Pencarian Pengaduan -->
+        <SkeletonTable v-if="isFiltering" :rows="6" :cols="7" />
+
+        <template v-else>
+            <!-- Desktop Table View (Hidden on mobile) -->
+            <div class="hidden md:block bg-white rounded-2xl border border-sky-100 shadow-xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-sky-50/60 border-b border-sky-100 text-xs font-semibold text-sky-800 uppercase tracking-wider">
+                            <tr>
+                                <th class="py-3.5 px-6">Tracking ID</th>
+                                <th class="py-3.5 px-6">Warga Pelapor</th>
+                                <th class="py-3.5 px-6">Judul Laporan</th>
+                                <th class="py-3.5 px-6">Foto Bukti</th>
+                                <th class="py-3.5 px-6">Status</th>
+                                <th class="py-3.5 px-6">Tanggal</th>
+                                <th class="py-3.5 px-6 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-sky-50">
+                            <tr v-if="pengaduan.data.length === 0">
+                                <td colspan="7" class="py-10 text-center text-slate-400 text-xs">
+                                    Tidak ada data pengaduan yang sesuai.
+                                </td>
+                            </tr>
+                            <tr v-for="item in pengaduan.data" :key="item.id" class="hover:bg-sky-50/40 transition">
+                                <td class="py-4 px-6 font-mono font-bold text-slate-900 whitespace-nowrap">
+                                    {{ item.tracking_id }}
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="font-semibold text-slate-900">{{ item.penduduk?.nama_lengkap }}</div>
+                                    <div class="text-xs text-slate-500">{{ item.penduduk?.blok_rumah }}</div>
+                                </td>
+                                <td class="py-4 px-6 max-w-xs">
+                                    <div class="font-medium text-slate-900 truncate">{{ item.judul_laporan }}</div>
+                                    <div class="text-xs text-slate-500 truncate">{{ item.deskripsi }}</div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <img
+                                        v-if="item.foto_bukti_url"
+                                        :src="item.foto_bukti_url"
+                                        alt="Thumbnail"
+                                        class="w-12 h-12 rounded-lg object-cover border border-sky-100 cursor-pointer shadow-2xs hover:opacity-80"
+                                        @click="openDetailModal(item)"
+                                    />
+                                    <span v-else class="text-xs text-slate-400">-</span>
+                                </td>
+                                <td class="py-4 px-6 whitespace-nowrap">
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold border" :class="getStatusBadge(item.status)">
+                                        {{ item.status }}
+                                    </span>
+                                </td>
+                                <td class="py-4 px-6 text-xs text-slate-500 whitespace-nowrap">
+                                    {{ item.created_at }}
+                                </td>
+                                <td class="py-4 px-6 text-right whitespace-nowrap space-x-2">
+                                    <button
+                                        @click="openDetailModal(item)"
+                                        class="px-3 py-1.5 text-xs font-semibold text-sky-700 hover:text-sky-800 bg-sky-50 border border-sky-200 rounded-lg hover:bg-sky-100 transition"
+                                    >
+                                        Tanggapi
+                                    </button>
+                                    <button
+                                        @click="deletePengaduan(item)"
+                                        class="px-2.5 py-1.5 text-xs text-rose-600 hover:text-rose-800 border border-rose-200 rounded-lg hover:bg-rose-50 transition"
+                                    >
+                                        Hapus
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Mobile Card View (Visible on mobile/small screen) -->
+            <div class="md:hidden space-y-3">
+                <div v-if="pengaduan.data.length === 0" class="bg-white p-6 rounded-2xl border border-sky-100 text-center text-slate-400 text-xs">
+                    Tidak ada data pengaduan yang sesuai.
+                </div>
+
+                <div
+                    v-for="item in pengaduan.data"
+                    :key="item.id"
+                    class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs space-y-3"
+                >
+                    <!-- Top Info Bar -->
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="font-mono text-xs font-bold text-slate-900 bg-sky-50 border border-sky-100 px-2 py-0.5 rounded inline-block">
                                 {{ item.tracking_id }}
-                            </td>
-                            <td class="py-4 px-6">
-                                <div class="font-semibold text-slate-900">{{ item.penduduk?.nama_lengkap }}</div>
-                                <div class="text-xs text-slate-500">{{ item.penduduk?.blok_rumah }}</div>
-                            </td>
-                            <td class="py-4 px-6 max-w-xs">
-                                <div class="font-medium text-slate-900 truncate">{{ item.judul_laporan }}</div>
-                                <div class="text-xs text-slate-500 truncate">{{ item.deskripsi }}</div>
-                            </td>
-                            <td class="py-4 px-6">
-                                <img
-                                    v-if="item.foto_bukti_url"
-                                    :src="item.foto_bukti_url"
-                                    alt="Thumbnail"
-                                    class="w-12 h-12 rounded-lg object-cover border border-sky-100 cursor-pointer shadow-2xs hover:opacity-80"
-                                    @click="openDetailModal(item)"
-                                />
-                                <span v-else class="text-xs text-slate-400">-</span>
-                            </td>
-                            <td class="py-4 px-6 whitespace-nowrap">
-                                <span class="px-2.5 py-1 rounded-full text-xs font-bold border" :class="getStatusBadge(item.status)">
-                                    {{ item.status }}
-                                </span>
-                            </td>
-                            <td class="py-4 px-6 text-xs text-slate-500 whitespace-nowrap">
-                                {{ item.created_at }}
-                            </td>
-                            <td class="py-4 px-6 text-right whitespace-nowrap space-x-2">
-                                <button
-                                    @click="openDetailModal(item)"
-                                    class="px-3 py-1.5 text-xs font-semibold text-sky-700 hover:text-sky-800 bg-sky-50 border border-sky-200 rounded-lg hover:bg-sky-100 transition"
-                                >
-                                    Tanggapi
-                                </button>
-                                <button
-                                    @click="deletePengaduan(item)"
-                                    class="px-2.5 py-1.5 text-xs text-rose-600 hover:text-rose-800 border border-rose-200 rounded-lg hover:bg-rose-50 transition"
-                                >
-                                    Hapus
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Mobile Card View (Visible on mobile/small screen) -->
-        <div class="md:hidden space-y-3">
-            <div v-if="pengaduan.data.length === 0" class="bg-white p-6 rounded-2xl border border-sky-100 text-center text-slate-400 text-xs">
-                Tidak ada data pengaduan yang sesuai.
-            </div>
-
-            <div
-                v-for="item in pengaduan.data"
-                :key="item.id"
-                class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs space-y-3"
-            >
-                <!-- Top Info Bar -->
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <div class="font-mono text-xs font-bold text-slate-900 bg-sky-50 border border-sky-100 px-2 py-0.5 rounded inline-block">
-                            {{ item.tracking_id }}
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-1">{{ item.created_at }}</div>
                         </div>
-                        <div class="text-[11px] text-slate-400 mt-1">{{ item.created_at }}</div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0" :class="getStatusBadge(item.status)">
+                            {{ item.status }}
+                        </span>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0" :class="getStatusBadge(item.status)">
-                        {{ item.status }}
-                    </span>
-                </div>
 
-                <!-- Warga & Judul -->
-                <div>
-                    <div class="text-xs text-slate-500">
-                        Oleh: <span class="font-bold text-slate-900">{{ item.penduduk?.nama_lengkap }}</span> ({{ item.penduduk?.blok_rumah }})
+                    <!-- Warga & Judul -->
+                    <div>
+                        <div class="text-xs text-slate-500">
+                            Oleh: <span class="font-bold text-slate-900">{{ item.penduduk?.nama_lengkap }}</span> ({{ item.penduduk?.blok_rumah }})
+                        </div>
+                        <div class="font-bold text-slate-900 text-sm mt-1">{{ item.judul_laporan }}</div>
+                        <div class="text-xs text-slate-600 mt-1 line-clamp-2">{{ item.deskripsi }}</div>
                     </div>
-                    <div class="font-bold text-slate-900 text-sm mt-1">{{ item.judul_laporan }}</div>
-                    <div class="text-xs text-slate-600 mt-1 line-clamp-2">{{ item.deskripsi }}</div>
-                </div>
 
-                <!-- Foto Thumbnail & Action -->
-                <div v-if="item.foto_bukti_url" class="relative">
-                    <img
-                        :src="item.foto_bukti_url"
-                        alt="Bukti"
-                        class="w-full h-36 rounded-xl object-cover border border-sky-100"
-                        @click="openDetailModal(item)"
-                    />
-                </div>
+                    <!-- Foto Thumbnail & Action -->
+                    <div v-if="item.foto_bukti_url" class="relative">
+                        <img
+                            :src="item.foto_bukti_url"
+                            alt="Bukti"
+                            class="w-full h-36 rounded-xl object-cover border border-sky-100"
+                            @click="openDetailModal(item)"
+                        />
+                    </div>
 
-                <!-- Action Bar -->
-                <div class="pt-2 border-t border-sky-50 flex items-center justify-between gap-2">
-                    <button
-                        @click="openDetailModal(item)"
-                        class="flex-1 py-2.5 px-3 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition text-center border border-sky-100"
-                    >
-                        Tindak Lanjut / Tanggapi
-                    </button>
-                    <button
-                        @click="deletePengaduan(item)"
-                        class="py-2.5 px-3 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition text-center border border-rose-100"
-                    >
-                        Hapus
-                    </button>
+                    <!-- Action Bar -->
+                    <div class="pt-2 border-t border-sky-50 flex items-center justify-between gap-2">
+                        <button
+                            @click="openDetailModal(item)"
+                            class="flex-1 py-2.5 px-3 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition text-center border border-sky-100"
+                        >
+                            Tindak Lanjut / Tanggapi
+                        </button>
+                        <button
+                            @click="deletePengaduan(item)"
+                            class="py-2.5 px-3 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition text-center border border-rose-100"
+                        >
+                            Hapus
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Pagination -->
-        <div v-if="pengaduan.meta?.links && pengaduan.meta.links.length > 3" class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-            <div>Menampilkan {{ pengaduan.meta.from }} - {{ pengaduan.meta.to }} dari {{ pengaduan.meta.total }} pengaduan</div>
-            <div class="flex gap-1 overflow-x-auto max-w-full pb-1 sm:pb-0">
-                <button
-                    v-for="(link, i) in pengaduan.meta.links"
-                    :key="i"
-                    :disabled="!link.url || link.active"
-                    @click="router.visit(link.url)"
-                    v-html="link.label"
-                    class="px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap"
-                    :class="link.active ? 'bg-sky-500 text-white border-sky-500 font-bold' : 'border-sky-200 text-slate-700 hover:bg-sky-50 disabled:opacity-40'"
-                ></button>
+            <!-- Pagination -->
+            <div v-if="pengaduan.meta?.links && pengaduan.meta.links.length > 3" class="bg-white p-4 rounded-2xl border border-sky-100 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+                <div>Menampilkan {{ pengaduan.meta.from }} - {{ pengaduan.meta.to }} dari {{ pengaduan.meta.total }} pengaduan</div>
+                <div class="flex gap-1 overflow-x-auto max-w-full pb-1 sm:pb-0">
+                    <button
+                        v-for="(link, i) in pengaduan.meta.links"
+                        :key="i"
+                        :disabled="!link.url || link.active"
+                        @click="router.visit(link.url)"
+                        v-html="link.label"
+                        class="px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap"
+                        :class="link.active ? 'bg-sky-500 text-white border-sky-500 font-bold' : 'border-sky-200 text-slate-700 hover:bg-sky-50 disabled:opacity-40'"
+                    ></button>
+                </div>
             </div>
-        </div>
+        </template>
 
         <!-- Modal Detail & Tanggapan Admin -->
         <Teleport to="body">
@@ -424,13 +439,13 @@ const getStatusBadge = (status) => {
                                 >
                                     Batal
                                 </button>
-                                <button
+                                <PrimaryButton
                                     type="submit"
-                                    :disabled="updateForm.processing"
-                                    class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl shadow-xs transition"
+                                    :loading="updateForm.processing"
+                                    loading-text="Menyimpan..."
                                 >
-                                    {{ updateForm.processing ? 'Menyimpan...' : 'Perbarui Status' }}
-                                </button>
+                                    Perbarui Status
+                                </PrimaryButton>
                             </div>
                         </form>
                     </div>

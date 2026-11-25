@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import SkeletonStatCard from '@/Components/UI/SkeletonStatCard.vue';
 
 defineProps({
     metrics: Object,
@@ -12,19 +13,20 @@ const page = usePage();
 const currentRt = computed(() => page.props.current_rt);
 
 const rtDisplayName = computed(() => {
-    if (currentRt.value?.nama_rt) return 'Gria ' + currentRt.value.nama_rt;
-    if (currentRt.value?.nomor_rt) return 'Gria RT ' + currentRt.value.nomor_rt;
-    return 'Gria RT';
+    if (currentRt.value?.nama_rt) return currentRt.value.nama_rt;
+    if (currentRt.value?.nomor_rt) return 'RT ' + currentRt.value.nomor_rt;
+    return 'RT';
 });
 
 const rtShortName = computed(() => {
-    return currentRt.value?.nama_rt || ('RT ' + (currentRt.value?.nomor_rt || '14'));
+    return currentRt.value?.singkatan || currentRt.value?.nama_rt || ('RT ' + (currentRt.value?.nomor_rt || ''));
 });
 
 const rtInitialBadge = computed(() => {
+    if (currentRt.value?.singkatan) return currentRt.value.singkatan.substring(0, 4).toUpperCase();
     if (currentRt.value?.nomor_rt) return 'RT' + currentRt.value.nomor_rt;
     if (currentRt.value?.nama_rt) return currentRt.value.nama_rt.substring(0, 3).toUpperCase();
-    return 'G14';
+    return 'RT';
 });
 
 const logoError = ref(false);
@@ -52,6 +54,7 @@ const getStatusBadge = (status) => {
         <!-- Page Title & Brand Banner -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5">
+                <!-- Custom Logo RT jika sudah di-upload -->
                 <img
                     v-if="!logoError && currentRt?.logo"
                     :src="currentRt.logo"
@@ -59,16 +62,18 @@ const getStatusBadge = (status) => {
                     class="w-12 h-12 object-contain rounded-2xl border border-sky-100 bg-white p-1 shadow-2xs shrink-0"
                     @error="logoError = true"
                 />
+                <!-- Khusus RT 14 jika belum upload, fallback ke logo default RT 14 -->
                 <img
-                    v-else-if="!logoError"
+                    v-else-if="!logoError && (currentRt?.nomor_rt == '14' || currentRt?.id == 1)"
                     src="/images/logo-dashboard.png"
                     :alt="'Logo ' + rtDisplayName"
                     class="w-12 h-12 object-contain rounded-2xl border border-sky-100 bg-white p-1 shadow-2xs shrink-0"
                     @error="logoError = true"
                 />
+                <!-- Untuk RT lain (misal RT 15 SIMOJO): Tampilkan badge inisial/singkatan RT tersebut sendiri -->
                 <div
                     v-else
-                    class="w-12 h-12 rounded-2xl bg-sky-500 text-white font-black text-lg flex items-center justify-center shadow-xs shrink-0 tracking-wider"
+                    class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-600 to-indigo-600 text-white font-black text-sm flex items-center justify-center shadow-xs shrink-0 tracking-wider font-mono uppercase"
                 >
                     {{ rtInitialBadge }}
                 </div>
@@ -94,7 +99,8 @@ const getStatusBadge = (status) => {
         </div>
 
         <!-- Metric Stat Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <SkeletonStatCard v-if="!metrics" :count="4" />
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <!-- 1. Total Penduduk -->
             <div class="bg-white p-5 rounded-2xl border border-sky-100 shadow-xs">
                 <div class="flex items-center justify-between text-slate-500 mb-2">

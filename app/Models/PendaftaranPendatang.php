@@ -66,6 +66,10 @@ class PendaftaranPendatang extends Model
             return null;
         }
 
+        if (Storage::disk('local')->exists($this->foto_identitas_path) || str_starts_with($this->foto_identitas_path, 'documents/')) {
+            return route('admin.pendatang.dokumen', $this->id);
+        }
+
         return Storage::disk('public')->url($this->foto_identitas_path);
     }
 

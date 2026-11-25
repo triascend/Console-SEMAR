@@ -31,6 +31,16 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'app_branding' => function () {
+                return \Illuminate\Support\Facades\Cache::remember('app_branding_settings', 3600, function () {
+                    return [
+                        'name' => \App\Models\AppSetting::get('app_name', 'SEMAR'),
+                        'tagline' => \App\Models\AppSetting::get('app_tagline', 'by Triascend'),
+                        'tagline_bottom' => \App\Models\AppSetting::get('app_tagline_bottom', 'SISTEM INFORMASI WARGA'),
+                        'logo' => \App\Models\AppSetting::getLogoUrl(),
+                    ];
+                });
+            },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
@@ -46,6 +56,17 @@ class HandleInertiaRequests extends Middleware
                     'rt_id' => $request->user()->rt_id,
                 ]) : null,
             ],
+            'pending_validasi_count' => function () use ($request) {
+                $user = $request->user();
+                if (! $user) {
+                    return 0;
+                }
+
+                return \App\Models\Penduduk::withoutGlobalScopes()
+                    ->when(! $user->isSuperAdmin() && $user->rt_id, fn ($q) => $q->where('rt_id', $user->rt_id))
+                    ->whereIn('status_aktif', ['Menunggu Validasi', 'Menunggu Verifikasi'])
+                    ->count();
+            },
             'current_rt' => function () use ($request) {
                 $user = $request->user();
                 if (! $user) {
@@ -71,6 +92,7 @@ class HandleInertiaRequests extends Middleware
                     return [
                         'id' => $rt->id,
                         'nama_rt' => $rt->nama_rt,
+                        'singkatan' => $rt->singkatan,
                         'nama_rw' => $rt->nama_rw,
                         'nomor_rt' => $rt->nomor_rt,
                         'nomor_rw' => $rt->nomor_rw,

@@ -61,7 +61,8 @@ class PublicIuranController extends Controller
             $tahun,
             $search ?: null,
             null,
-            $isTenantRoute ? $rt?->id : null
+            $isTenantRoute ? $rt?->id : null,
+            true // isPublic: hapus no_hp dan data sensitif dari payload publik
         );
 
         return Inertia::render('Public/CekIuran', [

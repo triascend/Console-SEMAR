@@ -13,6 +13,10 @@ class StorePendudukRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $sanitize = function ($val) {
+            return is_string($val) ? trim(strip_tags($val)) : $val;
+        };
+
         $domisili = $this->input('alamat_domisili') ?? $this->input('alamat_rumah') ?? $this->input('blok_rumah');
         $status = $this->input('status_warga');
 
@@ -25,12 +29,27 @@ class StorePendudukRequest extends FormRequest
             $ktp = $domisili;
         }
 
-        $this->merge([
+        $cleanData = [
+            'nama_lengkap' => $sanitize($this->input('nama_lengkap')),
+            'tempat_lahir' => $sanitize($this->input('tempat_lahir')),
+            'pekerjaan' => $sanitize($this->input('pekerjaan')),
+            'pendidikan_terakhir' => $sanitize($this->input('pendidikan_terakhir')),
+            'agama' => $sanitize($this->input('agama')),
+            'golongan_darah' => $sanitize($this->input('golongan_darah')),
+            'hubungan_keluarga' => $sanitize($this->input('hubungan_keluarga')),
+            'status_perkawinan' => $sanitize($this->input('status_perkawinan')),
             'status_warga' => $status,
-            'alamat_domisili' => $domisili,
-            'alamat_rumah' => $domisili,
-            'alamat_ktp' => $ktp,
-        ]);
+            'alamat_domisili' => $sanitize($domisili),
+            'alamat_rumah' => $sanitize($domisili),
+            'alamat_ktp' => $sanitize($ktp),
+            'nama_pemilik_hunian' => $sanitize($this->input('nama_pemilik_hunian')),
+            'alasan_menetap' => $sanitize($this->input('alasan_menetap')),
+            'kontak_darurat_nama' => $sanitize($this->input('kontak_darurat_nama')),
+            'kontak_darurat_hubungan' => $sanitize($this->input('kontak_darurat_hubungan')),
+            'kontak_darurat_hp' => $sanitize($this->input('kontak_darurat_hp')),
+        ];
+
+        $this->merge(array_filter($cleanData, fn ($v) => $v !== null));
     }
 
     public function rules(): array
@@ -61,6 +80,9 @@ class StorePendudukRequest extends FormRequest
             'alasan_menetap' => ['nullable', 'string', 'max:100'],
             'nama_pemilik_hunian' => ['nullable', 'string', 'max:100'],
             'no_hp_pemilik' => ['nullable', 'string', 'max:25'],
+            'kontak_darurat_nama' => ['nullable', 'string', 'max:100'],
+            'kontak_darurat_hubungan' => ['nullable', 'string', 'max:50'],
+            'kontak_darurat_hp' => ['nullable', 'string', 'max:25'],
             'tanggal_mulai_menetap' => ['nullable', 'date'],
             'catatan' => ['nullable', 'string', 'max:500'],
             'status_aktif' => ['nullable', 'string', 'max:30'],

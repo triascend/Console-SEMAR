@@ -53,7 +53,7 @@ const formatWaUrl = (namaWarga, alamatRumah) => {
 </script>
 
 <template>
-    <Head :title="`Cek & Transparansi Iuran - ${rt?.nama_rt || 'Gria'}`" />
+    <Head :title="`Cek & Transparansi Iuran - ${rt?.nama_rt || 'SEMAR'}`" />
 
     <div class="min-h-screen bg-sky-50/40 text-slate-800 flex flex-col">
         <!-- Top Navbar -->

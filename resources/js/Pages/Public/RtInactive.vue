@@ -11,7 +11,7 @@ defineProps({
 </script>
 
 <template>
-    <Head :title="`Portal Nonaktif - ${rt?.nama_rt || 'Gria'}`" />
+    <Head :title="`Portal Nonaktif - ${rt?.nama_rt || 'SEMAR'}`" />
 
     <div class="min-h-screen bg-sky-50/40 text-slate-800 flex flex-col pb-16">
         <!-- Top Navbar -->

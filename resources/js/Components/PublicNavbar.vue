@@ -47,12 +47,12 @@ const iuranUrl = computed(() => {
                     <div v-if="currentRt?.logo" class="w-9 h-9 rounded-xl border border-sky-100 bg-white p-0.5 shrink-0 shadow-2xs">
                         <img :src="currentRt.logo" :alt="currentRt.nama_rt" class="w-full h-full object-contain" />
                     </div>
-                    <div v-else class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-white font-black text-xs shadow-xs shrink-0 tracking-wider">
-                        {{ currentRt?.nama_rt ? currentRt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'GRIA' }}
+                    <div v-else class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-white font-black text-xs shadow-xs shrink-0 tracking-wider font-mono uppercase">
+                        {{ currentRt?.singkatan || (currentRt?.nama_rt ? currentRt.nama_rt.replace(/\s+/g, '').substring(0, 4).toUpperCase() : 'SM') }}
                     </div>
                     <div class="min-w-0">
                         <span class="text-sm sm:text-base font-black text-slate-900 leading-tight block truncate">
-                            {{ currentRt?.nama_rt || 'Gria by Triascend' }}
+                            {{ currentRt?.nama_rt || 'SEMAR by Triascend' }}
                         </span>
                         <span class="text-[11px] text-sky-600 font-bold block truncate">
                             {{ [currentRt?.nama_rw, currentRt?.kelurahan, currentRt?.kota || currentRt?.kabupaten_kota].filter(Boolean).join(' · ') || 'Portal Layanan Warga' }}

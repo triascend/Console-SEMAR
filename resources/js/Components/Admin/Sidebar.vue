@@ -16,20 +16,34 @@ const emit = defineEmits(['close-mobile', 'toggle-desktop']);
 
 const page = usePage();
 
-const isSuper = computed(() => !!page.props.auth?.user?.is_super_admin);
+const safeRoute = (name, fallback = '#') => {
+    try {
+        if (typeof route === 'function' && route().has(name)) {
+            return route(name);
+        }
+    } catch (e) {
+        // Fallback gracefully
+    }
+    return fallback;
+};
+
+const isSuper = computed(() => {
+    const user = page.props.auth?.user;
+    return !!(user?.is_super_admin || user?.role === 'super_admin');
+});
 const currentRt = computed(() => page.props.current_rt);
 
 const rtDisplayName = computed(() => {
     if (isSuper.value) return 'SEMAR';
-    if (currentRt.value?.singkatan) return currentRt.value.singkatan;
     if (currentRt.value?.nama_rt) return currentRt.value.nama_rt;
+    if (currentRt.value?.singkatan) return currentRt.value.singkatan;
     if (currentRt.value?.nomor_rt) return 'RT ' + currentRt.value.nomor_rt;
     return 'SEMAR';
 });
 
 const rtSubtitle = computed(() => {
     if (isSuper.value) return 'by Triascend';
-    if (currentRt.value?.nama_rt && currentRt.value?.singkatan) return currentRt.value.nama_rt;
+    if (currentRt.value?.singkatan) return currentRt.value.singkatan + ' · Admin RT';
     if (currentRt.value?.nama_rt) return 'Admin ' + currentRt.value.nama_rt;
     if (currentRt.value?.nomor_rt) return 'Admin RT ' + currentRt.value.nomor_rt;
     return 'Admin RT';
@@ -47,13 +61,19 @@ const rtInitialBadge = computed(() => {
 const superAdminNavigation = computed(() => [
     {
         name: 'Kelola RT Mitra',
-        href: route('admin.super.rts.index'),
+        href: safeRoute('admin.super.rts.index', '/admin/super/rts'),
         active: page.url.startsWith('/admin/super/rts'),
         icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
     },
     {
+        name: 'Branding & Logo',
+        href: safeRoute('admin.super.branding.index', '/admin/super/branding'),
+        active: page.url.startsWith('/admin/super/branding'),
+        icon: 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z',
+    },
+    {
         name: 'Kelola Modul (Add-on)',
-        href: route('admin.pengaturan.modul'),
+        href: safeRoute('admin.pengaturan.modul', '/admin/pengaturan/modul'),
         active: page.url.startsWith('/admin/pengaturan/modul'),
         icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
     },
@@ -84,6 +104,7 @@ const navigation = computed(() => {
             permission: 'penduduk',
             href: route('admin.penduduk.index'),
             active: page.url.startsWith('/admin/penduduk') || page.component?.startsWith('Admin/Penduduk'),
+            badge: Number(page.props.pending_validasi_count || 0),
             icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
         },
         {
@@ -186,43 +207,58 @@ const handleNavClick = () => {
             <!-- Brand Header -->
             <div class="h-[72px] flex items-center justify-between px-5 bg-white border-b border-sky-100 shrink-0">
                 <Link
-                    :href="isSuper ? route('admin.super.rts.index') : route('admin.dashboard')"
+                    :href="isSuper ? safeRoute('admin.super.rts.index', '/admin/super/rts') : safeRoute('admin.dashboard', '/admin/dashboard')"
                     class="flex items-center gap-3 min-w-0"
                     @click="handleNavClick"
                 >
-                    <!-- Custom RT Logo jika diatur Super Admin -->
+                    <!-- 1. Jika Super Admin: Tampilkan custom logo SEMAR atau badge inisial resmi -->
                     <img
-                        v-if="!logoError && !isSuper && currentRt?.logo"
+                        v-if="isSuper && page.props.app_branding?.logo"
+                        :src="page.props.app_branding.logo"
+                        :alt="page.props.app_branding?.name || 'SEMAR'"
+                        class="h-9 w-auto max-w-[42px] object-contain shrink-0 rounded-lg"
+                    />
+                    <div
+                        v-else-if="isSuper"
+                        class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-xs tracking-wider shrink-0 bg-gradient-to-tr from-purple-600 to-indigo-600 font-mono"
+                    >
+                        SM
+                    </div>
+
+                    <!-- 2. Custom RT Logo jika diatur Super Admin -->
+                    <img
+                        v-else-if="!logoError && currentRt?.logo"
                         :src="currentRt.logo"
                         :alt="'Logo ' + rtDisplayName"
                         class="h-9 w-auto max-w-[42px] object-contain shrink-0 rounded-lg"
                         @error="logoError = true"
                     />
-                    <!-- Logo Default Image -->
+
+                    <!-- 3. Khusus RT 14 jika belum upload custom logo, fallback ke logo default RT 14 -->
                     <img
-                        v-else-if="!logoError"
+                        v-else-if="!logoError && (currentRt?.nomor_rt == '14' || currentRt?.id == 1)"
                         src="/images/logo-dashboard.png"
-                        :alt="isSuper ? 'Logo Gria Platform' : 'Logo ' + rtDisplayName"
+                        :alt="'Logo ' + rtDisplayName"
                         class="h-9 w-auto max-w-[42px] object-contain shrink-0"
                         @error="logoError = true"
                     />
-                    <!-- Fallback Badge Inisial -->
+
+                    <!-- 4. RT lainnya (misal: RT 15 SIMOJO): Tampilkan badge inisial/singkatan RT tersebut sendiri -->
                     <div
                         v-else
-                        class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white text-base shadow-xs tracking-wider shrink-0"
-                        :class="isSuper ? 'bg-purple-600' : 'bg-sky-500'"
+                        class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-xs tracking-wider shrink-0 bg-sky-500 uppercase font-mono"
                     >
                         {{ rtInitialBadge }}
                     </div>
                     <div class="min-w-0">
                         <span class="font-extrabold text-base tracking-tight text-slate-900 block truncate">
-                            {{ rtDisplayName }}
+                            {{ isSuper ? (page.props.app_branding?.name || 'SEMAR') : rtDisplayName }}
                         </span>
                         <span
-                            class="text-[10px] uppercase font-bold tracking-wider block truncate"
-                            :class="isSuper ? 'text-purple-600' : 'text-sky-600'"
+                            class="text-[10px] font-semibold tracking-wider block truncate"
+                            :class="isSuper ? 'text-purple-600 normal-case' : 'text-sky-600 uppercase'"
                         >
-                            {{ rtSubtitle }}
+                            {{ isSuper ? (page.props.app_branding?.tagline || 'by Triascend') : rtSubtitle }}
                         </span>
                     </div>
                 </Link>
@@ -294,7 +330,7 @@ const handleNavClick = () => {
                             Akses Cepat
                         </div>
                         <Link
-                            :href="route('public.directory')"
+                            :href="safeRoute('public.directory', '/directory')"
                             target="_blank"
                             class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 transition border border-sky-100/70"
                         >
@@ -326,7 +362,14 @@ const handleNavClick = () => {
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
                         </svg>
-                        <span>{{ item.name }}</span>
+                        <span class="truncate">{{ item.name }}</span>
+                        <span
+                            v-if="item.badge && item.badge > 0"
+                            class="ml-auto px-2 py-0.5 text-[10px] font-extrabold rounded-full transition shrink-0"
+                            :class="item.active ? 'bg-white text-sky-700 font-black' : 'bg-amber-500 text-white shadow-2xs'"
+                        >
+                            {{ item.badge }}
+                        </span>
                     </Link>
 
                     <!-- Tombol Logout di Menu Pengurus RT -->

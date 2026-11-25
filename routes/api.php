@@ -56,7 +56,7 @@ $defineApiRoutes = function () {
 
     // 9. Pengaduan Warga Berbasis NIK Anti-Spam
     Route::post('/pengaduan/check-nik', [Gr14ApiController::class, 'checkNikPengaduan'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:15,1')
         ->name('pengaduan.check-nik');
     Route::post('/pengaduan', [Gr14ApiController::class, 'storePengaduan'])
         ->middleware('throttle:30,1')

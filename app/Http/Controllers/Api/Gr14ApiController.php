@@ -19,6 +19,7 @@ use App\Services\PengaduanService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -358,7 +359,7 @@ class Gr14ApiController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $iuranService = app(IuranService::class);
-        $matrix = $iuranService->getMatrixData($tahun, $search ?: null, null, $rtId);
+        $matrix = $iuranService->getMatrixData($tahun, $search ?: null, null, $rtId, true);
 
         // Sanitisasi data warga untuk privasi publik di aplikasi mobile
         $maskedResidents = collect($matrix['residents'])->map(function ($r) {
@@ -426,8 +427,22 @@ class Gr14ApiController extends Controller
             ], 404);
         }
 
+        if ($penduduk->status_aktif === 'Pindah Keluar') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data warga dengan NIK ini tercatat telah pindah keluar dan diarsipkan dari daftar tagihan iuran.',
+            ], 400);
+        }
+
+        if ($penduduk->status_aktif === 'Meninggal Dunia') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data warga dengan NIK ini tercatat telah meninggal dunia dan diarsipkan dari daftar tagihan iuran.',
+            ], 400);
+        }
+
         $iuranService = app(IuranService::class);
-        $matrix = $iuranService->getMatrixData($tahun, $penduduk->nama_lengkap, null, $rtId);
+        $matrix = $iuranService->getMatrixData($tahun, $penduduk->nama_lengkap, null, $rtId, true);
         $residentData = collect($matrix['residents'])->firstWhere('id', $penduduk->id);
 
         $tarifList = TarifIuran::when($rtId, fn($q) => $q->where('rt_id', $rtId))
@@ -515,7 +530,7 @@ class Gr14ApiController extends Controller
 
         $fotoPath = null;
         if ($request->hasFile('foto_identitas')) {
-            $fotoPath = $request->file('foto_identitas')->store('identitas_pendatang', 'public');
+            $fotoPath = $request->file('foto_identitas')->store('documents/pendatang', 'local');
         }
 
         $pendaftaran = PendaftaranPendatang::create([
@@ -693,7 +708,7 @@ class Gr14ApiController extends Controller
      */
     public function getPengurusPendatang(): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $pendatangs = PendaftaranPendatang::when($rtId, fn($q) => $q->where('rt_id', $rtId))
@@ -740,7 +755,7 @@ class Gr14ApiController extends Controller
      */
     public function storeKeuanganPengurus(Request $request): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $validated = $request->validate([
@@ -773,7 +788,7 @@ class Gr14ApiController extends Controller
      */
     public function storePengumumanPengurus(Request $request): JsonResponse
     {
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $validated = $request->validate([
@@ -810,6 +825,21 @@ class Gr14ApiController extends Controller
      */
     public function checkNikPengaduan(Request $request): JsonResponse
     {
+        $ip = $request->ip();
+
+        // 1. Cek apakah IP sedang dalam masa penalti lockout (3x NIK salah)
+        if (Cache::has("nik_lockout_{$ip}")) {
+            $lockoutUntil = (int) Cache::get("nik_lockout_time_{$ip}", now()->timestamp + 600);
+            $secondsRemaining = max(1, $lockoutUntil - now()->timestamp);
+            $minutesRemaining = (int) ceil($secondsRemaining / 60);
+
+            return response()->json([
+                'status' => 'error',
+                'valid' => false,
+                'message' => "Terlalu banyak percobaan NIK tidak valid. Akses verifikasi dibatasi sementara demi keamanan data warga. Silakan coba kembali dalam {$minutesRemaining} menit.",
+            ], 429);
+        }
+
         $validated = $request->validate([
             'nik' => 'required|string|digits:16',
         ], [
@@ -817,7 +847,7 @@ class Gr14ApiController extends Controller
             'nik.digits' => 'NIK harus berjumlah 16 digit angka.',
         ]);
 
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $query = Penduduk::withoutGlobalScopes()->where('nik', $validated['nik']);
@@ -828,11 +858,63 @@ class Gr14ApiController extends Controller
         $penduduk = $query->first();
 
         if (! $penduduk) {
+            // Catat kegagalan per IP
+            $fails = (int) Cache::get("nik_fails_{$ip}", 0) + 1;
+            Cache::put("nik_fails_{$ip}", $fails, now()->addMinutes(15));
+
+            if ($fails >= 3) {
+                Cache::put("nik_lockout_{$ip}", true, now()->addMinutes(10));
+                Cache::put("nik_lockout_time_{$ip}", now()->addMinutes(10)->timestamp, now()->addMinutes(10));
+                Cache::forget("nik_fails_{$ip}");
+
+                return response()->json([
+                    'status' => 'error',
+                    'valid' => false,
+                    'message' => 'Terlalu banyak percobaan NIK tidak valid. Akses verifikasi dibatasi sementara selama 10 menit.',
+                ], 429);
+            }
+
             return response()->json([
                 'status' => 'error',
                 'valid' => false,
-                'message' => 'NIK tidak terdaftar sebagai warga di ' . ($rt ? $rt->nama_rt : 'RT 14') . '. Pastikan NIK Anda sesuai KTP yang terdata.',
+                'message' => 'Data warga dengan NIK tersebut tidak ditemukan di sistem. Pastikan NIK Anda sesuai data kependudukan RT.',
             ], 404);
+        }
+
+        // Reset fail counter jika berhasil
+        Cache::forget("nik_fails_{$ip}");
+
+        // Cek status validasi warga oleh Ketua RT
+        if (in_array($penduduk->status_aktif, ['Menunggu Validasi', 'Menunggu Verifikasi'])) {
+            return response()->json([
+                'status' => 'error',
+                'valid' => false,
+                'message' => 'Data kependudukan dengan NIK ini masih dalam proses peninjauan/validasi oleh Ketua RT. Pengaduan baru dapat diajukan setelah disetujui.',
+            ], 403);
+        }
+
+        if ($penduduk->status_aktif === 'Ditolak') {
+            return response()->json([
+                'status' => 'error',
+                'valid' => false,
+                'message' => 'Pendaftaran warga dengan NIK ini belum disetujui oleh Ketua RT.',
+            ], 403);
+        }
+
+        if ($penduduk->status_aktif === 'Pindah Keluar') {
+            return response()->json([
+                'status' => 'error',
+                'valid' => false,
+                'message' => 'Data warga dengan NIK ini tercatat telah pindah keluar dari lingkungan RT.',
+            ], 403);
+        }
+
+        if ($penduduk->status_aktif === 'Meninggal Dunia') {
+            return response()->json([
+                'status' => 'error',
+                'valid' => false,
+                'message' => 'Data warga dengan NIK ini tercatat telah meninggal dunia.',
+            ], 403);
         }
 
         $maskedNik = strlen($validated['nik']) >= 10
@@ -889,7 +971,7 @@ class Gr14ApiController extends Controller
             ], 422);
         }
 
-        $rt = $this->getRt14();
+        $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
         $penduduk = Penduduk::withoutGlobalScopes()
@@ -901,6 +983,13 @@ class Gr14ApiController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'NIK tidak terdaftar sebagai warga di unit RT ini. Pengaduan ditolak untuk mencegah spam.',
+            ], 403);
+        }
+
+        if (in_array($penduduk->status_aktif, ['Menunggu Validasi', 'Menunggu Verifikasi', 'Ditolak', 'Pindah Keluar', 'Meninggal Dunia'])) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data kependudukan tidak aktif atau telah diarsipkan. Hanya warga aktif yang dapat membuat laporan pengaduan.',
             ], 403);
         }
 

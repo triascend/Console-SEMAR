@@ -2,31 +2,36 @@ import './bootstrap';
 import '../css/app.css';
 
 import { createApp, h } from 'vue';
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import AdminLayout from './Layouts/AdminLayout.vue';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Gria RT 14';
+const appName = import.meta.env.VITE_APP_NAME || 'SEMAR';
+
+// Graceful session handling: redirect cleanly on 419 (CSRF/Session Expired)
+router.on('invalid', (event) => {
+    if (event.detail.response?.status === 419) {
+        event.preventDefault();
+        window.location.href = '/login';
+    }
+});
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) => {
-        const page = resolvePageComponent(
+        return resolvePageComponent(
             `./Pages/${name}.vue`,
             import.meta.glob('./Pages/**/*.vue')
-        );
-
-        page.then((module) => {
+        ).then((module) => {
             // Set Admin persistent layout if not defined and is in Admin / Dashboard scope
             if (module.default.layout === undefined) {
                 if (name.startsWith('Admin/') || name === 'Dashboard') {
                     module.default.layout = AdminLayout;
                 }
             }
+            return module;
         });
-
-        return page;
     },
     setup({ el, App, props, plugin }) {
         return createApp({ render: () => h(App, props) })
@@ -34,5 +39,10 @@ createInertiaApp({
             .use(ZiggyVue)
             .mount(el);
     },
-    progress: { color: '#2563EB' },
+    progress: {
+        color: '#0284c7',
+        showSpinner: true,
+        delay: 50,
+        includeCSS: true,
+    },
 });

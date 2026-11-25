@@ -14,7 +14,7 @@ class StoreRtRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama_rt' => ['required', 'string', 'max:50'],
+            'nama_rt' => ['required', 'string', 'max:100'],
             'singkatan' => ['nullable', 'string', 'max:20'],
             'nama_rw' => ['required', 'string', 'max:50'],
             'kelurahan' => ['nullable', 'string', 'max:100'],

@@ -36,9 +36,16 @@ class Penduduk extends Model
         'no_hp',
         'nama_pemilik_hunian',
         'no_hp_pemilik',
+        'kontak_darurat_nama',
+        'kontak_darurat_hubungan',
+        'kontak_darurat_hp',
         'tanggal_mulai_menetap',
         'alasan_menetap',
         'status_aktif',
+        'tanggal_pindah',
+        'alamat_pindah',
+        'tanggal_kematian',
+        'catatan_mutasi',
         'catatan',
         'foto_ktp',
         'foto_kk',
@@ -54,6 +61,8 @@ class Penduduk extends Model
         return [
             'tanggal_lahir' => 'date:Y-m-d',
             'tanggal_mulai_menetap' => 'date:Y-m-d',
+            'tanggal_pindah' => 'date:Y-m-d',
+            'tanggal_kematian' => 'date:Y-m-d',
         ];
     }
 
@@ -77,7 +86,7 @@ class Penduduk extends Model
             return $this->foto_ktp;
         }
 
-        return Storage::disk('public')->url($this->foto_ktp);
+        return route('admin.penduduk.dokumen', ['penduduk' => $this->id, 'type' => 'ktp']);
     }
 
     public function getFotoKkUrlAttribute(): ?string
@@ -90,7 +99,7 @@ class Penduduk extends Model
             return $this->foto_kk;
         }
 
-        return Storage::disk('public')->url($this->foto_kk);
+        return route('admin.penduduk.dokumen', ['penduduk' => $this->id, 'type' => 'kk']);
     }
 
     public function getAlamatRumahAttribute(): ?string

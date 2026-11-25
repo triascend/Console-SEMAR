@@ -38,24 +38,41 @@ class IuranWarga extends Model
     protected static function booted(): void
     {
         static::saving(function (IuranWarga $model) {
-            if ($model->bulan !== null && $model->periode_bulan === null) {
-                $model->periode_bulan = $model->bulan;
-            } elseif ($model->periode_bulan !== null && $model->bulan === null) {
-                $model->bulan = $model->periode_bulan;
+            if ($model->bulan === null && isset($model->attributes['periode_bulan'])) {
+                $model->bulan = $model->attributes['periode_bulan'];
+            }
+            if ($model->tahun === null && isset($model->attributes['periode_tahun'])) {
+                $model->tahun = $model->attributes['periode_tahun'];
+            }
+            if ($model->tarif_iuran_id === null && isset($model->attributes['tarif_id'])) {
+                $model->tarif_iuran_id = $model->attributes['tarif_id'];
             }
 
-            if ($model->tahun !== null && $model->periode_tahun === null) {
-                $model->periode_tahun = $model->tahun;
-            } elseif ($model->periode_tahun !== null && $model->tahun === null) {
-                $model->tahun = $model->periode_tahun;
-            }
-
-            if ($model->tarif_iuran_id !== null && $model->tarif_id === null) {
-                $model->tarif_id = $model->tarif_iuran_id;
-            } elseif ($model->tarif_id !== null && $model->tarif_iuran_id === null) {
-                $model->tarif_iuran_id = $model->tarif_id;
-            }
+            // Hapus alias virtual agar tidak memicu error column not found pada database
+            unset(
+                $model->attributes['periode_bulan'],
+                $model->attributes['periode_tahun'],
+                $model->attributes['tarif_id'],
+                $model->attributes['nomor_kk'],
+                $model->attributes['blok_rumah'],
+                $model->attributes['nama_warga']
+            );
         });
+    }
+
+    public function getPeriodeBulanAttribute()
+    {
+        return $this->attributes['bulan'] ?? null;
+    }
+
+    public function getPeriodeTahunAttribute()
+    {
+        return $this->attributes['tahun'] ?? null;
+    }
+
+    public function getTarifIdAttribute()
+    {
+        return $this->attributes['tarif_iuran_id'] ?? null;
     }
 
     protected $casts = [

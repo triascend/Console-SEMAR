@@ -11,6 +11,9 @@ Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
 
+// Direktori RT Mitra Publik (Daftar RT terdaftar di platform SEMAR)
+Route::get('/directory', [\App\Http\Controllers\PublicDirectoryController::class, 'index'])->name('public.directory');
+
 // Tenant Public Portal Scoped by Slug (/{rt:slug}/lapor, /{rt:slug}/tracking, /{rt:slug}/cek-iuran)
 Route::prefix('{rt:slug}')
     ->where(['rt' => '^(?!admin|login|logout|register|profile|dashboard|api|build|images|up).*$'])
@@ -22,7 +25,7 @@ Route::prefix('{rt:slug}')
             ->name('lapor.store');
 
         Route::post('/api/check-nik', [PublicLaporController::class, 'checkNik'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:15,1')
             ->name('nik.check');
 
         Route::get('/api/search-penduduk', [PublicLaporController::class, 'searchPenduduk'])
@@ -42,7 +45,7 @@ Route::post('/lapor', [PublicLaporController::class, 'store'])
     ->name('public.lapor.store');
 
 Route::post('/api/public/check-nik', [PublicLaporController::class, 'checkNik'])
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:15,1')
     ->name('public.nik.check');
 
 Route::get('/api/public/search-penduduk', [PublicLaporController::class, 'searchPenduduk'])
@@ -71,6 +74,14 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::put('/penduduk/{penduduk}', [\App\Http\Controllers\Admin\PendudukController::class, 'update'])->name('penduduk.update');
         Route::delete('/penduduk/{penduduk}', [\App\Http\Controllers\Admin\PendudukController::class, 'destroy'])->name('penduduk.destroy');
         Route::put('/penduduk/{penduduk}/validasi', [\App\Http\Controllers\Admin\PendudukController::class, 'validasi'])->name('penduduk.validasi');
+        Route::put('/penduduk/{penduduk}/mutasi', [\App\Http\Controllers\Admin\PendudukController::class, 'mutasi'])->name('penduduk.mutasi');
+        Route::get('/penduduk/{penduduk}/dokumen/{type}', [\App\Http\Controllers\Admin\PendudukController::class, 'dokumen'])
+            ->name('penduduk.dokumen')
+            ->where('type', 'ktp|kk');
+        Route::post('/penduduk/{penduduk}/log-unmask', [\App\Http\Controllers\Admin\PendudukController::class, 'logUnmask'])
+            ->name('penduduk.log-unmask');
+        Route::get('/pendatang/{pendatang}/dokumen', [\App\Http\Controllers\Admin\PendudukController::class, 'dokumenPendatang'])
+            ->name('pendatang.dokumen');
     });
 
     // Modul Keuangan (Kas RT) - Optional Add-on Module
@@ -126,6 +137,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
             Route::match(['put', 'post'], '/rts/{rt}', [\App\Http\Controllers\Admin\SuperRtController::class, 'update'])->name('rts.update');
             Route::put('/rts/{rt}/modules', [\App\Http\Controllers\Admin\SuperRtController::class, 'updateModules'])->name('rts.modules');
             Route::put('/rts/{rt}/status', [\App\Http\Controllers\Admin\SuperRtController::class, 'toggleStatus'])->name('rts.status');
+
+            // Kelola Branding & Logo Aplikasi
+            Route::get('/branding', [\App\Http\Controllers\Admin\SuperBrandingController::class, 'index'])->name('branding.index');
+            Route::post('/branding', [\App\Http\Controllers\Admin\SuperBrandingController::class, 'update'])->name('branding.update');
         });
     });
 });
