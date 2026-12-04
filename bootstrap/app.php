@@ -170,6 +170,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // 9. Unhandled Server Exceptions (500) in Production
         $exceptions->render(function (\Throwable $e, Request $request) {
+            if ($e instanceof \Illuminate\Validation\ValidationException ||
+                $e instanceof \Illuminate\Auth\AuthenticationException ||
+                $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                return null;
+            }
+
             if (!config('app.debug')) {
                 \Illuminate\Support\Facades\Log::error('Unhandled Server Exception: ' . $e->getMessage(), [
                     'exception' => get_class($e),
