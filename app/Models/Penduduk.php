@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Traits\BelongsToRt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -46,6 +47,9 @@ class Penduduk extends Model
         'alamat_pindah',
         'tanggal_kematian',
         'catatan_mutasi',
+        'tarif_iuran_id',
+        'nominal_iuran_custom',
+        'catatan_iuran_custom',
         'catatan',
         'foto_ktp',
         'foto_kk',
@@ -63,7 +67,13 @@ class Penduduk extends Model
             'tanggal_mulai_menetap' => 'date:Y-m-d',
             'tanggal_pindah' => 'date:Y-m-d',
             'tanggal_kematian' => 'date:Y-m-d',
+            'nominal_iuran_custom' => 'decimal:2',
         ];
+    }
+
+    public function tarifIuran(): BelongsTo
+    {
+        return $this->belongsTo(TarifIuran::class, 'tarif_iuran_id');
     }
 
     public function pengaduans(): HasMany

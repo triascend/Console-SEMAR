@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import BayarModal from '@/Components/Admin/Iuran/BayarModal.vue';
 import TarifModal from '@/Components/Admin/Iuran/TarifModal.vue';
+import TarifWargaModal from '@/Components/Admin/Iuran/TarifWargaModal.vue';
 import SkeletonTable from '@/Components/UI/SkeletonTable.vue';
 
 const props = defineProps({
@@ -23,6 +24,8 @@ const isFiltering = ref(false);
 const showBayarModal = ref(false);
 const selectedResident = ref(null);
 const showTarifModal = ref(false);
+const showTarifWargaModal = ref(false);
+const selectedTarifResident = ref(null);
 
 // Flash Kwitansi Banner
 const showKwitansiBanner = ref(true);
@@ -62,6 +65,16 @@ const openBayarModal = (resident) => {
 const closeBayarModal = () => {
     showBayarModal.value = false;
     selectedResident.value = null;
+};
+
+const openTarifWargaModal = (resident) => {
+    selectedTarifResident.value = resident;
+    showTarifWargaModal.value = true;
+};
+
+const closeTarifWargaModal = () => {
+    showTarifWargaModal.value = false;
+    selectedTarifResident.value = null;
 };
 
 const batalBayar = (iuranItem, resident) => {
@@ -362,16 +375,26 @@ const namaBulanSingkat = [
                                 <div class="text-[11px] text-slate-500 truncate max-w-[200px] mt-0.5">
                                     {{ res.alamat_rumah || 'Alamat belum diatur' }}
                                 </div>
-                                <div class="flex items-center gap-1.5 mt-1">
+                                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
                                     <span
-                                        class="px-1.5 py-0.2 rounded-md text-[9px] font-bold"
-                                        :class="res.status_warga === 'Lokal' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'"
+                                        class="px-1.5 py-0.5 rounded-md text-[9px] font-bold"
+                                        :class="res.status_warga === 'Lokal' || res.status_warga === 'Tetap' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'"
                                     >
                                         {{ res.status_warga }}
                                     </span>
-                                    <span v-if="res.no_hp" class="text-[10px] text-slate-400">
-                                        {{ res.no_hp }}
-                                    </span>
+                                    <button
+                                        type="button"
+                                        @click="openTarifWargaModal(res)"
+                                        class="px-1.5 py-0.5 rounded-md text-[9px] font-bold transition border"
+                                        :class="res.tarif_mode === 'custom'
+                                            ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                                            : res.tarif_mode === 'kategori'
+                                            ? 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100'
+                                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
+                                        :title="res.catatan_iuran_custom || 'Klik untuk atur tarif iuran warga ini'"
+                                    >
+                                        {{ res.tarif_label }} • Rp {{ Number(res.tarif_nominal || 0).toLocaleString('id-ID') }}
+                                    </button>
                                 </div>
                             </td>
 
@@ -440,6 +463,17 @@ const namaBulanSingkat = [
 
                                     <button
                                         type="button"
+                                        @click="openTarifWargaModal(res)"
+                                        class="p-1.5 rounded-xl border text-purple-600 hover:bg-purple-50 hover:border-purple-300 transition"
+                                        title="Atur Tarif Custom Warga"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                                        </svg>
+                                    </button>
+
+                                    <button
+                                        type="button"
                                         @click="kirimPengingatWa(res)"
                                         :disabled="!res.no_hp"
                                         class="p-1.5 rounded-xl border text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
@@ -469,6 +503,14 @@ const namaBulanSingkat = [
             :show="showTarifModal"
             :tarifList="tarifList"
             @close="showTarifModal = false"
+        />
+
+        <TarifWargaModal
+            :show="showTarifWargaModal"
+            :resident="selectedTarifResident"
+            :tarifList="tarifList"
+            :tahun="matrix.tahun"
+            @close="closeTarifWargaModal"
         />
     </div>
 </template>

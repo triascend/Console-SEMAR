@@ -164,7 +164,7 @@ const deleteTarif = (tarif) => {
                                     <option value="Semua">Semua Warga</option>
                                     <option value="Lokal">Warga Tetap (Lokal)</option>
                                     <option value="Pendatang">Warga Pendatang (Kontrak/Kost)</option>
-                                    <option value="Khusus">Khusus (Tempat Usaha/Lansia)</option>
+                                    <option value="Khusus">Khusus (Ruko / Usaha / Lainnya)</option>
                                 </select>
                                 <p v-if="form.errors.target_warga" class="mt-1 text-[11px] text-rose-600 font-medium">{{ form.errors.target_warga }}</p>
                             </div>

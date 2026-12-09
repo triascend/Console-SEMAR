@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\IuranWarga;
 use App\Models\Keuangan;
 use App\Models\Penduduk;
 use App\Models\TarifIuran;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class IuranService
@@ -33,6 +37,10 @@ class IuranService
      */
     public function ensureBillingGenerated(int $tahun, ?int $rtId = null): void
     {
+        if ($rtId === null && auth()->check() && ! auth()->user()?->isSuperAdmin() && ! empty(auth()->user()?->rt_id)) {
+            $rtId = (int) auth()->user()->rt_id;
+        }
+
         $penduduks = Penduduk::withoutGlobalScopes()
             ->when($rtId, fn ($q) => $q->where('rt_id', $rtId))
             ->where(function ($q) {
@@ -44,31 +52,16 @@ class IuranService
             return;
         }
 
-        // Ambil tarif default
-        $tarifQuery = TarifIuran::query();
-        if ($rtId) {
-            $tarifQuery->withoutGlobalScopes()->where('rt_id', $rtId);
-        }
+        $defaults = $this->getDefaultTarifs($rtId);
+        $tarifTetap = $defaults['tetap'];
+        $tarifPendatang = $defaults['pendatang'];
+        $tarifsById = $defaults['all_by_id'];
 
-        $tarifTetap = (clone $tarifQuery)->whereIn('target_warga', ['Tetap', 'Lokal'])->where('is_active', true)->first()
-            ?? TarifIuran::firstOrCreate(
-                ['nama_tarif' => 'Iuran Warga Tetap', 'rt_id' => $rtId],
-                ['nominal' => 50000, 'target_warga' => 'Tetap', 'is_active' => true]
-            );
-
-        $tarifPendatang = (clone $tarifQuery)->where('target_warga', 'Pendatang')->where('is_active', true)->first()
-            ?? TarifIuran::firstOrCreate(
-                ['nama_tarif' => 'Iuran Warga Pendatang / Kontrak', 'rt_id' => $rtId],
-                ['nominal' => 60000, 'target_warga' => 'Pendatang', 'is_active' => true]
-            );
-
-        // Ambil tagihan yang sudah ada di database untuk tahun ini
-        $existingQuery = IuranWarga::where('tahun', $tahun);
-        if ($rtId) {
-            $existingQuery->withoutGlobalScopes()->where('rt_id', $rtId);
-        }
-
-        $existing = $existingQuery->select('penduduk_id', 'bulan')
+        // Ambil tagihan yang sudah ada di database untuk tahun ini (selalu sinkron tanpa bias RtScope)
+        $existing = IuranWarga::withoutGlobalScopes()
+            ->where('tahun', $tahun)
+            ->when($rtId, fn ($q) => $q->where('rt_id', $rtId))
+            ->select('penduduk_id', 'bulan')
             ->get()
             ->groupBy('penduduk_id')
             ->map(fn ($group) => $group->pluck('bulan')->toArray())
@@ -76,24 +69,39 @@ class IuranService
 
         $inserts = [];
         $now = now();
+        $hasPeriodeBulan = Schema::hasColumn('iuran_warga', 'periode_bulan');
+        $hasPeriodeTahun = Schema::hasColumn('iuran_warga', 'periode_tahun');
+        $hasTarifId = Schema::hasColumn('iuran_warga', 'tarif_id');
 
         foreach ($penduduks as $penduduk) {
             $existingMonths = $existing[$penduduk->id] ?? [];
-            $tarif = $penduduk->status_warga === 'Pendatang' ? $tarifPendatang : $tarifTetap;
+            $resolved = $this->resolveTarifForPenduduk($penduduk, $tarifsById, $tarifTetap, $tarifPendatang);
 
             for ($bulan = 1; $bulan <= 12; $bulan++) {
                 if (! in_array($bulan, $existingMonths, true)) {
-                    $inserts[] = [
+                    $row = [
                         'rt_id' => $penduduk->rt_id ?? $rtId,
                         'penduduk_id' => $penduduk->id,
-                        'tarif_iuran_id' => $tarif->id,
+                        'tarif_iuran_id' => $resolved['tarif']->id,
                         'bulan' => $bulan,
                         'tahun' => $tahun,
-                        'nominal' => $tarif->nominal,
+                        'nominal' => $resolved['nominal'],
                         'status' => 'Belum Lunas',
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];
+
+                    if ($hasPeriodeBulan) {
+                        $row['periode_bulan'] = $bulan;
+                    }
+                    if ($hasPeriodeTahun) {
+                        $row['periode_tahun'] = $tahun;
+                    }
+                    if ($hasTarifId) {
+                        $row['tarif_id'] = $resolved['tarif']->id;
+                    }
+
+                    $inserts[] = $row;
                 }
             }
         }
@@ -104,6 +112,149 @@ class IuranService
                 IuranWarga::insert($chunk);
             }
         }
+    }
+
+    /**
+     * Ambil daftar tarif default (Tetap & Pendatang) beserta map seluruh tarif per RT.
+     */
+    protected function getDefaultTarifs(?int $rtId = null): array
+    {
+        $tarifQuery = TarifIuran::query();
+        if ($rtId) {
+            $tarifQuery->withoutGlobalScopes()->where('rt_id', $rtId);
+        }
+
+        $allTarifs = (clone $tarifQuery)->get();
+
+        $tarifTetap = $allTarifs->first(fn ($t) => $t->is_active && in_array($t->target_warga, ['Tetap', 'Lokal'], true))
+            ?? TarifIuran::firstOrCreate(
+                ['nama_tarif' => 'Iuran Warga Tetap', 'rt_id' => $rtId],
+                ['nominal' => 50000, 'target_warga' => 'Tetap', 'is_active' => true]
+            );
+
+        $tarifPendatang = $allTarifs->first(fn ($t) => $t->is_active && $t->target_warga === 'Pendatang')
+            ?? TarifIuran::firstOrCreate(
+                ['nama_tarif' => 'Iuran Warga Pendatang / Kontrak', 'rt_id' => $rtId],
+                ['nominal' => 60000, 'target_warga' => 'Pendatang', 'is_active' => true]
+            );
+
+        $allById = $allTarifs->keyBy('id')
+            ->put($tarifTetap->id, $tarifTetap)
+            ->put($tarifPendatang->id, $tarifPendatang);
+
+        return [
+            'tetap' => $tarifTetap,
+            'pendatang' => $tarifPendatang,
+            'all_by_id' => $allById,
+        ];
+    }
+
+    /**
+     * Tentukan tarif & nominal efektif untuk seorang warga (Custom > Kategori Tarif > Default Status).
+     */
+    public function resolveTarifForPenduduk(
+        Penduduk $penduduk,
+        Collection $tarifsById,
+        TarifIuran $tarifTetap,
+        TarifIuran $tarifPendatang
+    ): array {
+        $isPendatang = str_starts_with((string) $penduduk->status_warga, 'Pendatang');
+        $fallbackTarif = $isPendatang ? $tarifPendatang : $tarifTetap;
+        $assignedTarif = $penduduk->tarif_iuran_id ? $tarifsById->get($penduduk->tarif_iuran_id) : null;
+
+        if ($penduduk->nominal_iuran_custom !== null) {
+            return [
+                'tarif' => $assignedTarif ?? $fallbackTarif,
+                'nominal' => (float) $penduduk->nominal_iuran_custom,
+                'label' => 'Tarif Custom',
+                'mode' => 'custom',
+            ];
+        }
+
+        if ($assignedTarif) {
+            return [
+                'tarif' => $assignedTarif,
+                'nominal' => (float) $assignedTarif->nominal,
+                'label' => $assignedTarif->nama_tarif,
+                'mode' => 'kategori',
+            ];
+        }
+
+        return [
+            'tarif' => $fallbackTarif,
+            'nominal' => (float) $fallbackTarif->nominal,
+            'label' => $isPendatang ? 'Pendatang (Auto)' : 'Tetap (Auto)',
+            'mode' => 'auto',
+        ];
+    }
+
+    /**
+     * Simpan penetapan tarif custom warga dan sinkronkan ke tagihan yang belum lunas.
+     */
+    public function updateTarifWarga(
+        Penduduk $penduduk,
+        array $data,
+        int $tahun,
+        User $petugas,
+        ?Request $request = null
+    ): void {
+        DB::transaction(function () use ($penduduk, $data, $tahun, $petugas, $request) {
+            $mode = $data['mode'];
+
+            $updatePayload = match ($mode) {
+                'kategori' => [
+                    'tarif_iuran_id' => $data['tarif_iuran_id'],
+                    'nominal_iuran_custom' => null,
+                    'catatan_iuran_custom' => $data['catatan_iuran_custom'] ?? null,
+                ],
+                'custom' => [
+                    'tarif_iuran_id' => $data['tarif_iuran_id'] ?? null,
+                    'nominal_iuran_custom' => $data['nominal_iuran_custom'],
+                    'catatan_iuran_custom' => $data['catatan_iuran_custom'] ?? null,
+                ],
+                default => [
+                    'tarif_iuran_id' => null,
+                    'nominal_iuran_custom' => null,
+                    'catatan_iuran_custom' => null,
+                ],
+            };
+
+            $penduduk->update($updatePayload);
+            $penduduk->refresh();
+
+            $applyToUnpaid = $data['apply_to_unpaid'] ?? true;
+            if ($applyToUnpaid) {
+                $defaults = $this->getDefaultTarifs($penduduk->rt_id);
+                $resolved = $this->resolveTarifForPenduduk(
+                    $penduduk,
+                    $defaults['all_by_id'],
+                    $defaults['tetap'],
+                    $defaults['pendatang']
+                );
+
+                $billUpdate = [
+                    'tarif_iuran_id' => $resolved['tarif']->id,
+                    'nominal' => $resolved['nominal'],
+                    'updated_at' => now(),
+                ];
+                if (Schema::hasColumn('iuran_warga', 'tarif_id')) {
+                    $billUpdate['tarif_id'] = $resolved['tarif']->id;
+                }
+
+                IuranWarga::withoutGlobalScopes()
+                    ->where('penduduk_id', $penduduk->id)
+                    ->where('tahun', $tahun)
+                    ->where('status', '!=', 'Lunas')
+                    ->update($billUpdate);
+            }
+
+            AuditLog::record(
+                'UPDATE_TARIF_WARGA',
+                $penduduk,
+                "{$petugas->name} mengubah penetapan iuran {$penduduk->nama_lengkap} (mode: {$mode})",
+                $request
+            );
+        });
     }
 
     /**
@@ -134,7 +285,9 @@ class IuranService
             })
             ->orderBy('nama_lengkap');
 
-        $residents = $query->get()->map(function ($p) use ($isPublic) {
+        $defaults = $this->getDefaultTarifs($rtId);
+
+        $residents = $query->get()->map(function ($p) use ($isPublic, $defaults) {
             $iuranMap = [];
             $totalLunas = 0;
             $totalNominal = 0;
@@ -157,14 +310,27 @@ class IuranService
                 }
             }
 
+            $resolvedTarif = $this->resolveTarifForPenduduk(
+                $p,
+                $defaults['all_by_id'],
+                $defaults['tetap'],
+                $defaults['pendatang']
+            );
+
             $residentData = [
                 'id' => $p->id,
                 'nama_lengkap' => $p->nama_lengkap,
                 'status_warga' => $p->status_warga,
-                'alamat_rumah' => $p->alamat_rumah,
+                'alamat_rumah' => $p->alamat_domisili ?: $p->alamat_rumah,
                 'iuran_bulanan' => $iuranMap,
                 'total_bulan_lunas' => $totalLunas,
                 'total_nominal_lunas' => $totalNominal,
+                'tarif_mode' => $resolvedTarif['mode'],
+                'tarif_label' => $resolvedTarif['label'],
+                'tarif_nominal' => $resolvedTarif['nominal'],
+                'tarif_iuran_id' => $p->tarif_iuran_id,
+                'nominal_iuran_custom' => $p->nominal_iuran_custom !== null ? (float) $p->nominal_iuran_custom : null,
+                'catatan_iuran_custom' => $p->catatan_iuran_custom,
             ];
 
             // Sensitif: No HP hanya disertakan untuk keperluan internal pengurus RT, tidak pernah dikirim ke publik
@@ -254,13 +420,15 @@ class IuranService
 
             // Bulan yang dibayarkan dalam string rapi
             $bulanNames = $iurans->map(fn ($i) => self::NAMA_BULAN[$i->bulan])->implode(', ');
+            $alamat = $penduduk->alamat_domisili ?: ($penduduk->alamat_rumah ?: '-');
 
             // Buat transaksi otomatis pada Buku Kas & Keuangan RT
             $keuangan = Keuangan::create([
+                'rt_id' => $penduduk->rt_id,
                 'jenis_transaksi' => 'Masuk',
                 'kategori' => 'Iuran Warga',
                 'nominal' => $totalNominal,
-                'keterangan' => "Iuran Warga a.n. {$penduduk->nama_lengkap} ({$penduduk->alamat_rumah}) Bulan {$bulanNames} {$tahun}. No Kwitansi: {$nomorKwitansi}",
+                'keterangan' => "Iuran Warga a.n. {$penduduk->nama_lengkap} ({$alamat}) Bulan {$bulanNames} {$tahun}. No Kwitansi: {$nomorKwitansi}",
                 'tanggal_transaksi' => $now->toDateString(),
                 'user_id' => $petugas->id,
             ]);

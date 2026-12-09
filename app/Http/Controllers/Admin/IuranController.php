@@ -76,4 +76,26 @@ class IuranController extends Controller
 
         return redirect()->back()->with('success', 'Pembayaran iuran berhasil dibatalkan dan buku kas telah disinkronkan.');
     }
+
+    public function updateTarifWarga(Request $request, Penduduk $penduduk): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user || (! $user->isSuperAdmin() && $user->rt_id !== $penduduk->rt_id)) {
+            abort(403, 'Anda tidak berwenang mengubah tarif iuran warga di luar unit RT Anda.');
+        }
+
+        $validated = $request->validate([
+            'mode' => ['required', 'string', 'in:auto,kategori,custom'],
+            'tarif_iuran_id' => ['nullable', 'required_if:mode,kategori', 'integer', 'exists:tarif_iuran,id'],
+            'nominal_iuran_custom' => ['nullable', 'required_if:mode,custom', 'numeric', 'min:0'],
+            'catatan_iuran_custom' => ['nullable', 'string', 'max:255'],
+            'tahun' => ['nullable', 'integer', 'min:2020', 'max:2100'],
+            'apply_to_unpaid' => ['nullable', 'boolean'],
+        ]);
+
+        $tahun = (int) ($validated['tahun'] ?? date('Y'));
+        $this->iuranService->updateTarifWarga($penduduk, $validated, $tahun, $user, $request);
+
+        return redirect()->back()->with('success', "Penetapan iuran untuk {$penduduk->nama_lengkap} berhasil diperbarui.");
+    }
 }

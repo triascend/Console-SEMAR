@@ -101,6 +101,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/iuran/tarif', [\App\Http\Controllers\Admin\TarifIuranController::class, 'store'])->name('iuran.tarif.store');
         Route::put('/iuran/tarif/{tarif}', [\App\Http\Controllers\Admin\TarifIuranController::class, 'update'])->name('iuran.tarif.update');
         Route::delete('/iuran/tarif/{tarif}', [\App\Http\Controllers\Admin\TarifIuranController::class, 'destroy'])->name('iuran.tarif.destroy');
+        Route::put('/iuran/warga/{penduduk}/tarif', [\App\Http\Controllers\Admin\IuranController::class, 'updateTarifWarga'])->name('iuran.warga.tarif');
     });
 
     // Modul Pengaduan - Optional Add-on Module

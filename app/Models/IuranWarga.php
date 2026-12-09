@@ -6,6 +6,7 @@ use App\Models\Traits\BelongsToRt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Schema;
 
 class IuranWarga extends Model
 {
@@ -48,15 +49,35 @@ class IuranWarga extends Model
                 $model->tarif_iuran_id = $model->attributes['tarif_id'];
             }
 
-            // Hapus alias virtual agar tidak memicu error column not found pada database
-            unset(
-                $model->attributes['periode_bulan'],
-                $model->attributes['periode_tahun'],
-                $model->attributes['tarif_id'],
-                $model->attributes['nomor_kk'],
-                $model->attributes['blok_rumah'],
-                $model->attributes['nama_warga']
-            );
+            static $schemaColumns = null;
+            if ($schemaColumns === null) {
+                $schemaColumns = array_flip(Schema::getColumnListing('iuran_warga'));
+            }
+
+            if (isset($schemaColumns['periode_bulan'])) {
+                $model->attributes['periode_bulan'] = $model->bulan;
+            } else {
+                unset($model->attributes['periode_bulan']);
+            }
+
+            if (isset($schemaColumns['periode_tahun'])) {
+                $model->attributes['periode_tahun'] = $model->tahun;
+            } else {
+                unset($model->attributes['periode_tahun']);
+            }
+
+            if (isset($schemaColumns['tarif_id'])) {
+                $model->attributes['tarif_id'] = $model->tarif_iuran_id;
+            } else {
+                unset($model->attributes['tarif_id']);
+            }
+
+            // Hapus alias virtual non-kolom agar tidak memicu error column not found pada database
+            foreach (['nomor_kk', 'blok_rumah', 'nama_warga'] as $virtualCol) {
+                if (! isset($schemaColumns[$virtualCol])) {
+                    unset($model->attributes[$virtualCol]);
+                }
+            }
         });
     }
 
