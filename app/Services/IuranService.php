@@ -52,11 +52,6 @@ class IuranService
             return;
         }
 
-        $defaults = $this->getDefaultTarifs($rtId);
-        $tarifTetap = $defaults['tetap'];
-        $tarifPendatang = $defaults['pendatang'];
-        $tarifsById = $defaults['all_by_id'];
-
         // Ambil tagihan yang sudah ada di database untuk tahun ini (selalu sinkron tanpa bias RtScope)
         $existing = IuranWarga::withoutGlobalScopes()
             ->where('tahun', $tahun)
@@ -67,13 +62,24 @@ class IuranService
             ->map(fn ($group) => $group->pluck('bulan')->toArray())
             ->toArray();
 
+        $missingPenduduks = $penduduks->filter(fn ($p) => count($existing[$p->id] ?? []) < 12);
+        if ($missingPenduduks->isEmpty()) {
+            return;
+        }
+
+        $defaults = $this->getDefaultTarifs($rtId);
+        $tarifTetap = $defaults['tetap'];
+        $tarifPendatang = $defaults['pendatang'];
+        $tarifsById = $defaults['all_by_id'];
+
         $inserts = [];
         $now = now();
-        $hasPeriodeBulan = Schema::hasColumn('iuran_warga', 'periode_bulan');
-        $hasPeriodeTahun = Schema::hasColumn('iuran_warga', 'periode_tahun');
-        $hasTarifId = Schema::hasColumn('iuran_warga', 'tarif_id');
+        $columns = array_flip(Schema::getColumnListing('iuran_warga'));
+        $hasPeriodeBulan = isset($columns['periode_bulan']);
+        $hasPeriodeTahun = isset($columns['periode_tahun']);
+        $hasTarifId = isset($columns['tarif_id']);
 
-        foreach ($penduduks as $penduduk) {
+        foreach ($missingPenduduks as $penduduk) {
             $existingMonths = $existing[$penduduk->id] ?? [];
             $resolved = $this->resolveTarifForPenduduk($penduduk, $tarifsById, $tarifTetap, $tarifPendatang);
 
