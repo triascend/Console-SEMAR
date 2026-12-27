@@ -99,6 +99,8 @@ return [
 
     'key' => env('APP_KEY'),
 
+    'mask_urls' => env('APP_MASK_URLS'),
+
     'previous_keys' => [
         ...array_filter(
             explode(',', (string) env('APP_PREVIOUS_KEYS', ''))

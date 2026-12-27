@@ -109,6 +109,27 @@ class HandleInertiaRequests extends Middleware
                 });
             },
             'active_modules' => fn () => app(\App\Services\ModuleManager::class)->getActiveKeys(),
+            'masked_routes' => function () {
+                $m = fn (string $path) => \App\Support\UrlMasker::maskIfEnabled($path);
+
+                return [
+                    'login' => $m('/login'),
+                    'dashboard' => $m('/admin/dashboard'),
+                    'penduduk' => $m('/admin/penduduk'),
+                    'iuran' => $m('/admin/iuran'),
+                    'keuangan' => $m('/admin/keuangan'),
+                    'pengaduan' => $m('/admin/pengaduan'),
+                    'laporan' => $m('/admin/laporan'),
+                    'pengurus' => $m('/admin/pengurus'),
+                    'super_rts' => $m('/admin/super/rts'),
+                    'super_branding' => $m('/admin/super/branding'),
+                    'pengaturan_modul' => $m('/admin/pengaturan/modul'),
+                    'directory' => $m('/directory'),
+                    'lapor' => $m('/lapor'),
+                    'tracking' => $m('/tracking'),
+                    'cek_iuran' => $m('/cek-iuran'),
+                ];
+            },
         ];
     }
 }

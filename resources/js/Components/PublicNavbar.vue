@@ -19,22 +19,24 @@ const isIuranEnabled = computed(() => {
     return page.props.active_modules?.iuran !== false;
 });
 
+const maskedRoutes = computed(() => page.props.masked_routes || {});
+
 const laporUrl = computed(() => {
     return currentRt.value?.slug
         ? route('tenant.lapor.index', currentRt.value.slug)
-        : route('public.lapor.index');
+        : (maskedRoutes.value.lapor || route('public.lapor.index'));
 });
 
 const trackingUrl = computed(() => {
     return currentRt.value?.slug
         ? route('tenant.tracking.index', currentRt.value.slug)
-        : route('public.tracking.index');
+        : (maskedRoutes.value.tracking || route('public.tracking.index'));
 });
 
 const iuranUrl = computed(() => {
     return currentRt.value?.slug
         ? route('tenant.iuran.index', currentRt.value.slug)
-        : route('public.iuran.index');
+        : (maskedRoutes.value.cek_iuran || route('public.iuran.index'));
 });
 </script>
 
@@ -43,7 +45,7 @@ const iuranUrl = computed(() => {
         <div class="max-w-5xl mx-auto px-4 sm:px-6">
             <div class="flex justify-between h-16 items-center gap-3">
                 <!-- Brand RT / Platform -->
-                <Link :href="currentRt ? laporUrl : route('public.directory')" class="flex items-center gap-2.5 min-w-0">
+                <Link :href="currentRt ? laporUrl : (maskedRoutes.directory || route('public.directory'))" class="flex items-center gap-2.5 min-w-0">
                     <div v-if="currentRt?.logo" class="w-9 h-9 rounded-xl border border-sky-100 bg-white p-0.5 shrink-0 shadow-2xs">
                         <img :src="currentRt.logo" :alt="currentRt.nama_rt" class="w-full h-full object-contain" />
                     </div>
@@ -63,7 +65,7 @@ const iuranUrl = computed(() => {
                 <!-- Navigation Action Links -->
                 <nav class="flex items-center gap-1 sm:gap-2">
                     <Link
-                        :href="route('public.directory')"
+                        :href="maskedRoutes.directory || route('public.directory')"
                         class="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-xl transition"
                         :class="$page.component === 'Public/Directory' ? 'text-sky-700 bg-sky-50 ring-1 ring-sky-200' : 'text-slate-600 hover:text-sky-600 hover:bg-sky-50'"
                     >
@@ -97,14 +99,14 @@ const iuranUrl = computed(() => {
 
                     <Link
                         v-if="$page.props.auth?.user"
-                        :href="route('dashboard')"
+                        :href="maskedRoutes.dashboard || route('dashboard')"
                         class="ml-1 px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-500 text-white hover:bg-sky-600 transition shadow-xs"
                     >
                         Admin
                     </Link>
                     <Link
                         v-else
-                        :href="route('login')"
+                        :href="maskedRoutes.login || route('login')"
                         class="ml-1 px-3 py-1.5 text-xs font-bold rounded-xl text-sky-700 hover:text-sky-800 hover:bg-sky-50 border border-sky-200 transition"
                     >
                         Login
