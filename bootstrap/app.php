@@ -5,7 +5,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -198,3 +198,26 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
     })->create();
+
+// Pada lingkungan Serverless (Vercel), gunakan /tmp/storage yang writable
+if (getenv('VERCEL') || isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL'])) {
+    $tmpStorage = '/tmp/storage';
+    foreach ([
+        "$tmpStorage/app/public",
+        "$tmpStorage/app/private",
+        "$tmpStorage/app/documents/ktp",
+        "$tmpStorage/app/documents/kk",
+        "$tmpStorage/framework/views",
+        "$tmpStorage/framework/cache/data",
+        "$tmpStorage/framework/sessions",
+        "$tmpStorage/logs",
+        '/tmp/views',
+    ] as $dir) {
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+    }
+    $app->useStoragePath($tmpStorage);
+}
+
+return $app;
