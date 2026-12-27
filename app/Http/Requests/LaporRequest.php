@@ -39,12 +39,22 @@ class LaporRequest extends FormRequest
         };
 
         if ($this->filled('nik') || ! $this->filled('penduduk_id')) {
-            $nikRule = ['required', 'string', 'digits:16'];
-            if ($rtId) {
-                $nikRule[] = Rule::exists('penduduk', 'nik')->where('rt_id', $rtId)->where($activeCheck);
-            } else {
-                $nikRule[] = Rule::exists('penduduk', 'nik')->where($activeCheck);
-            }
+            $nikRule = [
+                'required',
+                'string',
+                'digits:16',
+                function (string $attribute, mixed $value, \Closure $fail) use ($rtId, $activeCheck) {
+                    $exists = \App\Models\Penduduk::withoutGlobalScopes()
+                        ->when($rtId, fn ($q) => $q->where('rt_id', $rtId))
+                        ->whereNik((string) $value)
+                        ->where($activeCheck)
+                        ->exists();
+
+                    if (! $exists) {
+                        $fail('NIK tidak terdaftar sebagai warga di unit RT ini. Pengaduan hanya dapat dikirim oleh warga resmi terdaftar.');
+                    }
+                },
+            ];
             $rules['nik'] = $nikRule;
             $rules['penduduk_id'] = ['nullable', 'integer', 'exists:penduduk,id'];
         } else {

@@ -416,7 +416,7 @@ class Gr14ApiController extends Controller
         $tahun = (int) ($validated['tahun'] ?? date('Y'));
 
         $penduduk = Penduduk::withoutGlobalScopes()
-            ->where('nik', $validated['nik'])
+            ->whereNik($validated['nik'])
             ->when($rtId, fn($q) => $q->where('rt_id', $rtId))
             ->first();
 
@@ -850,7 +850,7 @@ class Gr14ApiController extends Controller
         $rt = $this->getRt14($request);
         $rtId = $rt?->id;
 
-        $query = Penduduk::withoutGlobalScopes()->where('nik', $validated['nik']);
+        $query = Penduduk::withoutGlobalScopes()->whereNik($validated['nik']);
         if ($rtId) {
             $query->where('rt_id', $rtId);
         }
@@ -975,7 +975,7 @@ class Gr14ApiController extends Controller
         $rtId = $rt?->id;
 
         $penduduk = Penduduk::withoutGlobalScopes()
-            ->where('nik', $validated['nik'])
+            ->whereNik($validated['nik'])
             ->when($rtId, fn($q) => $q->where('rt_id', $rtId))
             ->first();
 
@@ -1090,7 +1090,7 @@ class Gr14ApiController extends Controller
         $pengaduans = Pengaduan::withoutGlobalScopes()
             ->where(function ($q) use ($cleanNik) {
                 $q->where('nik_pelapor', $cleanNik)
-                    ->orWhereHas('penduduk', fn ($sq) => $sq->where('nik', $cleanNik));
+                    ->orWhereHas('penduduk', fn ($sq) => $sq->whereNik($cleanNik));
             })
             ->orderByDesc('created_at')
             ->get();

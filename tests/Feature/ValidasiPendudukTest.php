@@ -59,7 +59,7 @@ class ValidasiPendudukTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('penduduk', [
-            'nik' => '3201010101010001',
+            'nik_hash' => \App\Support\SemarCrypto::hashIndex('3201010101010001'),
             'status_aktif' => 'Menunggu Validasi',
         ]);
     }
@@ -77,7 +77,7 @@ class ValidasiPendudukTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('penduduk', [
-            'nik' => '3201010101010003',
+            'nik_hash' => \App\Support\SemarCrypto::hashIndex('3201010101010003'),
             'status_aktif' => 'Aktif',
         ]);
     }
@@ -233,7 +233,7 @@ class ValidasiPendudukTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('penduduk', [
-            'nik' => '3201010101010020',
+            'nik_hash' => \App\Support\SemarCrypto::hashIndex('3201010101010020'),
             'status_warga' => 'Pendatang',
             'nama_pemilik_hunian' => 'Ibu Kost Hj. Maryam',
             'kontak_darurat_nama' => 'Bapak Subagyo (Ayah)',
@@ -241,7 +241,7 @@ class ValidasiPendudukTest extends TestCase
             'kontak_darurat_hp' => '081344556677',
         ]);
 
-        $penduduk = Penduduk::where('nik', '3201010101010020')->first();
+        $penduduk = Penduduk::whereNik('3201010101010020')->first();
         $this->assertNotNull($penduduk);
 
         // 2. Update kontak darurat

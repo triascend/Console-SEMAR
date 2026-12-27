@@ -55,7 +55,16 @@ class StorePendudukRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nik' => ['nullable', 'string', 'digits:16', 'unique:penduduk,nik'],
+            'nik' => [
+                'nullable',
+                'string',
+                'digits:16',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if ($value && \App\Models\Penduduk::withoutGlobalScopes()->whereNik((string) $value)->exists()) {
+                        $fail('NIK ini sudah terdaftar dalam sistem.');
+                    }
+                },
+            ],
             'no_kk' => ['nullable', 'string', 'digits:16'],
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'tempat_lahir' => ['nullable', 'string', 'max:100'],

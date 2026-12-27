@@ -99,7 +99,7 @@ class PublicLaporController extends Controller
         $nik = trim((string) $request->input('nik'));
         $rt = $rt ?? ($request->route('rt') instanceof Rt ? $request->route('rt') : (Rt::where('slug', 'rt14')->first() ?? Rt::first()));
 
-        $query = Penduduk::withoutGlobalScopes()->where('nik', $nik);
+        $query = Penduduk::withoutGlobalScopes()->whereNik($nik);
 
         if ($request->route('rt') && $rt) {
             $query->where('rt_id', $rt->id);
@@ -233,7 +233,7 @@ class PublicLaporController extends Controller
 
         // Resolusi penduduk berdasarkan NIK jika penduduk_id belum terisi
         if (empty($data['penduduk_id']) && ! empty($data['nik'])) {
-            $pendudukQuery = Penduduk::withoutGlobalScopes()->where('nik', $data['nik']);
+            $pendudukQuery = Penduduk::withoutGlobalScopes()->whereNik($data['nik']);
             if ($rt) {
                 $pendudukQuery->where('rt_id', $rt->id);
             }
@@ -245,7 +245,7 @@ class PublicLaporController extends Controller
                 $data['penduduk_id'] = $penduduk->id;
             }
         } elseif (! empty($data['penduduk_id']) && empty($data['nik'])) {
-            $nik = Penduduk::withoutGlobalScopes()->where('id', $data['penduduk_id'])->value('nik');
+            $nik = Penduduk::withoutGlobalScopes()->find($data['penduduk_id'])?->nik;
             if ($nik) {
                 $data['nik'] = $nik;
             }

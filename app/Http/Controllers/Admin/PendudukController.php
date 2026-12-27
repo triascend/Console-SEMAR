@@ -29,9 +29,27 @@ class PendudukController extends Controller
             $status = 'Tetap';
         }
 
+        Penduduk::syncMissingHashes();
+
+        $searchHash = $search !== '' ? \App\Support\SemarCrypto::hashIndex($search) : null;
+        $matchedEncryptedIds = [];
+        if ($search !== '' && preg_match('/\d{3,}/', $search)) {
+            $matchedEncryptedIds = Penduduk::query()
+                ->select(['id', 'nik', 'no_kk', 'no_hp', 'kontak_darurat_hp'])
+                ->get()
+                ->filter(function (Penduduk $p) use ($search) {
+                    return str_contains((string) $p->nik, $search)
+                        || str_contains((string) $p->no_kk, $search)
+                        || str_contains((string) $p->no_hp, $search)
+                        || str_contains((string) $p->kontak_darurat_hp, $search);
+                })
+                ->pluck('id')
+                ->all();
+        }
+
         $query = Penduduk::query()
-            ->when($search, function ($q) use ($search) {
-                $q->where(function ($sub) use ($search) {
+            ->when($search, function ($q) use ($search, $searchHash, $matchedEncryptedIds) {
+                $q->where(function ($sub) use ($search, $searchHash, $matchedEncryptedIds) {
                     $sub->where('nama_lengkap', 'like', "%{$search}%")
                         ->orWhere('nik', 'like', "%{$search}%")
                         ->orWhere('no_kk', 'like', "%{$search}%")
@@ -42,6 +60,15 @@ class PendudukController extends Controller
                         ->orWhere('kontak_darurat_nama', 'like', "%{$search}%")
                         ->orWhere('kontak_darurat_hp', 'like', "%{$search}%")
                         ->orWhere('no_hp', 'like', "%{$search}%");
+
+                    if ($searchHash) {
+                        $sub->orWhere('nik_hash', $searchHash)
+                            ->orWhere('no_kk_hash', $searchHash);
+                    }
+
+                    if (! empty($matchedEncryptedIds)) {
+                        $sub->orWhereIn('id', $matchedEncryptedIds);
+                    }
                 });
             })
             ->when($status, function ($q) use ($status) {
@@ -96,9 +123,9 @@ class PendudukController extends Controller
             COUNT(CASE WHEN status_aktif IN ('Menunggu Validasi', 'Menunggu Verifikasi') THEN 1 END) as total_menunggu_validasi,
             COUNT(CASE WHEN status_aktif = 'Pindah Keluar' THEN 1 END) as total_pindah,
             COUNT(CASE WHEN status_aktif = 'Meninggal Dunia' THEN 1 END) as total_meninggal,
-            COUNT(DISTINCT CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN no_kk END) as kk_with_no,
+            COUNT(DISTINCT CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN COALESCE(no_kk_hash, no_kk) END) as kk_with_no,
             COUNT(CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND (no_kk IS NULL OR TRIM(no_kk) = '') AND (status_warga IN ('Tetap', 'Lokal') OR status_warga LIKE 'Tetap%') AND hubungan_keluarga = 'Kepala Keluarga' THEN 1 END) as kk_without_no,
-            COUNT(DISTINCT CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN no_kk END) as total_kk_fallback
+            COUNT(DISTINCT CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN COALESCE(no_kk_hash, no_kk) END) as total_kk_fallback
         ")->first();
 
         $totalKkWithNoKk = (int) ($statsRow->kk_with_no ?? 0);

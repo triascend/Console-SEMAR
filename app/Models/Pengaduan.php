@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SemarDecryptOnlyCast;
 use App\Models\Traits\BelongsToRt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,14 @@ class Pengaduan extends Model
         'petugas_penindak',
         'tanggal_tindak_lanjut',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'nik_pelapor' => SemarDecryptOnlyCast::class,
+            'no_hp_pelapor' => SemarDecryptOnlyCast::class,
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -88,7 +97,7 @@ class Pengaduan extends Model
                     $p->lokasi = $p->lokasi ?: ($penduduk->alamat_rumah ?? $penduduk->blok_rumah);
                 }
             } elseif (!empty($p->nik_pelapor) && empty($p->nama_pelapor)) {
-                $pendudukQuery = Penduduk::withoutGlobalScopes()->where('nik', $p->nik_pelapor);
+                $pendudukQuery = Penduduk::withoutGlobalScopes()->whereNik($p->nik_pelapor);
                 if ($p->rt_id) {
                     $pendudukQuery->where('rt_id', $p->rt_id);
                 }

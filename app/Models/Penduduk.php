@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use App\Casts\SemarDecryptOnlyCast;
+use App\Casts\SemarEncryptedCast;
 use App\Models\Traits\BelongsToRt;
+use App\Support\SemarCrypto;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class Penduduk extends Model
@@ -18,7 +24,9 @@ class Penduduk extends Model
     protected $fillable = [
         'rt_id',
         'nik',
+        'nik_hash',
         'no_kk',
+        'no_kk_hash',
         'nama_lengkap',
         'tempat_lahir',
         'tanggal_lahir',
@@ -55,14 +63,110 @@ class Penduduk extends Model
         'foto_kk',
     ];
 
+    protected $hidden = [
+        'nik_hash',
+        'no_kk_hash',
+    ];
+
     protected $appends = [
         'foto_ktp_url',
         'foto_kk_url',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (Penduduk $model) {
+            static $hasHashCols = [];
+            $conn = $model->getConnectionName() ?: config('database.default');
+            if (! array_key_exists($conn, $hasHashCols)) {
+                $hasHashCols[$conn] = Schema::connection($conn)->hasColumn('penduduk', 'nik_hash');
+            }
+
+            if ($hasHashCols[$conn]) {
+                $model->attributes['nik_hash'] = SemarCrypto::hashIndex($model->attributes['nik'] ?? null);
+                $model->attributes['no_kk_hash'] = SemarCrypto::hashIndex($model->attributes['no_kk'] ?? null);
+            }
+        });
+    }
+
+    /**
+     * Sinkronisasi otomatis nik_hash & no_kk_hash untuk baris baru yang diinsert langsung oleh Mobile App ke Supabase.
+     */
+    public static function syncMissingHashes(): void
+    {
+        static $syncedInRequest = false;
+        if ($syncedInRequest && ! app()->runningUnitTests()) {
+            return;
+        }
+        $syncedInRequest = true;
+
+        if (! Schema::hasColumn('penduduk', 'nik_hash')) {
+            return;
+        }
+
+        $rows = DB::table('penduduk')
+            ->select(['id', 'nik', 'no_kk', 'nik_hash', 'no_kk_hash'])
+            ->where(function ($q) {
+                $q->where(function ($s) {
+                    $s->whereNotNull('nik')->where('nik', '!=', '')->whereNull('nik_hash');
+                })->orWhere(function ($s) {
+                    $s->whereNotNull('no_kk')->where('no_kk', '!=', '')->whereNull('no_kk_hash');
+                });
+            })
+            ->get();
+
+        foreach ($rows as $row) {
+            $updates = [];
+            if ($row->nik !== null && trim((string) $row->nik) !== '') {
+                $plainNik = SemarCrypto::decrypt((string) $row->nik);
+                $updates['nik_hash'] = SemarCrypto::hashIndex($plainNik);
+                if (! SemarCrypto::isEncrypted((string) $row->nik)) {
+                    $updates['nik'] = SemarCrypto::encrypt($plainNik);
+                }
+            }
+            if ($row->no_kk !== null && trim((string) $row->no_kk) !== '') {
+                $plainKk = SemarCrypto::decrypt((string) $row->no_kk);
+                $updates['no_kk_hash'] = SemarCrypto::hashIndex($plainKk);
+                if (! SemarCrypto::isEncrypted((string) $row->no_kk)) {
+                    $updates['no_kk'] = SemarCrypto::encrypt($plainKk);
+                }
+            }
+            if (! empty($updates)) {
+                DB::table('penduduk')->where('id', $row->id)->update($updates);
+            }
+        }
+    }
+
+    /**
+     * Scope pencarian NIK secara akurat baik untuk data terenkripsi (ENC:...) maupun plaintext.
+     */
+    public function scopeWhereNik(Builder $query, string $nik): Builder
+    {
+        self::syncMissingHashes();
+
+        $clean = trim($nik);
+        $hash = SemarCrypto::hashIndex($clean);
+
+        return $query->where(function ($q) use ($hash, $clean) {
+            if ($hash && Schema::hasColumn('penduduk', 'nik_hash')) {
+                $q->where('nik_hash', $hash)->orWhere('nik', $clean);
+            } else {
+                $q->where('nik', $clean);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
+            'nik' => SemarEncryptedCast::class,
+            'no_kk' => SemarEncryptedCast::class,
+            'no_hp' => SemarDecryptOnlyCast::class,
+            'no_hp_pemilik' => SemarDecryptOnlyCast::class,
+            'alamat_ktp' => SemarDecryptOnlyCast::class,
+            'kontak_darurat_hp' => SemarDecryptOnlyCast::class,
+            'foto_ktp' => SemarDecryptOnlyCast::class,
+            'foto_kk' => SemarDecryptOnlyCast::class,
             'tanggal_lahir' => 'date:Y-m-d',
             'tanggal_mulai_menetap' => 'date:Y-m-d',
             'tanggal_pindah' => 'date:Y-m-d',

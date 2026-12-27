@@ -43,7 +43,7 @@ class PengaduanService
 
         $nikPelapor = $data['nik'] ?? $data['nik_pelapor'] ?? null;
         if (! $nikPelapor && ! empty($data['penduduk_id'])) {
-            $nikPelapor = Penduduk::withoutGlobalScopes()->where('id', $data['penduduk_id'])->value('nik');
+            $nikPelapor = Penduduk::withoutGlobalScopes()->find($data['penduduk_id'])?->nik;
         }
 
         return Pengaduan::create([

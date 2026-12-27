@@ -64,7 +64,17 @@ class UpdatePendudukRequest extends FormRequest
                 'nullable',
                 'string',
                 'digits:16',
-                Rule::unique('penduduk', 'nik')->ignore($pendudukId),
+                function (string $attribute, mixed $value, \Closure $fail) use ($pendudukId) {
+                    if (
+                        $value &&
+                        \App\Models\Penduduk::withoutGlobalScopes()
+                            ->whereNik((string) $value)
+                            ->when($pendudukId, fn ($q) => $q->where('id', '!=', $pendudukId))
+                            ->exists()
+                    ) {
+                        $fail('NIK ini sudah terdaftar pada warga lain.');
+                    }
+                },
             ],
             'no_kk' => ['nullable', 'string', 'digits:16'],
             'nama_lengkap' => ['required', 'string', 'max:255'],

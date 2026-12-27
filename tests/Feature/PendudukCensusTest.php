@@ -49,14 +49,19 @@ class PendudukCensusTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('penduduk', [
-            'nik' => '3201021234560001',
-            'no_kk' => '3201029876540001',
+            'nik_hash' => \App\Support\SemarCrypto::hashIndex('3201021234560001'),
+            'no_kk_hash' => \App\Support\SemarCrypto::hashIndex('3201029876540001'),
             'nama_lengkap' => 'Budi Hartono',
             'status_warga' => 'Tetap',
             'alamat_domisili' => 'Jl. Mawar No 12 RT 02 / RW 03',
         ]);
 
-        $penduduk = Penduduk::where('nik', '3201021234560001')->first();
+        $penduduk = Penduduk::whereNik('3201021234560001')->first();
+        $this->assertNotNull($penduduk);
+        $this->assertSame('3201021234560001', $penduduk->nik);
+        $this->assertSame('3201029876540001', $penduduk->no_kk);
+        $this->assertStringStartsWith('ENC:', $penduduk->getRawOriginal('nik'));
+        $this->assertStringStartsWith('ENC:', $penduduk->getRawOriginal('no_kk'));
         $this->assertNotNull($penduduk->foto_ktp);
         Storage::disk('local')->assertExists($penduduk->foto_ktp);
     }
