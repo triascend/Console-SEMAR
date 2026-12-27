@@ -454,7 +454,7 @@ const formatWaPhone = (phone) => {
                 <div class="text-2xl font-black text-purple-700">
                     {{ stats?.total_kk || 0 }} <span class="text-xs font-normal text-slate-400">KK</span>
                 </div>
-                <div class="mt-1 text-xs text-slate-400">Nomor KK terdata unik</div>
+                <div class="mt-1 text-xs text-slate-400">KK warga tetap aktif</div>
             </div>
 
             <div

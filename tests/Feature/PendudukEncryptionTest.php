@@ -106,4 +106,53 @@ class PendudukEncryptionTest extends TestCase
             ->where('penduduk.data.0.no_kk', '3471011505750000')
         );
     }
+
+    public function test_total_kk_only_counts_active_warga_tetap_kepala_keluarga(): void
+    {
+        // 1. Warga Tetap - Kepala Keluarga (Dihitung 1 KK)
+        Penduduk::create([
+            'rt_id' => $this->rt->id,
+            'nik' => '3471010000000001',
+            'no_kk' => '3471019999990001',
+            'nama_lengkap' => 'Pak Budi (KK Tetap 1)',
+            'hubungan_keluarga' => 'Kepala Keluarga',
+            'status_warga' => 'Tetap',
+            'alamat_domisili' => 'Blok A1',
+            'status_aktif' => 'Aktif',
+        ]);
+
+        // 2. Warga Tetap - Anak dengan No KK sama / beda (TIDAK dihitung KK)
+        Penduduk::create([
+            'rt_id' => $this->rt->id,
+            'nik' => '3471010000000002',
+            'no_kk' => '3471019999990002',
+            'nama_lengkap' => 'Anak Pak Budi',
+            'hubungan_keluarga' => 'Anak',
+            'status_warga' => 'Tetap',
+            'alamat_domisili' => 'Blok A1',
+            'status_aktif' => 'Aktif',
+        ]);
+
+        // 3. Warga Pendatang / Kos meskipun statusnya Kepala Keluarga (TIDAK dihitung KK RT)
+        Penduduk::create([
+            'rt_id' => $this->rt->id,
+            'nik' => '3471010000000003',
+            'no_kk' => '3471019999990003',
+            'nama_lengkap' => 'Mahasiswa Kos',
+            'hubungan_keluarga' => 'Kepala Keluarga',
+            'status_warga' => 'Pendatang (Kos)',
+            'alamat_domisili' => 'Kos Melati',
+            'status_aktif' => 'Aktif',
+        ]);
+
+        $res = $this->actingAs($this->admin)->get('/admin/penduduk');
+        $res->assertOk();
+        $res->assertInertia(fn ($page) => $page
+            ->component('Admin/Penduduk/Index')
+            ->where('stats.total_penduduk', 3)
+            ->where('stats.total_tetap', 2)
+            ->where('stats.total_pendatang', 1)
+            ->where('stats.total_kk', 1)
+        );
+    }
 }
