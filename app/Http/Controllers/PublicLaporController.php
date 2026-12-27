@@ -210,8 +210,9 @@ class PublicLaporController extends Controller
             });
         }
 
+        $needle = '%' . mb_strtolower($query) . '%';
         $penduduk = $queryBuilder
-            ->where('nama_lengkap', 'like', "%{$query}%")
+            ->whereRaw('LOWER(nama_lengkap) LIKE ?', [$needle])
             ->orderBy('nama_lengkap')
             ->limit(10)
             ->get();

@@ -155,4 +155,25 @@ class PendudukEncryptionTest extends TestCase
             ->where('stats.total_kk', 1)
         );
     }
+
+    public function test_resident_search_is_case_insensitive(): void
+    {
+        Penduduk::create([
+            'rt_id' => $this->rt->id,
+            'nik' => '3471010000000099',
+            'nama_lengkap' => 'Alfan Pratama',
+            'status_warga' => 'Pendatang',
+            'alamat_domisili' => 'Jl. Bintaran Wetan',
+            'status_aktif' => 'Aktif',
+        ]);
+
+        foreach (['alfan', 'ALFAN', 'aLfAn', 'bintaran', 'BINTARAN'] as $keyword) {
+            $res = $this->actingAs($this->admin)->get('/admin/penduduk?search=' . $keyword);
+            $res->assertOk();
+            $res->assertInertia(fn ($page) => $page
+                ->component('Admin/Penduduk/Index')
+                ->where('penduduk.data.0.nama_lengkap', 'Alfan Pratama')
+            );
+        }
+    }
 }

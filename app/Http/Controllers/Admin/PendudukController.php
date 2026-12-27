@@ -31,35 +31,37 @@ class PendudukController extends Controller
 
         Penduduk::syncMissingHashes();
 
+        $searchLower = mb_strtolower($search);
+        $needle = "%{$searchLower}%";
         $searchHash = $search !== '' ? \App\Support\SemarCrypto::hashIndex($search) : null;
         $matchedEncryptedIds = [];
-        if ($search !== '' && preg_match('/\d{3,}/', $search)) {
+
+        if (mb_strlen($search) >= 2) {
             $matchedEncryptedIds = Penduduk::query()
-                ->select(['id', 'nik', 'no_kk', 'no_hp', 'kontak_darurat_hp'])
+                ->select(['id', 'nik', 'no_kk', 'no_hp', 'kontak_darurat_hp', 'alamat_ktp'])
                 ->get()
                 ->filter(function (Penduduk $p) use ($search) {
-                    return str_contains((string) $p->nik, $search)
-                        || str_contains((string) $p->no_kk, $search)
-                        || str_contains((string) $p->no_hp, $search)
-                        || str_contains((string) $p->kontak_darurat_hp, $search);
+                    return stripos((string) $p->nik, $search) !== false
+                        || stripos((string) $p->no_kk, $search) !== false
+                        || stripos((string) $p->no_hp, $search) !== false
+                        || stripos((string) $p->kontak_darurat_hp, $search) !== false
+                        || stripos((string) $p->alamat_ktp, $search) !== false;
                 })
                 ->pluck('id')
                 ->all();
         }
 
         $query = Penduduk::query()
-            ->when($search, function ($q) use ($search, $searchHash, $matchedEncryptedIds) {
-                $q->where(function ($sub) use ($search, $searchHash, $matchedEncryptedIds) {
-                    $sub->where('nama_lengkap', 'like', "%{$search}%")
-                        ->orWhere('nik', 'like', "%{$search}%")
-                        ->orWhere('no_kk', 'like', "%{$search}%")
-                        ->orWhere('alamat_domisili', 'like', "%{$search}%")
-                        ->orWhere('alamat_ktp', 'like', "%{$search}%")
-                        ->orWhere('alamat_rumah', 'like', "%{$search}%")
-                        ->orWhere('nama_pemilik_hunian', 'like', "%{$search}%")
-                        ->orWhere('kontak_darurat_nama', 'like', "%{$search}%")
-                        ->orWhere('kontak_darurat_hp', 'like', "%{$search}%")
-                        ->orWhere('no_hp', 'like', "%{$search}%");
+            ->when($search !== '', function ($q) use ($needle, $searchHash, $matchedEncryptedIds) {
+                $q->where(function ($sub) use ($needle, $searchHash, $matchedEncryptedIds) {
+                    $sub->whereRaw('LOWER(nama_lengkap) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(alamat_domisili, \'\')) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(alamat_ktp, \'\')) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(alamat_rumah, \'\')) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(nama_pemilik_hunian, \'\')) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(kontak_darurat_nama, \'\')) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(kontak_darurat_hp, \'\')) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(no_hp, \'\')) LIKE ?', [$needle]);
 
                     if ($searchHash) {
                         $sub->orWhere('nik_hash', $searchHash)

@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import PublicNavbar from '@/Components/PublicNavbar.vue';
 
@@ -25,7 +25,13 @@ const props = defineProps({
 const selectedTahun = ref(props.filters?.tahun || new Date().getFullYear());
 const search = ref(props.filters?.search || '');
 
+let searchDebounceTimer = null;
+
 const handleFilter = () => {
+    if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+    }
     const targetRoute = props.rt?.slug
         ? route('tenant.iuran.index', props.rt.slug)
         : route('public.iuran.index');
@@ -36,9 +42,20 @@ const handleFilter = () => {
             tahun: selectedTahun.value,
             search: search.value,
         },
-        { preserveState: true, replace: true }
+        { preserveState: true, preserveScroll: true, replace: true }
     );
 };
+
+watch(search, () => {
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+        handleFilter();
+    }, 300);
+});
+
+onUnmounted(() => {
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+});
 
 const namaBulanSingkat = [
     '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',

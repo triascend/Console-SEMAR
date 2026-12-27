@@ -23,14 +23,20 @@ const isPending = (status) => status === 'Menunggu Validasi' || status === 'Menu
 const search = ref(props.filters?.search || '');
 const statusFilter = ref(props.filters?.status || '');
 const isFiltering = ref(false);
+let searchDebounceTimer = null;
 
 const handleFilter = () => {
+    if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+    }
     isFiltering.value = true;
     router.get(
         route('admin.penduduk.index'),
         { search: search.value, status: statusFilter.value },
         {
             preserveState: true,
+            preserveScroll: true,
             replace: true,
             onFinish: () => {
                 isFiltering.value = false;
@@ -38,6 +44,13 @@ const handleFilter = () => {
         }
     );
 };
+
+watch(search, () => {
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+        handleFilter();
+    }, 300);
+});
 
 // Modal Sensus Form State
 const showModal = ref(false);
@@ -135,6 +148,7 @@ const toggleMask = (key) => {
 };
 
 onUnmounted(() => {
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
     Object.values(unmaskTimers).forEach((timer) => clearTimeout(timer));
 });
 
@@ -508,14 +522,25 @@ const formatWaPhone = (phone) => {
                     type="text"
                     v-model="search"
                     @keyup.enter="handleFilter"
-                    placeholder="Cari NIK, No KK, nama warga, pemilik kost, atau alamat... (Tekan Enter)"
-                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-sky-200 text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-hidden"
+                    placeholder="Ketik nama warga, NIK, No KK, pemilik kost, atau alamat..."
+                    class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-sky-200 text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-hidden"
                 />
                 <div class="absolute left-3.5 top-3 text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </div>
+                <button
+                    v-if="search"
+                    type="button"
+                    @click="search = ''"
+                    class="absolute right-3 top-2.5 p-0.5 text-slate-400 hover:text-slate-600 rounded-md transition"
+                    title="Bersihkan pencarian"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
             <div class="flex gap-2">

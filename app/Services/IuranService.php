@@ -284,9 +284,11 @@ class IuranService
                 $q->where('tahun', $tahun)->orderBy('bulan');
             }])
             ->when($search, function ($q) use ($search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('nama_lengkap', 'like', "%{$search}%")
-                        ->orWhere('alamat_rumah', 'like', "%{$search}%");
+                $needle = '%' . mb_strtolower(trim($search)) . '%';
+                $q->where(function ($sub) use ($needle) {
+                    $sub->whereRaw('LOWER(nama_lengkap) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(alamat_rumah, \'\')) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(alamat_domisili, \'\')) LIKE ?', [$needle]);
                 });
             })
             ->orderBy('nama_lengkap');
