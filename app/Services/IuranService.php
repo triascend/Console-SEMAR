@@ -125,22 +125,29 @@ class IuranService
      */
     protected function getDefaultTarifs(?int $rtId = null): array
     {
-        $tarifQuery = TarifIuran::query();
+        $tarifQuery = TarifIuran::query()
+            ->where(function ($q) {
+                $q->whereNull('jenis_periode')->orWhere('jenis_periode', 'bulanan');
+            });
         if ($rtId) {
-            $tarifQuery->withoutGlobalScopes()->where('rt_id', $rtId);
+            $tarifQuery->withoutGlobalScopes()
+                ->where('rt_id', $rtId)
+                ->where(function ($q) {
+                    $q->whereNull('jenis_periode')->orWhere('jenis_periode', 'bulanan');
+                });
         }
 
         $allTarifs = (clone $tarifQuery)->get();
 
         $tarifTetap = $allTarifs->first(fn ($t) => $t->is_active && in_array($t->target_warga, ['Tetap', 'Lokal'], true))
             ?? TarifIuran::firstOrCreate(
-                ['nama_tarif' => 'Iuran Warga Tetap', 'rt_id' => $rtId],
+                ['nama_tarif' => 'Iuran Warga Tetap', 'rt_id' => $rtId, 'jenis_periode' => 'bulanan'],
                 ['nominal' => 50000, 'target_warga' => 'Tetap', 'is_active' => true]
             );
 
         $tarifPendatang = $allTarifs->first(fn ($t) => $t->is_active && $t->target_warga === 'Pendatang')
             ?? TarifIuran::firstOrCreate(
-                ['nama_tarif' => 'Iuran Warga Pendatang / Kontrak', 'rt_id' => $rtId],
+                ['nama_tarif' => 'Iuran Warga Pendatang / Kontrak', 'rt_id' => $rtId, 'jenis_periode' => 'bulanan'],
                 ['nominal' => 60000, 'target_warga' => 'Pendatang', 'is_active' => true]
             );
 

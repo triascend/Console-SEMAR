@@ -16,6 +16,7 @@ class TarifIuran extends Model
     protected $fillable = [
         'rt_id',
         'nama_tarif',
+        'jenis_periode',
         'nominal',
         'target_warga',
         'keterangan',
@@ -30,5 +31,10 @@ class TarifIuran extends Model
     public function iurans(): HasMany
     {
         return $this->hasMany(IuranWarga::class, 'tarif_iuran_id');
+    }
+
+    public function iuranHarians(): HasMany
+    {
+        return $this->hasMany(IuranHarian::class, 'tarif_iuran_id');
     }
 }

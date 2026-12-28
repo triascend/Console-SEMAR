@@ -1,5 +1,5 @@
 <script setup>
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 
@@ -11,11 +11,22 @@ const props = defineProps({
         default: () => [],
     },
     tahun: Number,
+    jenisPeriode: {
+        type: String,
+        default: 'bulanan',
+    },
 });
 
 const emit = defineEmits(['close']);
 
+const scopedTarifs = computed(() => {
+    return (props.tarifList || []).filter(
+        (t) => (t.jenis_periode || 'bulanan') === props.jenisPeriode
+    );
+});
+
 const form = useForm({
+    jenis_periode: 'bulanan',
     mode: 'auto',
     tarif_iuran_id: '',
     nominal_iuran_custom: '',
@@ -25,12 +36,13 @@ const form = useForm({
 });
 
 watch(
-    () => [props.show, props.resident],
-    ([isOpen, res]) => {
+    () => [props.show, props.resident, props.jenisPeriode],
+    ([isOpen, res, periode]) => {
         if (isOpen && res) {
             form.clearErrors();
+            form.jenis_periode = periode || 'bulanan';
             form.mode = res.tarif_mode || 'auto';
-            form.tarif_iuran_id = res.tarif_iuran_id || (props.tarifList[0]?.id ?? '');
+            form.tarif_iuran_id = res.tarif_iuran_id || (scopedTarifs.value[0]?.id ?? '');
             form.nominal_iuran_custom = res.nominal_iuran_custom ?? res.tarif_nominal ?? '';
             form.catatan_iuran_custom = res.catatan_iuran_custom || '';
             form.tahun = props.tahun;
@@ -61,7 +73,7 @@ const submit = () => {
                 <div class="flex items-start justify-between pb-3 border-b border-sky-100">
                     <div>
                         <h3 class="text-base font-bold text-slate-900 leading-tight">
-                            Atur Tarif Iuran Warga
+                            Atur Tarif {{ jenisPeriode === 'harian' ? 'Harian' : 'Bulanan' }} Warga
                         </h3>
                         <p class="text-xs text-slate-500 mt-0.5">
                             {{ resident.nama_lengkap }} • {{ resident.status_warga }}
@@ -119,8 +131,8 @@ const submit = () => {
                             class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs focus:ring-2 focus:ring-purple-500"
                         >
                             <option value="" disabled>-- Pilih Tarif --</option>
-                            <option v-for="t in tarifList" :key="t.id" :value="t.id">
-                                {{ t.nama_tarif }} (Rp {{ Number(t.nominal).toLocaleString('id-ID') }})
+                            <option v-for="t in scopedTarifs" :key="t.id" :value="t.id">
+                                {{ t.nama_tarif }} (Rp {{ Number(t.nominal).toLocaleString('id-ID') }} / {{ jenisPeriode === 'harian' ? 'hari' : 'bulan' }})
                             </option>
                         </select>
                         <p v-if="form.errors.tarif_iuran_id" class="text-[11px] text-rose-600">{{ form.errors.tarif_iuran_id }}</p>
@@ -128,14 +140,16 @@ const submit = () => {
 
                     <!-- Mode: Nominal Custom -->
                     <div v-if="form.mode === 'custom'" class="p-3.5 bg-amber-50/60 rounded-2xl border border-amber-200 space-y-2">
-                        <label class="block text-[11px] font-bold text-amber-900">Nominal Iuran per Bulan (Rp):</label>
+                        <label class="block text-[11px] font-bold text-amber-900">
+                            Nominal Iuran per {{ jenisPeriode === 'harian' ? 'Hari' : 'Bulan' }} (Rp):
+                        </label>
                         <input
                             type="number"
                             min="0"
-                            step="1000"
+                            :step="jenisPeriode === 'harian' ? 500 : 1000"
                             v-model="form.nominal_iuran_custom"
                             required
-                            placeholder="Contoh: 100000"
+                            :placeholder="jenisPeriode === 'harian' ? 'Contoh: 2500' : 'Contoh: 100000'"
                             class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs focus:ring-2 focus:ring-amber-500"
                         />
                         <p v-if="form.errors.nominal_iuran_custom" class="text-[11px] text-rose-600">{{ form.errors.nominal_iuran_custom }}</p>
@@ -153,7 +167,7 @@ const submit = () => {
                     </div>
 
                     <!-- Apply to unpaid -->
-                    <div class="space-y-1.5">
+                    <div v-if="jenisPeriode !== 'harian'" class="space-y-1.5">
                         <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700 select-none">
                             <input
                                 type="checkbox"

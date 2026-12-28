@@ -58,6 +58,9 @@ class Penduduk extends Model
         'tarif_iuran_id',
         'nominal_iuran_custom',
         'catatan_iuran_custom',
+        'tarif_harian_id',
+        'nominal_harian_custom',
+        'catatan_harian_custom',
         'catatan',
         'foto_ktp',
         'foto_kk',
@@ -172,12 +175,18 @@ class Penduduk extends Model
             'tanggal_pindah' => 'date:Y-m-d',
             'tanggal_kematian' => 'date:Y-m-d',
             'nominal_iuran_custom' => 'decimal:2',
+            'nominal_harian_custom' => 'decimal:2',
         ];
     }
 
     public function tarifIuran(): BelongsTo
     {
         return $this->belongsTo(TarifIuran::class, 'tarif_iuran_id');
+    }
+
+    public function tarifHarian(): BelongsTo
+    {
+        return $this->belongsTo(TarifIuran::class, 'tarif_harian_id');
     }
 
     public function pengaduans(): HasMany
@@ -188,6 +197,11 @@ class Penduduk extends Model
     public function iurans(): HasMany
     {
         return $this->hasMany(IuranWarga::class, 'penduduk_id');
+    }
+
+    public function iuranHarians(): HasMany
+    {
+        return $this->hasMany(IuranHarian::class, 'penduduk_id');
     }
 
     public function getFotoKtpUrlAttribute(): ?string

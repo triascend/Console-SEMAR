@@ -11,12 +11,20 @@ class StoreTarifIuranRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('jenis_periode')) {
+            $this->merge(['jenis_periode' => 'bulanan']);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'nama_tarif' => ['required', 'string', 'max:100'],
+            'jenis_periode' => ['required', 'string', 'in:bulanan,harian'],
             'nominal' => ['required', 'numeric', 'min:0'],
-            'target_warga' => ['required', 'in:Lokal,Pendatang,Semua,Khusus'],
+            'target_warga' => ['required', 'in:Tetap,Lokal,Pendatang,Semua,Khusus'],
             'keterangan' => ['nullable', 'string', 'max:255'],
             'is_active' => ['boolean'],
         ];

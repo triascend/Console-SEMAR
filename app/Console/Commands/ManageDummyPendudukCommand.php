@@ -108,6 +108,20 @@ class ManageDummyPendudukCommand extends Command
                 }
             }
 
+            if (Schema::hasTable('iuran_harian')) {
+                $keuanganHarianIds = DB::table('iuran_harian')
+                    ->whereIn('penduduk_id', $dummyIds)
+                    ->whereNotNull('keuangan_id')
+                    ->pluck('keuangan_id')
+                    ->all();
+
+                DB::table('iuran_harian')->whereIn('penduduk_id', $dummyIds)->delete();
+
+                if (! empty($keuanganHarianIds) && Schema::hasTable('keuangan')) {
+                    DB::table('keuangan')->whereIn('id', $keuanganHarianIds)->delete();
+                }
+            }
+
             if (Schema::hasTable('pengaduan')) {
                 DB::table('pengaduan')->whereIn('penduduk_id', $dummyIds)->delete();
             }

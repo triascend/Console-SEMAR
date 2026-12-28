@@ -97,6 +97,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/iuran/bayar', [\App\Http\Controllers\Admin\IuranController::class, 'bayar'])->name('iuran.bayar');
         Route::delete('/iuran/{iuran}/batal', [\App\Http\Controllers\Admin\IuranController::class, 'batal'])->name('iuran.batal');
 
+        // Iuran Harian Warga
+        Route::post('/iuran/harian/bayar', [\App\Http\Controllers\Admin\IuranController::class, 'bayarHarian'])->name('iuran.harian.bayar');
+        Route::delete('/iuran/harian/{iuran}/batal', [\App\Http\Controllers\Admin\IuranController::class, 'batalHarian'])->name('iuran.harian.batal');
+
         // Kelola Kategori & Tarif Iuran
         Route::post('/iuran/tarif', [\App\Http\Controllers\Admin\TarifIuranController::class, 'store'])->name('iuran.tarif.store');
         Route::put('/iuran/tarif/{tarif}', [\App\Http\Controllers\Admin\TarifIuranController::class, 'update'])->name('iuran.tarif.update');
