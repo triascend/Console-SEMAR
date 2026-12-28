@@ -429,7 +429,8 @@ const formatWaPhone = (phone) => {
         <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
             <div
                 @click="statusFilter = ''; handleFilter()"
-                class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs cursor-pointer hover:border-sky-300 transition"
+                class="bg-white p-4 sm:p-5 rounded-2xl border shadow-xs cursor-pointer hover:border-sky-300 transition"
+                :class="statusFilter === '' ? 'border-sky-400 ring-2 ring-sky-100' : 'border-sky-100'"
                 title="Klik untuk melihat semua warga aktif"
             >
                 <span class="text-xs font-semibold uppercase tracking-wider text-sky-700 block mb-1">Total Penduduk</span>
@@ -441,7 +442,8 @@ const formatWaPhone = (phone) => {
 
             <div
                 @click="statusFilter = 'Tetap'; handleFilter()"
-                class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs cursor-pointer hover:border-emerald-300 transition"
+                class="bg-white p-4 sm:p-5 rounded-2xl border shadow-xs cursor-pointer hover:border-emerald-300 transition"
+                :class="statusFilter === 'Tetap' ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-sky-100'"
                 title="Klik untuk memfilter warga tetap"
             >
                 <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 block mb-1">Warga Tetap</span>
@@ -453,7 +455,8 @@ const formatWaPhone = (phone) => {
 
             <div
                 @click="statusFilter = 'Pendatang'; handleFilter()"
-                class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs cursor-pointer hover:border-amber-300 transition"
+                class="bg-white p-4 sm:p-5 rounded-2xl border shadow-xs cursor-pointer hover:border-amber-300 transition"
+                :class="statusFilter === 'Pendatang' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-sky-100'"
                 title="Klik untuk memfilter warga pendatang"
             >
                 <span class="text-xs font-semibold uppercase tracking-wider text-amber-600 block mb-1">Warga Pendatang</span>
@@ -463,21 +466,42 @@ const formatWaPhone = (phone) => {
                 <div class="mt-1 text-xs text-slate-400">Kost / Kontrak / Sementara</div>
             </div>
 
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs">
+            <div
+                @click="statusFilter = 'KK'; handleFilter()"
+                class="bg-white p-4 sm:p-5 rounded-2xl border shadow-xs cursor-pointer hover:border-purple-300 transition"
+                :class="['KK', 'KK Tetap', 'KK Pendatang'].includes(statusFilter) ? 'border-purple-400 ring-2 ring-purple-100' : 'border-sky-100'"
+                title="Klik untuk melihat semua Kepala Keluarga aktif"
+            >
                 <span class="text-xs font-semibold uppercase tracking-wider text-purple-700 block mb-1">Kepala Keluarga</span>
                 <div class="text-2xl font-black text-purple-700">
                     {{ stats?.total_kk || 0 }} <span class="text-xs font-normal text-slate-400">KK</span>
                 </div>
-                <div class="mt-1 text-xs text-slate-400 flex items-center gap-1.5 flex-wrap">
-                    <span class="text-emerald-600 font-semibold">{{ stats?.total_kk_tetap || 0 }} Tetap</span>
-                    <span>•</span>
-                    <span class="text-amber-600 font-semibold">{{ stats?.total_kk_pendatang || 0 }} Pendatang</span>
+                <div class="mt-1.5 text-xs flex items-center gap-1.5 flex-wrap">
+                    <button
+                        type="button"
+                        @click.stop="statusFilter = 'KK Tetap'; handleFilter()"
+                        class="px-2 py-0.5 rounded-lg font-semibold transition cursor-pointer"
+                        :class="statusFilter === 'KK Tetap' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                        title="Klik untuk melihat Kepala Keluarga Warga Tetap"
+                    >
+                        {{ stats?.total_kk_tetap || 0 }} Tetap
+                    </button>
+                    <button
+                        type="button"
+                        @click.stop="statusFilter = 'KK Pendatang'; handleFilter()"
+                        class="px-2 py-0.5 rounded-lg font-semibold transition cursor-pointer"
+                        :class="statusFilter === 'KK Pendatang' ? 'bg-amber-500 text-white shadow-2xs' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'"
+                        title="Klik untuk melihat Kepala Keluarga Warga Pendatang"
+                    >
+                        {{ stats?.total_kk_pendatang || 0 }} Pendatang
+                    </button>
                 </div>
             </div>
 
             <div
                 @click="statusFilter = 'Arsip'; handleFilter()"
-                class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-100 shadow-xs cursor-pointer hover:border-purple-300 transition col-span-2 sm:col-span-1"
+                class="bg-white p-4 sm:p-5 rounded-2xl border shadow-xs cursor-pointer hover:border-purple-300 transition col-span-2 sm:col-span-1"
+                :class="['Arsip', 'Pindah Keluar', 'Meninggal Dunia'].includes(statusFilter) ? 'border-slate-400 ring-2 ring-slate-100' : 'border-sky-100'"
                 title="Klik untuk melihat arsip warga pindah & meninggal"
             >
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block mb-1">Pindah / Meninggal</span>
@@ -556,6 +580,9 @@ const formatWaPhone = (phone) => {
                     <option value="">Semua Warga Aktif</option>
                     <option value="Tetap">Warga Tetap (Aktif)</option>
                     <option value="Pendatang">Warga Pendatang (Aktif)</option>
+                    <option value="KK">Semua Kepala Keluarga ({{ stats?.total_kk || 0 }})</option>
+                    <option value="KK Tetap">Kepala Keluarga - Tetap ({{ stats?.total_kk_tetap || 0 }})</option>
+                    <option value="KK Pendatang">Kepala Keluarga - Pendatang ({{ stats?.total_kk_pendatang || 0 }})</option>
                     <option value="Menunggu Validasi">
                         Perlu Validasi {{ stats?.total_menunggu_validasi ? `(${stats.total_menunggu_validasi})` : '' }}
                     </option>

@@ -168,6 +168,29 @@ class PendudukEncryptionTest extends TestCase
             ->where('stats.total_kk_tetap', 1)
             ->where('stats.total_kk_pendatang', 1)
         );
+
+        // Filter klik Kepala Keluarga Warga Tetap -> hanya Pak Budi
+        $resKkTetap = $this->actingAs($this->admin)->get('/admin/penduduk?status=' . urlencode('KK Tetap'));
+        $resKkTetap->assertOk();
+        $resKkTetap->assertInertia(fn ($page) => $page
+            ->has('penduduk.data', 1)
+            ->where('penduduk.data.0.nama_lengkap', 'Pak Budi (KK Tetap 1)')
+        );
+
+        // Filter klik Kepala Keluarga Warga Pendatang -> hanya Mahasiswa Kos
+        $resKkPendatang = $this->actingAs($this->admin)->get('/admin/penduduk?status=' . urlencode('KK Pendatang'));
+        $resKkPendatang->assertOk();
+        $resKkPendatang->assertInertia(fn ($page) => $page
+            ->has('penduduk.data', 1)
+            ->where('penduduk.data.0.nama_lengkap', 'Mahasiswa Kos')
+        );
+
+        // Filter klik kartu Kepala Keluarga utama -> muncul kedua Kepala Keluarga (tanpa Anak/Istri)
+        $resKkAll = $this->actingAs($this->admin)->get('/admin/penduduk?status=KK');
+        $resKkAll->assertOk();
+        $resKkAll->assertInertia(fn ($page) => $page
+            ->has('penduduk.data', 2)
+        );
     }
 
     public function test_resident_search_is_case_insensitive(): void

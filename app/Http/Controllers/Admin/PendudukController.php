@@ -100,6 +100,30 @@ class PendudukController extends Controller
                         $sub->whereNull('status_aktif')
                             ->orWhere('status_aktif', 'Aktif');
                     });
+                } elseif ($status === 'KK') {
+                    $q->where('hubungan_keluarga', 'Kepala Keluarga')
+                        ->where(function ($sub) {
+                            $sub->whereNull('status_aktif')
+                                ->orWhere('status_aktif', 'Aktif');
+                        });
+                } elseif ($status === 'KK Tetap') {
+                    $q->where('hubungan_keluarga', 'Kepala Keluarga')
+                        ->where(function ($sub) {
+                            $sub->whereIn('status_warga', ['Tetap', 'Lokal'])
+                                ->orWhere('status_warga', 'like', 'Tetap%');
+                        })->where(function ($sub) {
+                            $sub->whereNull('status_aktif')
+                                ->orWhere('status_aktif', 'Aktif');
+                        });
+                } elseif ($status === 'KK Pendatang') {
+                    $q->where('hubungan_keluarga', 'Kepala Keluarga')
+                        ->where(function ($sub) {
+                            $sub->where('status_warga', 'like', 'Pendatang%')
+                                ->orWhere('status_warga', 'Pendatang');
+                        })->where(function ($sub) {
+                            $sub->whereNull('status_aktif')
+                                ->orWhere('status_aktif', 'Aktif');
+                        });
                 } else {
                     $q->where('status_warga', $status)
                         ->where(function ($sub) {
