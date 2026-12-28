@@ -32,7 +32,7 @@ const submit = () => {
 </script>
 
 <template>
-    <Head title="Log In - SEMAR by Triascend" />
+    <Head title="Log In - SEMAR by Bitrise" />
 
     <div class="min-h-screen relative overflow-hidden bg-white flex flex-col justify-between font-poppins selection:bg-indigo-500 selection:text-white">
         <!-- ==================== BACKGROUND WAVE & TEXTURE ==================== -->

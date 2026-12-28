@@ -18,7 +18,7 @@ router.on('invalid', (event) => {
 });
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => (!title ? `${appName} by Bitrise` : (title.includes(appName) ? title : `${title} - ${appName}`)),
     resolve: (name) => {
         return resolvePageComponent(
             `./Pages/${name}.vue`,
