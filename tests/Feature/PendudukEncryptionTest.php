@@ -107,9 +107,9 @@ class PendudukEncryptionTest extends TestCase
         );
     }
 
-    public function test_total_kk_only_counts_active_warga_tetap_kepala_keluarga(): void
+    public function test_total_kk_separates_active_tetap_and_pendatang_kepala_keluarga(): void
     {
-        // 1. Warga Tetap - Kepala Keluarga (Dihitung 1 KK)
+        // 1. Warga Tetap - Kepala Keluarga (Dihitung 1 KK Tetap)
         Penduduk::create([
             'rt_id' => $this->rt->id,
             'nik' => '3471010000000001',
@@ -133,7 +133,7 @@ class PendudukEncryptionTest extends TestCase
             'status_aktif' => 'Aktif',
         ]);
 
-        // 3. Warga Pendatang / Kos meskipun statusnya Kepala Keluarga (TIDAK dihitung KK RT)
+        // 3. Warga Pendatang / Kos - Kepala Keluarga (Dihitung 1 KK Pendatang)
         Penduduk::create([
             'rt_id' => $this->rt->id,
             'nik' => '3471010000000003',
@@ -145,14 +145,28 @@ class PendudukEncryptionTest extends TestCase
             'status_aktif' => 'Aktif',
         ]);
 
+        // 4. Warga Pendatang - Anak / Istri (TIDAK dihitung KK)
+        Penduduk::create([
+            'rt_id' => $this->rt->id,
+            'nik' => '3471010000000004',
+            'no_kk' => '3471019999990004',
+            'nama_lengkap' => 'Istri Pendatang',
+            'hubungan_keluarga' => 'Istri',
+            'status_warga' => 'Pendatang',
+            'alamat_domisili' => 'Kos Melati',
+            'status_aktif' => 'Aktif',
+        ]);
+
         $res = $this->actingAs($this->admin)->get('/admin/penduduk');
         $res->assertOk();
         $res->assertInertia(fn ($page) => $page
             ->component('Admin/Penduduk/Index')
-            ->where('stats.total_penduduk', 3)
+            ->where('stats.total_penduduk', 4)
             ->where('stats.total_tetap', 2)
-            ->where('stats.total_pendatang', 1)
-            ->where('stats.total_kk', 1)
+            ->where('stats.total_pendatang', 2)
+            ->where('stats.total_kk', 2)
+            ->where('stats.total_kk_tetap', 1)
+            ->where('stats.total_kk_pendatang', 1)
         );
     }
 

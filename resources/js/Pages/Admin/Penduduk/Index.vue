@@ -468,7 +468,11 @@ const formatWaPhone = (phone) => {
                 <div class="text-2xl font-black text-purple-700">
                     {{ stats?.total_kk || 0 }} <span class="text-xs font-normal text-slate-400">KK</span>
                 </div>
-                <div class="mt-1 text-xs text-slate-400">KK warga tetap aktif</div>
+                <div class="mt-1 text-xs text-slate-400 flex items-center gap-1.5 flex-wrap">
+                    <span class="text-emerald-600 font-semibold">{{ stats?.total_kk_tetap || 0 }} Tetap</span>
+                    <span>•</span>
+                    <span class="text-amber-600 font-semibold">{{ stats?.total_kk_pendatang || 0 }} Pendatang</span>
+                </div>
             </div>
 
             <div

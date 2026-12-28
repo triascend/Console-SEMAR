@@ -117,7 +117,7 @@ class PendudukController extends Controller
             ->orderByRaw("CASE WHEN status_aktif IN ('Menunggu Validasi', 'Menunggu Verifikasi') THEN 0 ELSE 1 END")
             ->orderBy('nama_lengkap');
 
-        // Perhitungan Total KK (Opsi B: Khusus Kepala Keluarga Warga Tetap Aktif) & Statistik Penduduk dalam 1 query
+        // Perhitungan Kepala Keluarga dipisah antara Warga Tetap & Warga Pendatang (aktif & berstatus Kepala Keluarga) dalam 1 query
         $statsRow = Penduduk::selectRaw("
             COUNT(CASE WHEN status_aktif IS NULL OR status_aktif = 'Aktif' THEN 1 END) as total_penduduk,
             COUNT(CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND (status_warga IN ('Tetap', 'Lokal') OR status_warga LIKE 'Tetap%') THEN 1 END) as total_tetap,
@@ -125,11 +125,15 @@ class PendudukController extends Controller
             COUNT(CASE WHEN status_aktif IN ('Menunggu Validasi', 'Menunggu Verifikasi') THEN 1 END) as total_menunggu_validasi,
             COUNT(CASE WHEN status_aktif = 'Pindah Keluar' THEN 1 END) as total_pindah,
             COUNT(CASE WHEN status_aktif = 'Meninggal Dunia' THEN 1 END) as total_meninggal,
-            COUNT(DISTINCT CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND (status_warga IN ('Tetap', 'Lokal') OR status_warga LIKE 'Tetap%') AND hubungan_keluarga = 'Kepala Keluarga' AND no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN COALESCE(no_kk_hash, no_kk) END) as kk_with_no,
-            COUNT(CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND (status_warga IN ('Tetap', 'Lokal') OR status_warga LIKE 'Tetap%') AND hubungan_keluarga = 'Kepala Keluarga' AND (no_kk IS NULL OR TRIM(no_kk) = '') THEN 1 END) as kk_without_no
+            COUNT(DISTINCT CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND (status_warga IN ('Tetap', 'Lokal') OR status_warga LIKE 'Tetap%') AND hubungan_keluarga = 'Kepala Keluarga' AND no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN COALESCE(no_kk_hash, no_kk) END) as kk_tetap_with_no,
+            COUNT(CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND (status_warga IN ('Tetap', 'Lokal') OR status_warga LIKE 'Tetap%') AND hubungan_keluarga = 'Kepala Keluarga' AND (no_kk IS NULL OR TRIM(no_kk) = '') THEN 1 END) as kk_tetap_without_no,
+            COUNT(DISTINCT CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND (status_warga LIKE 'Pendatang%' OR status_warga = 'Pendatang') AND hubungan_keluarga = 'Kepala Keluarga' AND no_kk IS NOT NULL AND TRIM(no_kk) != '' THEN COALESCE(no_kk_hash, no_kk) END) as kk_pendatang_with_no,
+            COUNT(CASE WHEN (status_aktif IS NULL OR status_aktif = 'Aktif') AND (status_warga LIKE 'Pendatang%' OR status_warga = 'Pendatang') AND hubungan_keluarga = 'Kepala Keluarga' AND (no_kk IS NULL OR TRIM(no_kk) = '') THEN 1 END) as kk_pendatang_without_no
         ")->first();
 
-        $totalKk = (int) ($statsRow->kk_with_no ?? 0) + (int) ($statsRow->kk_without_no ?? 0);
+        $totalKkTetap = (int) ($statsRow->kk_tetap_with_no ?? 0) + (int) ($statsRow->kk_tetap_without_no ?? 0);
+        $totalKkPendatang = (int) ($statsRow->kk_pendatang_with_no ?? 0) + (int) ($statsRow->kk_pendatang_without_no ?? 0);
+        $totalKk = $totalKkTetap + $totalKkPendatang;
 
         return Inertia::render('Admin/Penduduk/Index', [
             'penduduk' => $query->paginate(15)->withQueryString(),
@@ -142,6 +146,8 @@ class PendudukController extends Controller
                 'total_tetap' => (int) ($statsRow->total_tetap ?? 0),
                 'total_pendatang' => (int) ($statsRow->total_pendatang ?? 0),
                 'total_kk' => $totalKk,
+                'total_kk_tetap' => $totalKkTetap,
+                'total_kk_pendatang' => $totalKkPendatang,
                 'total_menunggu_validasi' => (int) ($statsRow->total_menunggu_validasi ?? 0),
                 'total_pindah' => (int) ($statsRow->total_pindah ?? 0),
                 'total_meninggal' => (int) ($statsRow->total_meninggal ?? 0),
