@@ -139,7 +139,7 @@ const removeKategori = (item) => {
                                 <input
                                     type="number"
                                     min="0"
-                                    step="100"
+                                    step="any"
                                     v-model="form.harga_per_satuan"
                                     required
                                     placeholder="3500"

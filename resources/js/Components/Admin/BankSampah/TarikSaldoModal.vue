@@ -1,5 +1,5 @@
 <script setup>
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 
@@ -20,13 +20,24 @@ const form = useForm({
     catatan: '',
 });
 
+const saldoTersedia = computed(() => Number(props.resident?.saldo || 0));
+
+const sisaSaldo = computed(() => {
+    const tarik = Number(form.nominal) || 0;
+    return Math.max(0, Math.round((saldoTersedia.value - tarik) * 100) / 100);
+});
+
+const tarikSemua = () => {
+    form.nominal = saldoTersedia.value;
+};
+
 watch(
     () => [props.show, props.resident],
     ([isOpen, res]) => {
         if (isOpen && res) {
             form.clearErrors();
             form.penduduk_id = res.id;
-            form.nominal = res.saldo || '';
+            form.nominal = Number(res.saldo || 0);
             form.tanggal_tarik = todayStr();
             form.metode = 'Tunai';
             form.catatan = '';
@@ -67,30 +78,38 @@ const submit = () => {
                 </div>
 
                 <form @submit.prevent="submit" class="py-4 space-y-4 text-xs">
-                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
-                        <span class="font-bold text-emerald-900">Saldo Tersedia</span>
-                        <span class="text-lg font-black text-emerald-700">
-                            Rp {{ Number(resident.saldo || 0).toLocaleString('id-ID') }}
-                        </span>
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="font-bold text-emerald-900 block">Saldo Tersedia</span>
+                            <span class="text-[11px] text-emerald-700">
+                                Sisa setelah ditarik: <b>Rp {{ sisaSaldo.toLocaleString('id-ID') }}</b>
+                            </span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-lg font-black text-emerald-700 block">
+                                Rp {{ saldoTersedia.toLocaleString('id-ID') }}
+                            </span>
+                            <button
+                                v-if="Number(form.nominal) !== saldoTersedia"
+                                type="button"
+                                @click="tarikSemua"
+                                class="text-[11px] font-bold text-sky-600 hover:underline"
+                            >
+                                Tarik Semua (Jadi Rp 0)
+                            </button>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label class="font-bold text-slate-700">Nominal (Rp)</label>
-                                <button
-                                    type="button"
-                                    @click="form.nominal = resident.saldo"
-                                    class="text-[11px] font-bold text-sky-600 hover:underline"
-                                >
-                                    Tarik Semua
-                                </button>
+                                <label class="font-bold text-slate-700">Nominal Ditarik (Rp)</label>
                             </div>
                             <input
                                 type="number"
                                 min="1"
-                                :max="resident.saldo"
-                                step="100"
+                                :max="saldoTersedia"
+                                step="any"
                                 v-model="form.nominal"
                                 required
                                 class="w-full px-3 py-2 rounded-xl border border-sky-200 font-bold focus:ring-2 focus:ring-sky-500"

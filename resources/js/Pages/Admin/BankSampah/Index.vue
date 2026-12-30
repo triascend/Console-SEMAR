@@ -624,7 +624,7 @@ const getWaUrl = (phone, text) => {
                             <input
                                 type="number"
                                 min="1"
-                                step="100"
+                                step="any"
                                 v-model="kasForm.nominal"
                                 required
                                 placeholder="25000"

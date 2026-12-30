@@ -163,6 +163,14 @@ class BankSampahTest extends TestCase
             'metode' => 'Tunai',
         ])->assertSessionHasErrors('nominal');
 
+        // Penarikan seluruh sisa saldo (Rp 5.000) hingga saldo warga menjadi Rp 0
+        $this->actingAs($this->ketua)->post('/admin/bank-sampah/penarikan', [
+            'penduduk_id' => $this->wargaA->id,
+            'nominal' => 5000,
+            'metode' => 'Tunai',
+        ])->assertRedirect();
+        $this->assertEquals(0.0, $service->getSaldoWarga($this->wargaA->id));
+
         // 5. Pengurus catat pengeluaran operasional Kas Bank Sampah Rp 1.500 -> sisa kas pengurus Rp 2.500
         $this->actingAs($this->ketua)->post('/admin/bank-sampah/kas', [
             'jenis_transaksi' => 'Keluar',
@@ -174,7 +182,7 @@ class BankSampahTest extends TestCase
 
         $dash = $service->getDashboardData(null, $this->rt->id);
         $this->assertEquals(2500.0, $dash['stats']['saldo_kas_pengurus']);
-        $this->assertEquals(5000.0, $dash['stats']['total_saldo_warga']);
+        $this->assertEquals(0.0, $dash['stats']['total_saldo_warga']);
     }
 
     public function test_module_can_be_disabled_per_rt_by_super_admin_and_scoped_by_staff_permission(): void
