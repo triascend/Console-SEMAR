@@ -122,6 +122,24 @@ class ManageDummyPendudukCommand extends Command
                 }
             }
 
+            if (Schema::hasTable('bank_sampah_setoran')) {
+                $kasBsIds = DB::table('bank_sampah_setoran')
+                    ->whereIn('penduduk_id', $dummyIds)
+                    ->whereNotNull('kas_id')
+                    ->pluck('kas_id')
+                    ->all();
+
+                DB::table('bank_sampah_setoran')->whereIn('penduduk_id', $dummyIds)->delete();
+
+                if (! empty($kasBsIds) && Schema::hasTable('bank_sampah_kas')) {
+                    DB::table('bank_sampah_kas')->whereIn('id', $kasBsIds)->delete();
+                }
+            }
+
+            if (Schema::hasTable('bank_sampah_penarikan')) {
+                DB::table('bank_sampah_penarikan')->whereIn('penduduk_id', $dummyIds)->delete();
+            }
+
             if (Schema::hasTable('pengaduan')) {
                 DB::table('pengaduan')->whereIn('penduduk_id', $dummyIds)->delete();
             }

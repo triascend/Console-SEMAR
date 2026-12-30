@@ -16,7 +16,7 @@ const props = defineProps({
     },
     availablePermissions: {
         type: Array,
-        default: () => ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan', 'pengurus'],
+        default: () => ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan', 'pengurus'],
     },
 });
 
@@ -60,6 +60,12 @@ const permissionOptions = [
         badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
     },
     {
+        key: 'bank_sampah',
+        label: 'Bank Sampah',
+        desc: 'Penimbangan sampah warga, bagi hasil, tabungan warga & kas bank sampah',
+        badgeColor: 'bg-lime-50 text-lime-700 border-lime-200',
+    },
+    {
         key: 'laporan',
         label: 'Laporan & Ekspor',
         desc: 'Mencetak rekapitulasi data kas, iuran, dan laporan PDF',
@@ -81,14 +87,14 @@ const form = useForm({
     no_hp: '',
     password: '',
     password_confirmation: '',
-    permissions: ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan'],
+    permissions: ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan'],
 });
 
 const applyPreset = (presetName) => {
     if (presetName === 'all') {
-        form.permissions = ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan', 'pengurus'];
+        form.permissions = ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan', 'pengurus'];
     } else if (presetName === 'bendahara') {
-        form.permissions = ['iuran', 'keuangan', 'laporan'];
+        form.permissions = ['iuran', 'keuangan', 'bank_sampah', 'laporan'];
         if (!form.jabatan || form.jabatan === 'Pengurus RT') form.jabatan = 'Bendahara';
     } else if (presetName === 'sekretaris') {
         form.permissions = ['penduduk', 'pengaduan', 'laporan'];
@@ -96,6 +102,9 @@ const applyPreset = (presetName) => {
     } else if (presetName === 'keamanan') {
         form.permissions = ['pengaduan'];
         if (!form.jabatan || form.jabatan === 'Pengurus RT') form.jabatan = 'Seksi Keamanan';
+    } else if (presetName === 'bank_sampah') {
+        form.permissions = ['bank_sampah'];
+        if (!form.jabatan || form.jabatan === 'Pengurus RT') form.jabatan = 'Pengurus Bank Sampah';
     }
 };
 
@@ -136,7 +145,7 @@ const openCreateModal = () => {
     form.reset();
     form.clearErrors();
     form.role = 'admin';
-    form.permissions = ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan'];
+    form.permissions = ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan'];
     showModal.value = true;
 };
 
@@ -150,7 +159,7 @@ const openEditModal = (item) => {
     form.no_hp = item.no_hp || '';
     form.password = '';
     form.password_confirmation = '';
-    form.permissions = Array.isArray(item.permissions) ? [...item.permissions] : ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan'];
+    form.permissions = Array.isArray(item.permissions) ? [...item.permissions] : ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan'];
     showModal.value = true;
 };
 

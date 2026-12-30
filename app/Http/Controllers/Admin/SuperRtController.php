@@ -106,6 +106,7 @@ class SuperRtController extends Controller
                     'keuangan' => true,
                     'iuran' => true,
                     'pengaduan' => true,
+                    'bank_sampah' => true,
                     'laporan' => true,
                     'pengurus' => true,
                 ];
@@ -145,7 +146,7 @@ class SuperRtController extends Controller
                 'jabatan' => 'Ketua RT',
                 'rt_id' => $rt->id,
                 'rt' => $rt->nomor_rt,
-                'permissions' => ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan', 'pengurus'],
+                'permissions' => ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan', 'pengurus'],
                 'email_verified_at' => now(),
             ]);
         });
@@ -193,7 +194,7 @@ class SuperRtController extends Controller
                     'jabatan' => 'Ketua RT',
                     'rt_id' => $rt->id,
                     'rt' => $rt->nomor_rt,
-                    'permissions' => ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan', 'pengurus'],
+                    'permissions' => ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan', 'pengurus'],
                     'email_verified_at' => now(),
                 ]);
             } elseif ($ketua) {
@@ -251,6 +252,8 @@ class SuperRtController extends Controller
         $rt->update([
             'modules' => $request->input('modules'),
         ]);
+
+        $this->moduleManager->clearCache($rt->id);
 
         return redirect()->route('admin.super.rts.index')->with('success', "Konfigurasi modul untuk {$rt->nama_rt} berhasil diperbarui.");
     }

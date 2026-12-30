@@ -24,6 +24,7 @@ class User extends Authenticatable
         'iuran',
         'keuangan',
         'pengaduan',
+        'bank_sampah',
         'laporan',
         'pengurus',
     ];
@@ -77,7 +78,7 @@ class User extends Authenticatable
 
         // 3. Backward compatibility: if permissions is null, default to standard operational menus
         if ($this->permissions === null) {
-            return in_array($menu, ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan']);
+            return in_array($menu, ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan']);
         }
 
         // 4. Staff / Member: checks specific assigned permissions
@@ -95,7 +96,7 @@ class User extends Authenticatable
         }
 
         if ($this->permissions === null) {
-            return ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan'];
+            return ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan'];
         }
 
         return (array) $this->permissions;

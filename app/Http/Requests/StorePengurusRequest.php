@@ -21,7 +21,7 @@ class StorePengurusRequest extends FormRequest
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'role' => ['nullable', 'string', 'in:super_admin,admin'],
             'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['string', 'in:penduduk,iuran,keuangan,pengaduan,laporan,pengurus'],
+            'permissions.*' => ['string', 'in:penduduk,iuran,keuangan,pengaduan,bank_sampah,laporan,pengurus'],
         ];
     }
 

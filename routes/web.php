@@ -115,6 +115,25 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::delete('/pengaduan/{pengaduan}', [\App\Http\Controllers\Admin\PengaduanController::class, 'destroy'])->name('pengaduan.destroy');
     });
 
+    // Modul Bank Sampah - Optional Add-on Module
+    Route::middleware(['module.enabled:bank_sampah', 'permission:bank_sampah'])->group(function () {
+        Route::get('/bank-sampah', [\App\Http\Controllers\Admin\BankSampahController::class, 'index'])->name('bank-sampah.index');
+        Route::put('/bank-sampah/setting', [\App\Http\Controllers\Admin\BankSampahController::class, 'updateSetting'])->name('bank-sampah.setting');
+
+        Route::post('/bank-sampah/kategori', [\App\Http\Controllers\Admin\BankSampahController::class, 'storeKategori'])->name('bank-sampah.kategori.store');
+        Route::put('/bank-sampah/kategori/{kategori}', [\App\Http\Controllers\Admin\BankSampahController::class, 'updateKategori'])->name('bank-sampah.kategori.update');
+        Route::delete('/bank-sampah/kategori/{kategori}', [\App\Http\Controllers\Admin\BankSampahController::class, 'destroyKategori'])->name('bank-sampah.kategori.destroy');
+
+        Route::post('/bank-sampah/setoran', [\App\Http\Controllers\Admin\BankSampahController::class, 'storeSetoran'])->name('bank-sampah.setoran.store');
+        Route::delete('/bank-sampah/setoran/{setoran}', [\App\Http\Controllers\Admin\BankSampahController::class, 'destroySetoran'])->name('bank-sampah.setoran.destroy');
+
+        Route::post('/bank-sampah/penarikan', [\App\Http\Controllers\Admin\BankSampahController::class, 'storePenarikan'])->name('bank-sampah.penarikan.store');
+        Route::delete('/bank-sampah/penarikan/{penarikan}', [\App\Http\Controllers\Admin\BankSampahController::class, 'destroyPenarikan'])->name('bank-sampah.penarikan.destroy');
+
+        Route::post('/bank-sampah/kas', [\App\Http\Controllers\Admin\BankSampahController::class, 'storeKas'])->name('bank-sampah.kas.store');
+        Route::delete('/bank-sampah/kas/{kas}', [\App\Http\Controllers\Admin\BankSampahController::class, 'destroyKas'])->name('bank-sampah.kas.destroy');
+    });
+
     // Modul Laporan & Ekspor Pertanggungjawaban (PDF/Excel) - Optional Add-on Module
     Route::middleware(['module.enabled:laporan', 'permission:laporan'])->group(function () {
         Route::get('/laporan', [\App\Http\Controllers\Admin\LaporanController::class, 'index'])->name('laporan.index');

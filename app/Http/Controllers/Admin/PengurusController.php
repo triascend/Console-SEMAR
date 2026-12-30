@@ -93,7 +93,7 @@ class PengurusController extends Controller
         $data['rt'] = $creator?->rt ?? '14';
 
         if (empty($data['permissions'])) {
-            $data['permissions'] = ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'laporan'];
+            $data['permissions'] = ['penduduk', 'iuran', 'keuangan', 'pengaduan', 'bank_sampah', 'laporan'];
         }
 
         User::create($data);

@@ -69,6 +69,7 @@ const createForm = useForm({
         keuangan: true,
         iuran: true,
         pengaduan: true,
+        bank_sampah: true,
         laporan: true,
         pengurus: true,
     },
@@ -103,6 +104,7 @@ const openCreateModal = () => {
         keuangan: true,
         iuran: true,
         pengaduan: true,
+        bank_sampah: true,
         laporan: true,
         pengurus: true,
     };

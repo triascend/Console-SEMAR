@@ -67,6 +67,15 @@ class ModuleManager
             'icon' => 'document-arrow-down',
             'order' => 6,
         ],
+        [
+            'key' => 'bank_sampah',
+            'name' => 'Bank Sampah',
+            'description' => 'Penimbangan setoran sampah warga, custom bagi hasil warga & pengurus, tabungan warga, dan kas bank sampah.',
+            'is_active' => true,
+            'is_core' => false,
+            'icon' => 'recycle',
+            'order' => 7,
+        ],
     ];
 
     /**

@@ -119,6 +119,7 @@ class HandleInertiaRequests extends Middleware
                     'iuran' => $m('/admin/iuran'),
                     'keuangan' => $m('/admin/keuangan'),
                     'pengaduan' => $m('/admin/pengaduan'),
+                    'bank_sampah' => $m('/admin/bank-sampah'),
                     'laporan' => $m('/admin/laporan'),
                     'pengurus' => $m('/admin/pengurus'),
                     'super_rts' => $m('/admin/super/rts'),
